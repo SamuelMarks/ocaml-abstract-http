@@ -1,0 +1,126 @@
+set(OCAH_FFI_SOURCES
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi/cah_ocaml_alloc.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi/cah_ocaml_bridge.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi/cah_ocaml_callbacks.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi/generated/cah_raw_stubs.c"
+)
+
+add_library(cah_ocaml_ffi_objs OBJECT ${OCAH_FFI_SOURCES})
+set_target_properties(cah_ocaml_ffi_objs PROPERTIES
+  C_STANDARD 90
+  C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF
+  POSITION_INDEPENDENT_CODE ON
+)
+
+target_include_directories(cah_ocaml_ffi_objs PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ffi/generated"
+  "${C_ABSTRACT_HTTP_SOURCE_DIR}/include"
+  "${C_ABSTRACT_HTTP_SOURCE_DIR}/include/c_abstract_http"
+)
+target_compile_definitions(cah_ocaml_ffi_objs PRIVATE
+  C_ABSTRACT_HTTP_ENABLE_WEBSOCKETS=1
+  C_ABSTRACT_HTTP_ENABLE_SSE=1
+  C_ABSTRACT_HTTP_MULTIPLATFORM_INTEGRATION=1
+  CDD_OCAML_MALLOC=cah_ocaml_malloc
+  CDD_OCAML_FREE_HEAP=cah_ocaml_free
+)
+target_include_directories(cah_ocaml_ffi_objs SYSTEM PRIVATE
+  "${OCAML_WHERE_DIR}"
+)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+  target_compile_options(cah_ocaml_ffi_objs PRIVATE
+    -std=c89
+    -pedantic
+    -Wall
+    -Wextra
+    -Werror
+    -Wstrict-prototypes
+    -Wmissing-prototypes
+    -Wold-style-definition
+    -Wdeclaration-after-statement
+    -Wnested-externs
+    -Wshadow
+    -Wpointer-arith
+  )
+endif()
+
+if(OCAH_ENABLE_C_COVERAGE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+  target_compile_options(cah_ocaml_ffi_objs PRIVATE --coverage -O0 -g)
+endif()
+
+# Shared stub/foreign bundle (`dllc_abstract_http_bundle.so` for Dune bytecode + ctypes.foreign)
+add_library(c_abstract_http_bundle_shared SHARED $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
+set_target_properties(c_abstract_http_bundle_shared PROPERTIES
+  OUTPUT_NAME "c_abstract_http_bundle"
+  PREFIX "dll"
+  SUFFIX ".so"
+)
+target_link_libraries(c_abstract_http_bundle_shared PRIVATE c-abstract-http)
+if(APPLE)
+  target_link_options(c_abstract_http_bundle_shared PRIVATE -Wl,-undefined,dynamic_lookup)
+endif()
+if(OCAH_ENABLE_C_COVERAGE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+  target_link_options(c_abstract_http_bundle_shared PRIVATE --coverage)
+endif()
+
+# Also emit standard platform shared library symlink/copy (`libc_abstract_http_bundle.dylib`/`.so`) for Ctypes Dl.dlopen
+if(APPLE)
+  set(_OCAH_STD_DYLIB "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.dylib")
+else()
+  set(_OCAH_STD_DYLIB "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.so")
+endif()
+add_custom_command(
+  OUTPUT "${_OCAH_STD_DYLIB}"
+  COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:c_abstract_http_bundle_shared>" "${_OCAH_STD_DYLIB}"
+  DEPENDS c_abstract_http_bundle_shared
+  COMMENT "Copying shared library for Ctypes Dl.dlopen"
+)
+
+# Combined static archive (`libc_abstract_http_bundle.a`) merging c-abstract-http, c89stringutils, cfs, and FFI objects
+set(_OCAH_STATIC_BUNDLE "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.a")
+set(_OCAH_DEP_ARCHIVES "$<TARGET_FILE:c-abstract-http>")
+if(TARGET c89stringutils)
+  list(APPEND _OCAH_DEP_ARCHIVES "$<TARGET_FILE:c89stringutils>")
+endif()
+if(TARGET cfs)
+  list(APPEND _OCAH_DEP_ARCHIVES "$<TARGET_FILE:cfs>")
+endif()
+
+if(APPLE)
+  add_custom_command(
+    OUTPUT "${_OCAH_STATIC_BUNDLE}"
+    COMMAND /usr/bin/libtool -static -o "${_OCAH_STATIC_BUNDLE}"
+            $<TARGET_OBJECTS:cah_ocaml_ffi_objs> ${_OCAH_DEP_ARCHIVES}
+    DEPENDS cah_ocaml_ffi_objs c-abstract-http
+    COMMAND_EXPAND_LISTS
+    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a"
+  )
+else()
+  set(_OCAH_MRI_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/bundle.mri")
+  add_library(cah_ocaml_ffi_only STATIC $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
+  add_custom_command(
+    OUTPUT "${_OCAH_STATIC_BUNDLE}"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${_OCAH_STATIC_BUNDLE}" "${_OCAH_MRI_SCRIPT}"
+    COMMAND /bin/sh -c "printf 'CREATE %s\\n' '${_OCAH_STATIC_BUNDLE}' > '${_OCAH_MRI_SCRIPT}' && for a in '$<TARGET_FILE:cah_ocaml_ffi_only>' ${_OCAH_DEP_ARCHIVES}; do printf 'ADDLIB %s\\n' \"$$a\" >> '${_OCAH_MRI_SCRIPT}'; done && printf 'SAVE\\nEND\\n' >> '${_OCAH_MRI_SCRIPT}' && '${CMAKE_AR}' -M < '${_OCAH_MRI_SCRIPT}'"
+    DEPENDS cah_ocaml_ffi_only c-abstract-http
+    COMMAND_EXPAND_LISTS
+    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a via ar MRI"
+  )
+endif()
+
+add_custom_target(c_abstract_http_bundle_all ALL
+  DEPENDS "${_OCAH_STATIC_BUNDLE}" "${_OCAH_STD_DYLIB}" c_abstract_http_bundle_shared
+)
+
+# Emit Dune `c_library_flags.sexp` for native OS frameworks & system libraries
+set(_OCAH_SEXP_OUT "${CMAKE_BINARY_DIR}/c_library_flags.sexp")
+if(APPLE)
+  file(WRITE "${_OCAH_SEXP_OUT}" "(-Wl,-framework,Foundation -Wl,-framework,CFNetwork -Wl,-framework,Security -lpthread)\n")
+elseif(WIN32)
+  file(WRITE "${_OCAH_SEXP_OUT}" "(-lwinhttp -lwininet -lws2_32 -lcrypt32 -ladvapi32)\n")
+else()
+  file(WRITE "${_OCAH_SEXP_OUT}" "(-lcurl -lpthread -ldl -lm)\n")
+endif()

@@ -1,0 +1,44 @@
+# Dune & OCaml build artifacts
+_build/
+_opam/
+*.install
+*.merlin
+.merlin
+.ocamlformat-ignore
+
+# CMake & C89 build artifacts
+build/
+build-*/
+.build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+
+# Coverage & profiling artifacts
+*.coverage
+coverage.xml
+coverage.summary
+c_coverage.json
+c_coverage.txt
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+*.info
+docs/doxygen/
+
+# OS & editor files
+.DS_Store
+*~
+*.swp

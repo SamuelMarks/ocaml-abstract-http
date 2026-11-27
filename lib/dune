@@ -1,0 +1,6 @@
+(library
+ (name ocaml_abstract_http)
+ (public_name ocaml-abstract-http)
+ (libraries unix threads bigarray ocaml-abstract-http.raw)
+ (instrumentation
+  (backend bisect_ppx_ng)))

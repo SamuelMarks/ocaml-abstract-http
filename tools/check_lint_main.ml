@@ -1,0 +1,7 @@
+(** CLI executable wrapper for [Cah_tools.Check_lint]. *)
+
+(** Invokes [Cah_tools.Check_lint.run] with process arguments. *)
+let () =
+  let argv = Array.to_list Sys.argv in
+  let args = match argv with _ :: rest -> rest | [] -> [] in
+  Stdlib.exit (Cah_tools.Check_lint.run args)

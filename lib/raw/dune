@@ -1,0 +1,23 @@
+(library
+ (name cah_raw)
+ (public_name ocaml-abstract-http.raw)
+ (modules cah_raw)
+ (libraries bigarray)
+ (foreign_archives c_abstract_http_bundle)
+ (c_library_flags
+  (:include c_library_flags.sexp))
+ (instrumentation
+  (backend bisect_ppx_ng)))
+
+(rule
+ (targets
+  libc_abstract_http_bundle.a
+  dllc_abstract_http_bundle.so
+  c_library_flags.sexp)
+ (deps
+  (source_tree ../../src)
+  ../../CMakeLists.txt
+  ../../scripts/build-c-bundle.sh)
+ (action
+  (no-infer
+   (run ../../scripts/build-c-bundle.sh %{project_root} .))))

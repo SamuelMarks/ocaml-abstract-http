@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.ml text eol=lf
+*.mli text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.opam text eol=lf
+dune text eol=lf
+dune-project text eol=lf
+Makefile text eol=lf
+CMakeLists.txt text eol=lf
+Doxyfile text eol=lf

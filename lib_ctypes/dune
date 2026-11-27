@@ -1,0 +1,8 @@
+(library
+ (name ocaml_abstract_http_ctypes)
+ (public_name ocaml-abstract-http-ctypes)
+ (optional)
+ (modules ocaml_abstract_http_ctypes)
+ (libraries ocaml-abstract-http ctypes ctypes.foreign)
+ (instrumentation
+  (backend bisect_ppx_ng)))

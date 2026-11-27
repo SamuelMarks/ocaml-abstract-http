@@ -1,0 +1,18 @@
+(library
+ (name cah_tools)
+ (modules check_doc_coverage check_lint check_coverage update_shields)
+ (instrumentation
+  (backend bisect_ppx_ng)))
+
+(executables
+ (names
+  check_doc_coverage_main
+  check_lint_main
+  check_coverage_main
+  update_shields_main)
+ (modules
+  check_doc_coverage_main
+  check_lint_main
+  check_coverage_main
+  update_shields_main)
+ (libraries cah_tools))

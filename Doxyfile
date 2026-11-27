@@ -1,0 +1,20 @@
+PROJECT_NAME           = "ocaml-abstract-http C89 FFI Bridge"
+OUTPUT_DIRECTORY       = docs/doxygen
+INPUT                  = src/ffi tests/c/mock_loopback_server.h tests/c/mock_ocaml_runtime.h
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.c
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = YES
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+QUIET                  = YES
+JAVADOC_AUTOBRIEF      = YES
+PREDEFINED             = CAH_OCAML_TEST_FAULT_INJECT=1 CDD_OCAML_HAS_STUBS_HEADER=1
