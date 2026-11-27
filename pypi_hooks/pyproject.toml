@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocaml-abstract-http-precommit"
+version = "0.1.0"
+description = "PyPI pre-commit hooks to check code formatting, lint/doc gates, build, and test hybrid OCaml 5.5 + ISO C89 (Dune + CMake) repositories."
+readme = "README.md"
+license = "Apache-2.0 OR MIT"
+requires-python = ">=3.9"
+authors = [
+  { name = "Samuel Marks" },
+]
+keywords = ["ocaml", "dune", "cmake", "c89", "pre-commit", "ffi", "lint", "test"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: OCaml",
+  "Programming Language :: C",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Build Tools",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SamuelMarks/ocaml-abstract-http"
+Issues = "https://github.com/SamuelMarks/ocaml-abstract-http/issues"
+
+[project.scripts]
+ocah-precommit = "ocah_precommit.runner:main_cli"
+ocah-precommit-hygiene = "ocah_precommit.runner:main_hygiene"
+ocah-precommit-format = "ocah_precommit.runner:main_format"
+ocah-precommit-lint = "ocah_precommit.runner:main_lint"
+ocah-precommit-build = "ocah_precommit.runner:main_build"
+ocah-precommit-test = "ocah_precommit.runner:main_test"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ocah_precommit = ["py.typed"]
+
+[tool.coverage.run]
+branch = true
+source = ["ocah_precommit"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true

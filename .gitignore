@@ -38,6 +38,18 @@ c_coverage.txt
 *.info
 docs/doxygen/
 
+# Python / PyPI pre-commit hook & release staging artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+pypi_hooks/build/
+pypi_hooks/dist/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist-release/
+
 # OS & editor files
 .DS_Store
 *~

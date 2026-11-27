@@ -1,0 +1,33 @@
+- id: ocah-hygiene
+  name: "Static File, YAML, TOML, Key & Clang-Format Hygiene Hook"
+  description: "Self-contained file hygiene, YAML/TOML, shebang, symlink, key, and clang-format checks."
+  entry: ocah-precommit-hygiene
+  language: python
+
+- id: ocah-check-format
+  name: "OCaml, Dune, OPAM & ISO C89 Code Formatting Check"
+  description: "Verifies dune build @fmt, .opam sync, and clang-format --dry-run --Werror."
+  entry: ocah-precommit-format
+  language: python
+  pass_filenames: false
+
+- id: ocah-check-lint
+  name: "OCaml 5.5 Strong-Typing Lint & 100% Doc Coverage Gate"
+  description: "Runs odoc, doxygen, 100% doc coverage verifier, zero-unwrap AST linter, and shield drift check."
+  entry: ocah-precommit-lint
+  language: python
+  pass_filenames: false
+
+- id: ocah-check-build
+  name: "Hybrid Dune + CMake Foreign Archive Build Check"
+  description: "Compiles the ISO C89 c-abstract-http bundle and OCaml 5.5 @all @install targets."
+  entry: ocah-precommit-build
+  language: python
+  pass_filenames: false
+
+- id: ocah-check-test
+  name: "OCaml 5.5 & ISO C89 Test Suite Check"
+  description: "Executes dune runtest and optional standalone ISO C89 CTest suites."
+  entry: ocah-precommit-test
+  language: python
+  pass_filenames: false

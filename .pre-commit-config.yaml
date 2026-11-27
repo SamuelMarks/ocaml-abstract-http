@@ -1,0 +1,120 @@
+minimum_pre_commit_version: "3.2.0"
+default_install_hook_types:
+  - pre-commit
+default_stages:
+  - pre-commit
+
+exclude: ^(docs/doxygen/|_build/|build-dune-c/|build-c-cov/|build-c-precommit/|_opam/)
+
+repos:
+  - repo: local
+    hooks:
+      - id: trailing-whitespace
+        name: "Check Trailing Whitespace"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit trailing-whitespace
+        language: system
+        exclude: ^src/ffi/generated/
+
+      - id: end-of-file-fixer
+        name: "Check End-of-File Newlines"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit end-of-file-fixer
+        language: system
+        exclude: ^(src/ffi/generated/|lib/raw/|lib_ctypes/)
+
+      - id: mixed-line-ending
+        name: "Check Strictly LF Line Endings"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit mixed-line-ending
+        language: system
+
+      - id: check-yaml
+        name: "Check YAML Syntax & Line Lengths"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-yaml
+        language: system
+        files: \.(yml|yaml)$
+
+      - id: check-toml
+        name: "Check TOML Syntax"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-toml
+        language: system
+        files: \.toml$
+
+      - id: check-added-large-files
+        name: "Check Large Files (<= 2048 KiB)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-added-large-files
+        language: system
+
+      - id: check-case-conflict
+        name: "Check Case-Insensitive Filename Collisions"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-case-conflict
+        language: system
+
+      - id: check-merge-conflict
+        name: "Check Unresolved Merge Conflict Markers"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-merge-conflict
+        language: system
+
+      - id: check-executables-have-shebangs
+        name: "Check Executables Have Shebangs"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-executables-have-shebangs
+        language: system
+
+      - id: check-shebang-scripts-are-executable
+        name: "Check Shebang Scripts Are Executable"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-shebang-scripts-are-executable
+        language: system
+
+      - id: check-symlinks
+        name: "Check Symbolic Links"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit check-symlinks
+        language: system
+
+      - id: destroyed-symlinks
+        name: "Check Destroyed Symbolic Links"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit destroyed-symlinks
+        language: system
+
+      - id: detect-private-key
+        name: "Detect Private Key Material"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit detect-private-key
+        language: system
+
+      - id: clang-format
+        name: "Check ISO C89 Formatting (clang-format)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit clang-format
+        language: system
+        files: ^(src/ffi|tests/c)/.*\.(c|h)$
+
+      - id: ocah-pypi-self-test
+        name: "PyPI Hook Package Self-Tests & 100% Doc/Coverage Gate"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m unittest discover -s pypi_hooks/tests -v
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: ocah-check-format
+        name: "Check Code Formatting (OCaml, Dune, OPAM & ISO C89 via ocah-precommit)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit format
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: ocah-check-build
+        name: "Check Build (CMake Foreign Archive + Dune @all @install via ocah-precommit)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit build
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: ocah-check-lint
+        name: "Check Lint & 100% Doc Coverage (odoc, Doxygen, AST Lint & Shields via ocah-precommit)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit lint
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: ocah-check-test
+        name: "Check Tests (Dune OCaml 5.5 via ocah-precommit)"
+        entry: env PYTHONPATH=pypi_hooks/src python3 -m ocah_precommit test
+        language: system
+        pass_filenames: false
+        always_run: true

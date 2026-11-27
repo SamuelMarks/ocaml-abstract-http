@@ -41,8 +41,32 @@ set(C_ABSTRACT_HTTP_ENABLE_WEBSOCKETS ON CACHE BOOL "Enable RFC 6455 WebSocket l
 set(C_ABSTRACT_HTTP_ENABLE_SSE ON CACHE BOOL "Enable WHATWG SSE layer" FORCE)
 set(C_ABSTRACT_HTTP_MULTIPLATFORM_INTEGRATION ON CACHE BOOL "Enable CMP adapter layer" FORCE)
 
+option(OCAH_FETCH_UPSTREAM_IF_MISSING
+       "Automatically clone SamuelMarks/c-abstract-http when C_ABSTRACT_HTTP_SOURCE_DIR is missing"
+       ON)
+
 if(NOT EXISTS "${C_ABSTRACT_HTTP_SOURCE_DIR}/CMakeLists.txt")
-  message(FATAL_ERROR "c-abstract-http not found at ${C_ABSTRACT_HTTP_SOURCE_DIR}")
+  if(OCAH_FETCH_UPSTREAM_IF_MISSING)
+    set(_OCAH_FALLBACK_CAH_DIR "${CMAKE_BINARY_DIR}/_deps/c-abstract-http-src")
+    if(NOT EXISTS "${_OCAH_FALLBACK_CAH_DIR}/CMakeLists.txt")
+      find_package(Git REQUIRED)
+      file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/_deps")
+      message(STATUS "Cloning upstream c-abstract-http into ${_OCAH_FALLBACK_CAH_DIR}...")
+      execute_process(
+        COMMAND "${GIT_EXECUTABLE}" clone --depth 1
+                "https://github.com/SamuelMarks/c-abstract-http.git"
+                "${_OCAH_FALLBACK_CAH_DIR}"
+        RESULT_VARIABLE _OCAH_GIT_RC
+      )
+      if(NOT _OCAH_GIT_RC EQUAL 0)
+        message(FATAL_ERROR "Failed to clone https://github.com/SamuelMarks/c-abstract-http.git")
+      endif()
+    endif()
+    set(C_ABSTRACT_HTTP_SOURCE_DIR "${_OCAH_FALLBACK_CAH_DIR}"
+        CACHE PATH "Fetched upstream c-abstract-http source directory" FORCE)
+  else()
+    message(FATAL_ERROR "c-abstract-http not found at ${C_ABSTRACT_HTTP_SOURCE_DIR}")
+  endif()
 endif()
 
 add_subdirectory("${C_ABSTRACT_HTTP_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/c_abstract_http")

@@ -1,0 +1,202 @@
+name: Pre-Commit & PyPI Hooks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pre-commit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pypi-hook-package:
+    name: PyPI Hook Package (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - macos-14
+        python-version:
+          - '3.9'
+          - '3.11'
+          - '3.12'
+          - '3.13'
+        exclude:
+          - os: macos-14
+            python-version: '3.11'
+          - os: macos-14
+            python-version: '3.12'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Python build, lint, typing & coverage tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build coverage mypy ruff setuptools twine wheel
+
+      - name: Lint Python sources with Ruff
+        run: ruff check pypi_hooks
+
+      - name: Type-check Python sources with Mypy (--strict)
+        run: mypy --strict pypi_hooks/src pypi_hooks/tests
+
+      - name: Run 100% docstring & 100% branch coverage tests
+        run: |
+          PYTHONPATH=pypi_hooks/src coverage run --branch --source=ocah_precommit \
+            -m unittest discover -s pypi_hooks/tests -v
+          coverage report --fail-under=100 --show-missing
+
+      - name: Build PyPI sdist & wheel and verify metadata
+        run: |
+          python -m build pypi_hooks
+          twine check --strict pypi_hooks/dist/*
+
+      - name: Install built PyPI wheel and smoke-test CLI entrypoints
+        run: |
+          python -m pip install pypi_hooks/dist/*.whl
+          command -v ocah-precommit
+          command -v ocah-precommit-hygiene
+          command -v ocah-precommit-format
+          command -v ocah-precommit-lint
+          command -v ocah-precommit-build
+          command -v ocah-precommit-test
+
+      - name: Upload PyPI distribution artifacts
+        if: matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pypi-ocaml-abstract-http-precommit
+          path: pypi_hooks/dist/*
+          if-no-files-found: error
+
+  static-hygiene-hooks:
+    name: Static Hygiene, YAML, Spellcheck & Clang-Format Hooks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install pre-commit, yamllint, codespell & PyYAML from PyPI
+        run: |
+          python -m pip install --upgrade pip codespell pre-commit pyyaml tomli yamllint
+
+      - name: Run yamllint & codespell across repository
+        run: |
+          yamllint -c .yamllint.yaml .
+          codespell --ignore-words-list=crate,nd,ot,te,ser,ba,inout,parms,upto \
+            --skip="./.git,./src/ffi/generated,./lib/raw,./lib_ctypes,./_build,./build-*"
+
+      - name: Run all static hygiene pre-commit hooks
+        run: |
+          for hook_id in \
+            trailing-whitespace \
+            end-of-file-fixer \
+            mixed-line-ending \
+            check-yaml \
+            check-toml \
+            check-added-large-files \
+            check-case-conflict \
+            check-merge-conflict \
+            check-executables-have-shebangs \
+            check-shebang-scripts-are-executable \
+            check-symlinks \
+            destroyed-symlinks \
+            detect-private-key \
+            clang-format \
+            ocah-pypi-self-test
+          do
+            pre-commit run "$hook_id" --all-files --show-diff-on-failure
+          done
+
+  full-precommit-suite:
+    name: Full Pre-Commit Suite (Format, Lint, Build, Test — ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    needs:
+      - pypi-hook-package
+      - static-hygiene-hooks
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - macos-14
+    steps:
+      - name: Checkout ocaml-abstract-http
+        uses: actions/checkout@v7
+        with:
+          path: ocaml-abstract-http
+
+      - name: Checkout sibling c-abstract-http (optional fast-path)
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-abstract-http
+          path: c-abstract-http
+
+      - name: Install native system dependencies (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-format cmake doxygen gcovr libcurl4-openssl-dev libffi-dev ninja-build pkg-config
+
+      - name: Install native system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install clang-format cmake doxygen gcovr libffi pkg-config
+
+      - name: Set up OCaml 5.5 toolchain
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.x
+          dune-cache: true
+
+      - name: Install OPAM dependencies
+        working-directory: ocaml-abstract-http
+        run: |
+          opam install -y "dune>=3.17" "ocamlformat=0.27.0" odoc bisect_ppx_ng "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+
+      - name: Set up Python 3.12 & pre-commit
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-full-${{ runner.os }}-${{ hashFiles('ocaml-abstract-http/.pre-commit-config.yaml') }}
+          restore-keys: |
+            pre-commit-full-${{ runner.os }}-
+
+      - name: Install pre-commit & local PyPI hook package
+        working-directory: ocaml-abstract-http
+        run: |
+          python -m pip install --upgrade pip pre-commit ./pypi_hooks
+
+      - name: Execute all pre-commit hooks (--all-files)
+        working-directory: ocaml-abstract-http
+        run: |
+          opam exec -- pre-commit run --all-files --verbose --show-diff-on-failure

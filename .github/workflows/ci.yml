@@ -1,0 +1,217 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os_label }}-${{ matrix.arch_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            os_label: linux
+            arch_label: x86_64
+          - runner: ubuntu-24.04-arm
+            os_label: linux
+            arch_label: arm64
+          - runner: macos-14
+            os_label: macos
+            arch_label: arm64
+          - runner: macos-15-intel
+            os_label: macos
+            arch_label: x86_64
+          - runner: windows-2022
+            os_label: windows
+            arch_label: x86_64
+    steps:
+      - name: Checkout ocaml-abstract-http
+        uses: actions/checkout@v7
+        with:
+          path: ocaml-abstract-http
+
+      - name: Checkout sibling c-abstract-http
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-abstract-http
+          path: c-abstract-http
+
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-format cmake doxygen libcurl4-openssl-dev libffi-dev ninja-build pkg-config
+
+      - name: Install native build dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install clang-format cmake doxygen libffi pkg-config
+
+      - name: Set up OCaml 5.5 toolchain
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.x
+          dune-cache: true
+
+      - name: Install OPAM dependencies
+        working-directory: ocaml-abstract-http
+        shell: bash
+        run: |
+          opam install -y "dune>=3.17" odoc bisect_ppx_ng
+          if [ "${{ matrix.os_label }}" != "windows" ]; then
+            opam install -y "ocamlformat=0.27.0" "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+          fi
+
+      - name: Build CMake foreign archive & OCaml 5.5 SDK (@all @install)
+        working-directory: ocaml-abstract-http
+        shell: bash
+        run: |
+          opam exec -- dune build @all @install
+
+      - name: Execute OCaml 5.5 loopback test suite
+        if: matrix.os_label != 'windows'
+        working-directory: ocaml-abstract-http
+        shell: bash
+        run: |
+          BUNDLE_DIR="$(pwd)/build-dune-c/src"
+          DYLD_LIBRARY_PATH="${BUNDLE_DIR}:${DYLD_LIBRARY_PATH:-}" \
+          LD_LIBRARY_PATH="${BUNDLE_DIR}:${LD_LIBRARY_PATH:-}" \
+          opam exec -- dune runtest
+
+      - name: Execute standalone ISO C89 ABI parity & bridge CTest suite
+        if: matrix.os_label != 'windows'
+        working-directory: ocaml-abstract-http
+        shell: bash
+        run: |
+          OCAML_WHERE="$(opam exec -- ocamlc -where)"
+          cmake -S . -B build-ci-c \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DOCAH_BUILD_C_TESTS=ON \
+            -DOCAML_WHERE_DIR="${OCAML_WHERE}"
+          cmake --build build-ci-c --config Debug \
+            --target test_abi_parity test_cah_ocaml_bridge --parallel
+          ctest --test-dir build-ci-c/tests/c -C Debug --output-on-failure
+
+  c89-oom-coverage:
+    name: ISO C89 100% Fn/Line/Branch Coverage (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - macos-14
+    steps:
+      - name: Checkout ocaml-abstract-http
+        uses: actions/checkout@v7
+        with:
+          path: ocaml-abstract-http
+
+      - name: Checkout sibling c-abstract-http
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-abstract-http
+          path: c-abstract-http
+
+      - name: Install C89 coverage dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake gcovr libcurl4-openssl-dev pkg-config
+
+      - name: Install C89 coverage dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake gcovr
+
+      - name: Set up OCaml 5.5 headers
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.x
+
+      - name: Run deterministic OOM fault-injection & 100% gcovr check
+        working-directory: ocaml-abstract-http
+        run: |
+          opam exec -- ./scripts/run-c-coverage.sh
+
+      - name: Upload ISO C89 coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: c89-coverage-${{ matrix.os }}
+          path: |
+            ocaml-abstract-http/c_coverage.json
+            ocaml-abstract-http/c_coverage.txt
+          if-no-files-found: error
+
+  ocaml-quality-gates:
+    name: OCaml 5.5 100% Doc, Lint, Shields & Bisect Coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout ocaml-abstract-http
+        uses: actions/checkout@v7
+        with:
+          path: ocaml-abstract-http
+
+      - name: Checkout sibling c-abstract-http
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-abstract-http
+          path: c-abstract-http
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-format cmake doxygen libcurl4-openssl-dev libffi-dev pkg-config
+
+      - name: Set up OCaml 5.5 toolchain
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.x
+          dune-cache: true
+
+      - name: Install OPAM dependencies
+        working-directory: ocaml-abstract-http
+        run: |
+          opam install -y "dune>=3.17" "ocamlformat=0.27.0" odoc bisect_ppx_ng "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+
+      - name: Verify formatting, 100% doc coverage, Doxygen & strong-typing lint
+        working-directory: ocaml-abstract-http
+        run: |
+          opam exec -- make lint
+          opam exec -- dune exec tools/update_shields_main.exe -- \
+            --readme README.md --doc-dirs lib,lib_ctypes,tools --check
+
+      - name: Execute Bisect instrumentation & verify coverage gate
+        working-directory: ocaml-abstract-http
+        run: |
+          opam exec -- make coverage
+
+      - name: Upload HTML API docs & Cobertura coverage artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ocaml-docs-and-coverage
+          path: |
+            ocaml-abstract-http/_build/default/_doc/_html
+            ocaml-abstract-http/coverage.xml
+            ocaml-abstract-http/coverage.summary
+          if-no-files-found: warn
