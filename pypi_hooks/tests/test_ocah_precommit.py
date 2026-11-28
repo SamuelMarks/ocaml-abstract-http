@@ -9,8 +9,8 @@ import runpy
 import sys
 import tempfile
 import unittest
+from collections.abc import Mapping, Sequence
 from contextlib import redirect_stderr, redirect_stdout
-from typing import Dict, Mapping, Optional, Sequence
 from unittest import mock
 
 import ocah_precommit
@@ -190,11 +190,11 @@ class TestRunnerAndHooks(unittest.TestCase):
             res_no_cmake = resolve_toolchain(
                 root,
                 base_env={"PATH": "/opt/homebrew/bin"},
-                which_fn=lambda _name, _path=None: None,
+                which_fn=lambda _name, _path: None,
             )
             self.assertIsInstance(res_no_cmake, Err)
 
-            def which_direct(name: str, _path: Optional[str] = None) -> Optional[str]:
+            def which_direct(name: str, _path: str | None = None) -> str | None:
                 """Mock lookup returning cmake and dune directly.
 
                 Args:
@@ -226,9 +226,7 @@ class TestRunnerAndHooks(unittest.TestCase):
             local_bin.mkdir(parents=True, exist_ok=True)
             (local_bin / "dune").write_text("", encoding="utf-8")
 
-            def which_opam_only(
-                name: str, _path: Optional[str] = None
-            ) -> Optional[str]:
+            def which_opam_only(name: str, _path: str | None = None) -> str | None:
                 """Mock lookup returning cmake and opam without global dune.
 
                 Args:
@@ -263,7 +261,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                 repo_root=root, dune_prefix=["dune"], env={"PATH": "/usr/bin"}
             )
 
-            def all_which(name: str, _path: Optional[str] = None) -> Optional[str]:
+            def all_which(name: str, _path: str | None = None) -> str | None:
                 """Return mock paths for git and clang-format.
 
                 Args:
@@ -288,7 +286,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                     check_format(
                         min_tc,
                         runner=lambda _c, _d, _e: 0,
-                        which_fn=lambda _n, _p=None: None,
+                        which_fn=lambda _n, _p: None,
                     ),
                     Ok,
                 )
@@ -301,7 +299,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                     _cwd: pathlib.Path,
                     _env: Mapping[str, str],
                     target: int = fail_step,
-                    state: Dict[str, int] = calls,
+                    state: dict[str, int] = calls,
                 ) -> int:
                     """Fail on the `target`-th command invocation.
 
@@ -324,9 +322,7 @@ class TestRunnerAndHooks(unittest.TestCase):
             res_no_cf = check_format(
                 tc,
                 runner=lambda _c, _d, _e: 0,
-                which_fn=lambda name, _p=None: (
-                    "/usr/bin/git" if name == "git" else None
-                ),
+                which_fn=lambda name, _p: "/usr/bin/git" if name == "git" else None,
             )
             self.assertIsInstance(res_no_cf, Err)
             assert isinstance(res_no_cf, Err)
@@ -344,7 +340,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                 check_lint(
                     tc,
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda name, _p=None: f"/usr/bin/{name}",
+                    which_fn=lambda name, _p: f"/usr/bin/{name}",
                 ),
                 Ok,
             )
@@ -357,7 +353,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                     _cwd: pathlib.Path,
                     _env: Mapping[str, str],
                     target: int = fail_step,
-                    state: Dict[str, int] = calls,
+                    state: dict[str, int] = calls,
                 ) -> int:
                     """Fail on the `target`-th lint command invocation.
 
@@ -377,7 +373,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                 res = check_lint(
                     tc,
                     runner=step_runner,
-                    which_fn=lambda name, _p=None: f"/usr/bin/{name}",
+                    which_fn=lambda name, _p: f"/usr/bin/{name}",
                 )
                 self.assertIsInstance(res, Err)
 
@@ -388,7 +384,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                     check_lint(
                         tc2,
                         runner=lambda _c, _d, _e: 0,
-                        which_fn=lambda _n, _p=None: None,
+                        which_fn=lambda _n, _p: None,
                     ),
                     Ok,
                 )
@@ -404,7 +400,7 @@ class TestRunnerAndHooks(unittest.TestCase):
             self.assertIsInstance(check_build(tc, runner=lambda _c, _d, _e: 0), Ok)
             self.assertIsInstance(check_build(tc, runner=lambda _c, _d, _e: 1), Err)
 
-            def both_cmake(name: str, _p: Optional[str] = None) -> Optional[str]:
+            def both_cmake(name: str, _p: str | None = None) -> str | None:
                 """Return mock paths for cmake and ctest.
 
                 Args:
@@ -432,7 +428,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                 check_test(
                     tc,
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                     include_c_tests=True,
                 ),
                 Err,
@@ -446,7 +442,7 @@ class TestRunnerAndHooks(unittest.TestCase):
                     _cwd: pathlib.Path,
                     _env: Mapping[str, str],
                     target: int = fail_step,
-                    state: Dict[str, int] = calls,
+                    state: dict[str, int] = calls,
                 ) -> int:
                     """Fail on the `target`-th test command invocation.
 
@@ -483,13 +479,11 @@ class TestRunnerAndHooks(unittest.TestCase):
 
             root = make_fixture_repo(empty)
             self.assertIsInstance(
-                run_subcommand(
-                    "format", repo_root=root, which_fn=lambda _n, _p=None: None
-                ),
+                run_subcommand("format", repo_root=root, which_fn=lambda _n, _p: None),
                 Err,
             )
 
-            def full_which(name: str, _p: Optional[str] = None) -> Optional[str]:
+            def full_which(name: str, _p: str | None = None) -> str | None:
                 """Provide mock paths for all tools.
 
                 Args:
@@ -756,7 +750,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                 ),
                 Ok,
             )
@@ -766,7 +760,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                 ),
                 Err,
             )
@@ -776,7 +770,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={"PATH": "/usr/bin"},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: "/usr/bin/clang-format",
+                    which_fn=lambda _n, _p: "/usr/bin/clang-format",
                 ),
                 Ok,
             )
@@ -786,7 +780,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={"PATH": "/usr/bin"},
                     runner=lambda _c, _d, _e: 1,
-                    which_fn=lambda _n, _p=None: "/usr/bin/clang-format",
+                    which_fn=lambda _n, _p: "/usr/bin/clang-format",
                 ),
                 Err,
             )
@@ -799,7 +793,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                 ),
                 Ok,
             )
@@ -810,7 +804,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                 ),
                 Ok,
             )
@@ -821,7 +815,7 @@ class TestHygieneHooks(unittest.TestCase):
                     cwd=base,
                     env={},
                     runner=lambda _c, _d, _e: 0,
-                    which_fn=lambda _n, _p=None: None,
+                    which_fn=lambda _n, _p: None,
                 ),
                 Err,
             )

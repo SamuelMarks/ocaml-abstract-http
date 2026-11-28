@@ -22,6 +22,9 @@ module Types = Types
 (** Binary-safe payload slices over [string], [bytes], and C-layout [Bigstring]. *)
 module Payload = Payload
 
+(** Low-level C89 FFI custom-block handle primitives and lifecycle guards. *)
+module Ffi_bridge = Ffi_bridge
+
 (** Thread-safe heterogeneous value slot registry backed by [Stdlib.Type.Id]. *)
 module Registry = Ffi_bridge.Registry
 

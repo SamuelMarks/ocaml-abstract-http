@@ -118,9 +118,7 @@ let to_list h =
     if i < 0 then Ok acc
     else
       let _rc, item = Ffi_bridge.headers_nth h i in
-      match item with
-      | Some pair -> loop (i - 1) (pair :: acc)
-      | None -> loop (i - 1) acc
+      loop (i - 1) (Option.to_list item @ acc)
   in
   loop (n - 1) []
 

@@ -32,7 +32,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             os_label: linux
             arch_label: arm64
-          - runner: macos-14
+          - runner: macos-15
             os_label: macos
             arch_label: arm64
           - runner: macos-15-intel
@@ -70,7 +70,6 @@ jobs:
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
-          dune-cache: true
 
       - name: Set up Python 3.12 (archive & SHA-256 packager)
         uses: actions/setup-python@v7
@@ -81,7 +80,10 @@ jobs:
         working-directory: ocaml-abstract-http
         shell: bash
         run: |
-          opam install -y "dune>=3.17" "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+          opam install -y "dune>=3.17"
+          if [ "${{ matrix.os_label }}" != "windows" ]; then
+            opam install -y "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+          fi
 
       - name: Compile release-profile native binaries & SDK archives
         working-directory: ocaml-abstract-http

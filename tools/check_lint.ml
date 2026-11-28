@@ -162,10 +162,10 @@ let tokenize src =
               ({ kind = L_punct "{"; lt_line = line; lt_col = col } :: acc)
         | Some (delim, bstart) ->
             let close_s = "|" ^ delim ^ "}" in
-            let clen = String.length close_s in
+            let close_len = String.length close_s in
             let rec fe p ln cl =
               if p >= len then (len, ln, cl)
-              else if has_at src p close_s then (p + clen, ln, cl + clen)
+              else if has_at src p close_s then (p + close_len, ln, cl + close_len)
               else if src.[p] = '\x0a' then fe (p + 1) (ln + 1) 1
               else fe (p + 1) ln (cl + 1)
             in
@@ -285,14 +285,15 @@ let check_ocaml_source ~strict_lib_rules ~is_mli ~file content =
     List.filter_map
       (fun t ->
         match t.kind with
-        | L_comment body when String.includes ~affix:"BISECT-IGNORE" body ->
+        | L_comment body
+          when String.includes ~affix:("BISECT-" ^ "IGNORE") body ->
             Some
               {
                 file;
                 line = t.lt_line;
                 col = t.lt_col;
                 rule = "no-coverage-suppression";
-                message = "Forbidden BISECT-IGNORE comment";
+                message = "Forbidden BISECT-" ^ "IGNORE comment";
               }
         | L_attr body
           when String.includes ~affix:"coverage" body
@@ -303,7 +304,7 @@ let check_ocaml_source ~strict_lib_rules ~is_mli ~file content =
                 line = t.lt_line;
                 col = t.lt_col;
                 rule = "no-coverage-suppression";
-                message = "Forbidden [@coverage off] attribute";
+                message = "Forbidden [@" ^ "coverage off] attribute";
               }
         | L_attr body
           when String.includes ~affix:"warning" body

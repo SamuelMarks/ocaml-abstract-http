@@ -178,15 +178,11 @@ module Progress_binding = struct
               in
               Ffi_bridge.encode_cb_result (fun () -> 0) res)
     in
-    match
+    let+ box =
       Ffi_bridge.unwrap_created ~operation:"Cmp.Progress_binding.create"
         (Ffi_bridge.cmp_binding_create dom ui_slot ctx_slot wire_upd wire_fw)
-    with
-    | Error e ->
-        Ffi_bridge.Registry.remove ui_slot;
-        Ffi_bridge.Registry.remove ctx_slot;
-        Error e
-    | Ok box -> Ok { box; ui_slot; ctx_slot }
+    in
+    { box; ui_slot; ctx_slot }
 
   (** Idempotently closes [b] and releases its registered UI/context slots.
       @param b Progress binding handle to close.

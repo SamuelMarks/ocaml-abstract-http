@@ -9,7 +9,7 @@
 #include <caml/mlvalues.h>
 #include <caml/threads.h>
 
-#include "../tests/c/mock_loopback_server.c"
+#include "mock_loopback_server.c"
 
 /**
  * @brief Starts a loopback server on `127.0.0.1:0` and returns `(rc, ptr)`.

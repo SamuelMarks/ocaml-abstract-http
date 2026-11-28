@@ -50,7 +50,10 @@ static void cdd_finalize_http_transport_context(value v) {
   struct cdd_wrap_http_transport_context *w =
       (struct cdd_wrap_http_transport_context *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)http_raw_context_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = http_raw_context_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -174,7 +177,10 @@ static void cdd_finalize_modality_event_loop(value v) {
   struct cdd_wrap_modality_event_loop *w =
       (struct cdd_wrap_modality_event_loop *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)http_loop_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = http_loop_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -298,7 +304,10 @@ static void cdd_finalize_abstract_http_thread_pool(value v) {
   struct cdd_wrap_abstract_http_thread_pool *w =
       (struct cdd_wrap_abstract_http_thread_pool *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)abstract_http_thread_pool_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = abstract_http_thread_pool_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -431,7 +440,10 @@ static void cdd_finalize_abstract_http_message_bus(value v) {
   struct cdd_wrap_abstract_http_message_bus *w =
       (struct cdd_wrap_abstract_http_message_bus *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)abstract_http_message_bus_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = abstract_http_message_bus_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -564,7 +576,10 @@ static void cdd_finalize_abstract_http_mutex(value v) {
   struct cdd_wrap_abstract_http_mutex *w =
       (struct cdd_wrap_abstract_http_mutex *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)abstract_http_mutex_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = abstract_http_mutex_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -688,7 +703,10 @@ static void cdd_finalize_abstract_http_cond(value v) {
   struct cdd_wrap_abstract_http_cond *w =
       (struct cdd_wrap_abstract_http_cond *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)abstract_http_cond_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = abstract_http_cond_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -932,7 +950,10 @@ static void cdd_finalize_abstract_http_coroutine(value v) {
   struct cdd_wrap_abstract_http_coroutine *w =
       (struct cdd_wrap_abstract_http_coroutine *)Data_custom_val(v);
   if (w->ptr != NULL) {
-    (void)abstract_http_coroutine_free(w->ptr);
+    {
+      c_abstract_http_error_t _ign = abstract_http_coroutine_free(w->ptr);
+      (void)_ign;
+    }
     w->ptr = NULL;
   }
 }
@@ -1301,7 +1322,6 @@ value cdd_ocaml_const_c_abstract_http_err_acces(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_acces(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_ACCES));
 }
 
@@ -1315,7 +1335,6 @@ value cdd_ocaml_const_c_abstract_http_err_exist(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_exist(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_EXIST));
 }
 
@@ -1329,7 +1348,6 @@ value cdd_ocaml_const_c_abstract_http_err_loop(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_loop(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_LOOP));
 }
 
@@ -1343,7 +1361,6 @@ value cdd_ocaml_const_c_abstract_http_err_connrefused(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_connrefused(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_CONNREFUSED));
 }
 
@@ -1357,7 +1374,6 @@ value cdd_ocaml_const_c_abstract_http_err_hostunreach(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_hostunreach(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_HOSTUNREACH));
 }
 
@@ -1371,7 +1387,6 @@ value cdd_ocaml_const_c_abstract_http_err_canceled(value _unit);
 #endif
 value cdd_ocaml_const_c_abstract_http_err_canceled(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)C_ABSTRACT_HTTP_ERR_CANCELED));
 }
 
@@ -1385,7 +1400,6 @@ value cdd_ocaml_sizeof_http_header(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_header(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpHeader)));
 }
 
@@ -1399,7 +1413,6 @@ value cdd_ocaml_offsetof_http_header_key(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_header_key(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpHeader, key)));
 }
 
@@ -1413,7 +1426,6 @@ value cdd_ocaml_offsetof_http_header_value(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_header_value(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpHeader, value)));
 }
 
@@ -1427,7 +1439,6 @@ value cdd_ocaml_sizeof_http_headers(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpHeaders)));
 }
 
@@ -1441,7 +1452,6 @@ value cdd_ocaml_offsetof_http_headers_headers(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_headers_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpHeaders, headers)));
 }
 
@@ -1455,7 +1465,6 @@ value cdd_ocaml_offsetof_http_headers_count(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_headers_count(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpHeaders, count)));
 }
 
@@ -1469,7 +1478,6 @@ value cdd_ocaml_offsetof_http_headers_capacity(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_headers_capacity(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpHeaders, capacity)));
 }
 
@@ -1483,7 +1491,6 @@ value cdd_ocaml_sizeof_http_part(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_part(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpPart)));
 }
 
@@ -1497,7 +1504,6 @@ value cdd_ocaml_offsetof_http_part_name(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_name(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, name)));
 }
 
@@ -1511,7 +1517,6 @@ value cdd_ocaml_offsetof_http_part_filename(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_filename(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, filename)));
 }
 
@@ -1525,7 +1530,6 @@ value cdd_ocaml_offsetof_http_part_content_type(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_content_type(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, content_type)));
 }
 
@@ -1539,7 +1543,6 @@ value cdd_ocaml_offsetof_http_part_headers(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, headers)));
 }
 
@@ -1553,7 +1556,6 @@ value cdd_ocaml_offsetof_http_part_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, data)));
 }
 
@@ -1567,7 +1569,6 @@ value cdd_ocaml_offsetof_http_part_data_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_part_data_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpPart, data_len)));
 }
 
@@ -1581,7 +1582,6 @@ value cdd_ocaml_sizeof_http_parts(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_parts(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpParts)));
 }
 
@@ -1595,7 +1595,6 @@ value cdd_ocaml_offsetof_http_parts_parts(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_parts_parts(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpParts, parts)));
 }
 
@@ -1609,7 +1608,6 @@ value cdd_ocaml_offsetof_http_parts_count(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_parts_count(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpParts, count)));
 }
 
@@ -1623,7 +1621,6 @@ value cdd_ocaml_offsetof_http_parts_capacity(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_parts_capacity(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpParts, capacity)));
 }
 
@@ -1637,7 +1634,6 @@ value cdd_ocaml_sizeof_http_request(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_request(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpRequest)));
 }
 
@@ -1651,7 +1647,6 @@ value cdd_ocaml_offsetof_http_request_url(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_url(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, url)));
 }
 
@@ -1665,7 +1660,6 @@ value cdd_ocaml_offsetof_http_request_method_(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_method_(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, method)));
 }
 
@@ -1679,7 +1673,6 @@ value cdd_ocaml_offsetof_http_request_headers(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, headers)));
 }
 
@@ -1693,7 +1686,6 @@ value cdd_ocaml_offsetof_http_request_body(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_body(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, body)));
 }
 
@@ -1707,7 +1699,6 @@ value cdd_ocaml_offsetof_http_request_body_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_body_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, body_len)));
 }
 
@@ -1721,7 +1712,6 @@ value cdd_ocaml_offsetof_http_request_parts(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_parts(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, parts)));
 }
 
@@ -1735,7 +1725,6 @@ value cdd_ocaml_offsetof_http_request_on_chunk(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_on_chunk(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, on_chunk)));
 }
 
@@ -1750,7 +1739,6 @@ value cdd_ocaml_offsetof_http_request_on_chunk_user_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_on_chunk_user_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, on_chunk_user_data)));
 }
 
@@ -1764,7 +1752,6 @@ value cdd_ocaml_offsetof_http_request_read_chunk(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_read_chunk(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, read_chunk)));
 }
 
@@ -1779,7 +1766,6 @@ value cdd_ocaml_offsetof_http_request_read_chunk_user_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_read_chunk_user_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct HttpRequest, read_chunk_user_data)));
 }
@@ -1795,7 +1781,6 @@ value cdd_ocaml_offsetof_http_request_expected_body_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_expected_body_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, expected_body_len)));
 }
 
@@ -1809,7 +1794,6 @@ value cdd_ocaml_offsetof_http_request_on_progress(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_on_progress(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, on_progress)));
 }
 
@@ -1824,7 +1808,6 @@ value cdd_ocaml_offsetof_http_request_on_progress_user_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_on_progress_user_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct HttpRequest, on_progress_user_data)));
 }
@@ -1839,7 +1822,6 @@ value cdd_ocaml_offsetof_http_request_cancel_token(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_cancel_token(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, cancel_token)));
 }
 
@@ -1853,7 +1835,6 @@ value cdd_ocaml_offsetof_http_request_ws_ctx(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_ws_ctx(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, ws_ctx)));
 }
 
@@ -1867,7 +1848,6 @@ value cdd_ocaml_offsetof_http_request_sse_ctx(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_request_sse_ctx(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRequest, sse_ctx)));
 }
 
@@ -1881,7 +1861,6 @@ value cdd_ocaml_sizeof_http_response(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_response(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpResponse)));
 }
 
@@ -1895,7 +1874,6 @@ value cdd_ocaml_offsetof_http_response_status_code(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_response_status_code(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpResponse, status_code)));
 }
 
@@ -1909,7 +1887,6 @@ value cdd_ocaml_offsetof_http_response_headers(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_response_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpResponse, headers)));
 }
 
@@ -1923,7 +1900,6 @@ value cdd_ocaml_offsetof_http_response_body(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_response_body(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpResponse, body)));
 }
 
@@ -1937,7 +1913,6 @@ value cdd_ocaml_offsetof_http_response_body_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_response_body_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpResponse, body_len)));
 }
 
@@ -1951,7 +1926,6 @@ value cdd_ocaml_sizeof_http_cookie(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_cookie(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpCookie)));
 }
 
@@ -1965,7 +1939,6 @@ value cdd_ocaml_offsetof_http_cookie_name(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_name(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, name)));
 }
 
@@ -1979,7 +1952,6 @@ value cdd_ocaml_offsetof_http_cookie_value(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_value(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, value)));
 }
 
@@ -1993,7 +1965,6 @@ value cdd_ocaml_offsetof_http_cookie_domain(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_domain(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, domain)));
 }
 
@@ -2007,7 +1978,6 @@ value cdd_ocaml_offsetof_http_cookie_path(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_path(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, path)));
 }
 
@@ -2021,7 +1991,6 @@ value cdd_ocaml_offsetof_http_cookie_same_site(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_same_site(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, same_site)));
 }
 
@@ -2035,7 +2004,6 @@ value cdd_ocaml_offsetof_http_cookie_expires(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_expires(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, expires)));
 }
 
@@ -2049,7 +2017,6 @@ value cdd_ocaml_offsetof_http_cookie_secure(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_secure(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, secure)));
 }
 
@@ -2063,7 +2030,6 @@ value cdd_ocaml_offsetof_http_cookie_http_only(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_http_only(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookie, http_only)));
 }
 
@@ -2077,7 +2043,6 @@ value cdd_ocaml_sizeof_http_cookie_jar(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_cookie_jar(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpCookieJar)));
 }
 
@@ -2091,7 +2056,6 @@ value cdd_ocaml_offsetof_http_cookie_jar_cookies(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_jar_cookies(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookieJar, cookies)));
 }
 
@@ -2105,7 +2069,6 @@ value cdd_ocaml_offsetof_http_cookie_jar_count(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_jar_count(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookieJar, count)));
 }
 
@@ -2119,7 +2082,6 @@ value cdd_ocaml_offsetof_http_cookie_jar_capacity(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_cookie_jar_capacity(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpCookieJar, capacity)));
 }
 
@@ -2133,7 +2095,6 @@ value cdd_ocaml_sizeof_modality_context(value _unit);
 #endif
 value cdd_ocaml_sizeof_modality_context(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct ModalityContext)));
 }
 
@@ -2147,7 +2108,6 @@ value cdd_ocaml_offsetof_modality_context_modality(value _unit);
 #endif
 value cdd_ocaml_offsetof_modality_context_modality(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct ModalityContext, modality)));
 }
 
@@ -2162,7 +2122,6 @@ value cdd_ocaml_offsetof_modality_context_internal_ctx(value _unit);
 #endif
 value cdd_ocaml_offsetof_modality_context_internal_ctx(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct ModalityContext, internal_ctx)));
 }
 
@@ -2176,7 +2135,6 @@ value cdd_ocaml_sizeof_http_future(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_future(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpFuture)));
 }
 
@@ -2190,7 +2148,6 @@ value cdd_ocaml_offsetof_http_future_is_ready(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_future_is_ready(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpFuture, is_ready)));
 }
 
@@ -2204,7 +2161,6 @@ value cdd_ocaml_offsetof_http_future_error_code(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_future_error_code(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpFuture, error_code)));
 }
 
@@ -2218,7 +2174,6 @@ value cdd_ocaml_offsetof_http_future_response(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_future_response(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpFuture, response)));
 }
 
@@ -2232,7 +2187,6 @@ value cdd_ocaml_offsetof_http_future_internal_state(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_future_internal_state(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpFuture, internal_state)));
 }
 
@@ -2246,7 +2200,6 @@ value cdd_ocaml_sizeof_http_multi_request(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_multi_request(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpMultiRequest)));
 }
 
@@ -2260,7 +2213,6 @@ value cdd_ocaml_offsetof_http_multi_request_requests(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_multi_request_requests(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpMultiRequest, requests)));
 }
 
@@ -2274,7 +2226,6 @@ value cdd_ocaml_offsetof_http_multi_request_count(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_multi_request_count(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpMultiRequest, count)));
 }
 
@@ -2288,7 +2239,6 @@ value cdd_ocaml_offsetof_http_multi_request_capacity(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_multi_request_capacity(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpMultiRequest, capacity)));
 }
 
@@ -2302,7 +2252,6 @@ value cdd_ocaml_sizeof_http_config(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_config(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpConfig)));
 }
 
@@ -2316,7 +2265,6 @@ value cdd_ocaml_offsetof_http_config_timeout_ms(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_timeout_ms(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, timeout_ms)));
 }
 
@@ -2331,7 +2279,6 @@ value cdd_ocaml_offsetof_http_config_connect_timeout_ms(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_connect_timeout_ms(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, connect_timeout_ms)));
 }
 
@@ -2346,7 +2293,6 @@ value cdd_ocaml_offsetof_http_config_read_timeout_ms(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_read_timeout_ms(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, read_timeout_ms)));
 }
 
@@ -2361,7 +2307,6 @@ value cdd_ocaml_offsetof_http_config_write_timeout_ms(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_write_timeout_ms(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, write_timeout_ms)));
 }
 
@@ -2375,7 +2320,6 @@ value cdd_ocaml_offsetof_http_config_verify_peer(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_verify_peer(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, verify_peer)));
 }
 
@@ -2389,7 +2333,6 @@ value cdd_ocaml_offsetof_http_config_verify_host(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_verify_host(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, verify_host)));
 }
 
@@ -2404,7 +2347,6 @@ value cdd_ocaml_offsetof_http_config_follow_redirects(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_follow_redirects(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, follow_redirects)));
 }
 
@@ -2418,7 +2360,6 @@ value cdd_ocaml_offsetof_http_config_user_agent(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_user_agent(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, user_agent)));
 }
 
@@ -2432,7 +2373,6 @@ value cdd_ocaml_offsetof_http_config_proxy_url(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_proxy_url(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, proxy_url)));
 }
 
@@ -2446,7 +2386,6 @@ value cdd_ocaml_offsetof_http_config_proxy_username(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_proxy_username(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, proxy_username)));
 }
 
@@ -2460,7 +2399,6 @@ value cdd_ocaml_offsetof_http_config_proxy_password(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_proxy_password(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, proxy_password)));
 }
 
@@ -2474,7 +2412,6 @@ value cdd_ocaml_offsetof_http_config_retry_count(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_retry_count(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, retry_count)));
 }
 
@@ -2488,7 +2425,6 @@ value cdd_ocaml_offsetof_http_config_retry_policy(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_retry_policy(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, retry_policy)));
 }
 
@@ -2502,7 +2438,6 @@ value cdd_ocaml_offsetof_http_config_cookie_jar(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_cookie_jar(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, cookie_jar)));
 }
 
@@ -2516,7 +2451,6 @@ value cdd_ocaml_offsetof_http_config_modality(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_modality(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, modality)));
 }
 
@@ -2530,7 +2464,6 @@ value cdd_ocaml_offsetof_http_config_min_threads(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_min_threads(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, min_threads)));
 }
 
@@ -2544,7 +2477,6 @@ value cdd_ocaml_offsetof_http_config_max_threads(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_max_threads(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, max_threads)));
 }
 
@@ -2558,7 +2490,6 @@ value cdd_ocaml_offsetof_http_config_version_mask(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_version_mask(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, version_mask)));
 }
 
@@ -2573,7 +2504,6 @@ value cdd_ocaml_offsetof_http_config_tls_version_mask(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_tls_version_mask(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, tls_version_mask)));
 }
 
@@ -2587,7 +2517,6 @@ value cdd_ocaml_offsetof_http_config_http3_fallback(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_http3_fallback(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, http3_fallback)));
 }
 
@@ -2601,7 +2530,6 @@ value cdd_ocaml_offsetof_http_config_ca_path(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_ca_path(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, ca_path)));
 }
 
@@ -2615,7 +2543,6 @@ value cdd_ocaml_offsetof_http_config_ca_buffer(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_ca_buffer(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, ca_buffer)));
 }
 
@@ -2629,7 +2556,6 @@ value cdd_ocaml_offsetof_http_config_ca_buffer_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_ca_buffer_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, ca_buffer_len)));
 }
 
@@ -2644,7 +2570,6 @@ value cdd_ocaml_offsetof_http_config_client_cert_path(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_client_cert_path(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, client_cert_path)));
 }
 
@@ -2659,7 +2584,6 @@ value cdd_ocaml_offsetof_http_config_client_key_path(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_client_key_path(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, client_key_path)));
 }
 
@@ -2674,7 +2598,6 @@ value cdd_ocaml_offsetof_http_config_cert_pin_sha256(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_cert_pin_sha256(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, cert_pin_sha256)));
 }
 
@@ -2689,7 +2612,6 @@ value cdd_ocaml_offsetof_http_config_keep_alive_enabled(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_keep_alive_enabled(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, keep_alive_enabled)));
 }
 
@@ -2704,7 +2626,6 @@ value cdd_ocaml_offsetof_http_config_keep_alive_idle_ms(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_keep_alive_idle_ms(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, keep_alive_idle_ms)));
 }
 
@@ -2718,7 +2639,6 @@ value cdd_ocaml_offsetof_http_config_max_idle_conns(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_config_max_idle_conns(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpConfig, max_idle_conns)));
 }
 
@@ -2732,7 +2652,6 @@ value cdd_ocaml_sizeof_http_client(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_client(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpClient)));
 }
 
@@ -2746,7 +2665,6 @@ value cdd_ocaml_offsetof_http_client_transport(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_transport(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, transport)));
 }
 
@@ -2760,7 +2678,6 @@ value cdd_ocaml_offsetof_http_client_send(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_send(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, send)));
 }
 
@@ -2774,7 +2691,6 @@ value cdd_ocaml_offsetof_http_client_send_multi(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_send_multi(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, send_multi)));
 }
 
@@ -2788,7 +2704,6 @@ value cdd_ocaml_offsetof_http_client_base_url(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_base_url(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, base_url)));
 }
 
@@ -2802,7 +2717,6 @@ value cdd_ocaml_offsetof_http_client_config(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_config(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, config)));
 }
 
@@ -2816,7 +2730,6 @@ value cdd_ocaml_offsetof_http_client_loop(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_loop(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, loop)));
 }
 
@@ -2830,7 +2743,6 @@ value cdd_ocaml_offsetof_http_client_thread_pool(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_thread_pool(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, thread_pool)));
 }
 
@@ -2844,7 +2756,6 @@ value cdd_ocaml_offsetof_http_client_message_bus(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_message_bus(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, message_bus)));
 }
 
@@ -2859,7 +2770,6 @@ value cdd_ocaml_offsetof_http_client_use_multiprocess_ipc(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_client_use_multiprocess_ipc(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpClient, use_multiprocess_ipc)));
 }
 
@@ -2873,7 +2783,6 @@ value cdd_ocaml_sizeof_cmp_app_config(value _unit);
 #endif
 value cdd_ocaml_sizeof_cmp_app_config(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct CmpAppConfig)));
 }
 
@@ -2887,7 +2796,6 @@ value cdd_ocaml_offsetof_cmp_app_config_modality(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_app_config_modality(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpAppConfig, modality)));
 }
 
@@ -2901,7 +2809,6 @@ value cdd_ocaml_offsetof_cmp_app_config_min_threads(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_app_config_min_threads(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpAppConfig, min_threads)));
 }
 
@@ -2915,7 +2822,6 @@ value cdd_ocaml_offsetof_cmp_app_config_max_threads(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_app_config_max_threads(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpAppConfig, max_threads)));
 }
 
@@ -2929,7 +2835,6 @@ value cdd_ocaml_sizeof_cmp_progress_binding(value _unit);
 #endif
 value cdd_ocaml_sizeof_cmp_progress_binding(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct CmpProgressBinding)));
 }
 
@@ -2944,7 +2849,6 @@ value cdd_ocaml_offsetof_cmp_progress_binding_ui_component(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_progress_binding_ui_component(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpProgressBinding, ui_component)));
 }
 
@@ -2959,7 +2863,6 @@ value cdd_ocaml_offsetof_cmp_progress_binding_update_progress(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_progress_binding_update_progress(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct CmpProgressBinding, update_progress)));
 }
@@ -2975,7 +2878,6 @@ value cdd_ocaml_offsetof_cmp_progress_binding_cancel_requested(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_progress_binding_cancel_requested(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct CmpProgressBinding, cancel_requested)));
 }
@@ -2991,7 +2893,6 @@ value cdd_ocaml_offsetof_cmp_progress_binding_framework_cb(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_progress_binding_framework_cb(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpProgressBinding, framework_cb)));
 }
 
@@ -3006,7 +2907,6 @@ value cdd_ocaml_offsetof_cmp_progress_binding_context(value _unit);
 #endif
 value cdd_ocaml_offsetof_cmp_progress_binding_context(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct CmpProgressBinding, context)));
 }
 
@@ -3020,7 +2920,6 @@ value cdd_ocaml_sizeof_http_loop_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_loop_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpLoopHooks)));
 }
 
@@ -3035,7 +2934,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_external_context(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_external_context(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, external_context)));
 }
 
@@ -3049,7 +2947,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_add_fd(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_add_fd(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, add_fd)));
 }
 
@@ -3063,7 +2960,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_mod_fd(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_mod_fd(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, mod_fd)));
 }
 
@@ -3077,7 +2973,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_remove_fd(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_remove_fd(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, remove_fd)));
 }
 
@@ -3091,7 +2986,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_add_timer(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_add_timer(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, add_timer)));
 }
 
@@ -3106,7 +3000,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_cancel_timer(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_cancel_timer(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, cancel_timer)));
 }
 
@@ -3120,7 +3013,6 @@ value cdd_ocaml_offsetof_http_loop_hooks_wakeup(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_loop_hooks_wakeup(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpLoopHooks, wakeup)));
 }
 
@@ -3135,7 +3027,6 @@ value cdd_ocaml_sizeof_abstract_http_thread_pool_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_thread_pool_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpThreadPoolHooks)));
 }
 
@@ -3152,7 +3043,6 @@ value cdd_ocaml_offsetof_abstract_http_thread_pool_hooks_external_context(
 value cdd_ocaml_offsetof_abstract_http_thread_pool_hooks_external_context(
     value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long(
       (long)offsetof(struct AbstractHttpThreadPoolHooks, external_context)));
 }
@@ -3168,7 +3058,6 @@ value cdd_ocaml_offsetof_abstract_http_thread_pool_hooks_push(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_thread_pool_hooks_push(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpThreadPoolHooks, push)));
 }
@@ -3184,7 +3073,6 @@ value cdd_ocaml_sizeof_abstract_http_coroutine_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_coroutine_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpCoroutineHooks)));
 }
 
@@ -3199,7 +3087,6 @@ value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_init(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_init(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpCoroutineHooks, init)));
 }
 
@@ -3214,7 +3101,6 @@ value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_free(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_free(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpCoroutineHooks, free)));
 }
 
@@ -3229,7 +3115,6 @@ value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_resume(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_resume(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpCoroutineHooks, resume)));
 }
@@ -3245,7 +3130,6 @@ value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_yield(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_yield(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpCoroutineHooks, yield)));
 }
@@ -3261,7 +3145,6 @@ value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_is_done(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_coroutine_hooks_is_done(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpCoroutineHooks, is_done)));
 }
@@ -3276,7 +3159,6 @@ value cdd_ocaml_sizeof_abstract_http_message(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_message(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpMessage)));
 }
 
@@ -3290,7 +3172,6 @@ value cdd_ocaml_offsetof_abstract_http_message_type_(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_message_type_(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpMessage, type)));
 }
 
@@ -3305,7 +3186,6 @@ value cdd_ocaml_offsetof_abstract_http_message_payload(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_message_payload(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpMessage, payload)));
 }
 
@@ -3320,7 +3200,6 @@ value cdd_ocaml_offsetof_abstract_http_message_sender(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_message_sender(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpMessage, sender)));
 }
 
@@ -3335,7 +3214,6 @@ value cdd_ocaml_offsetof_abstract_http_message_receiver(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_message_receiver(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpMessage, receiver)));
 }
 
@@ -3349,7 +3227,6 @@ value cdd_ocaml_sizeof_abstract_http_actor_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_actor_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpActorHooks)));
 }
 
@@ -3364,7 +3241,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_init(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_init(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpActorHooks, bus_init)));
 }
 
@@ -3379,7 +3255,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_free(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_free(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpActorHooks, bus_free)));
 }
 
@@ -3394,7 +3269,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_process(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_bus_process(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpActorHooks, bus_process)));
 }
@@ -3410,7 +3284,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_spawn(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_spawn(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpActorHooks, actor_spawn)));
 }
@@ -3426,7 +3299,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_send(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_send(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpActorHooks, actor_send)));
 }
@@ -3443,7 +3315,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_get_state(value _unit);
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_get_state(
     value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpActorHooks, actor_get_state)));
 }
@@ -3459,7 +3330,6 @@ value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_get_name(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_actor_hooks_actor_get_name(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpActorHooks, actor_get_name)));
 }
@@ -3474,7 +3344,6 @@ value cdd_ocaml_sizeof_abstract_http_ipc_pipe(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_ipc_pipe(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpIpcPipe)));
 }
 
@@ -3489,7 +3358,6 @@ value cdd_ocaml_offsetof_abstract_http_ipc_pipe_read_handle(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_ipc_pipe_read_handle(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpIpcPipe, read_handle)));
 }
 
@@ -3504,7 +3372,6 @@ value cdd_ocaml_offsetof_abstract_http_ipc_pipe_write_handle(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_ipc_pipe_write_handle(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpIpcPipe, write_handle)));
 }
@@ -3519,7 +3386,6 @@ value cdd_ocaml_sizeof_abstract_http_process_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_abstract_http_process_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct AbstractHttpProcessHooks)));
 }
 
@@ -3534,7 +3400,6 @@ value cdd_ocaml_offsetof_abstract_http_process_hooks_spawn(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_process_hooks_spawn(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct AbstractHttpProcessHooks, spawn)));
 }
 
@@ -3550,7 +3415,6 @@ value cdd_ocaml_offsetof_abstract_http_process_hooks_wait_and_free(value _unit);
 value cdd_ocaml_offsetof_abstract_http_process_hooks_wait_and_free(
     value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpProcessHooks, wait_and_free)));
 }
@@ -3566,7 +3430,6 @@ value cdd_ocaml_offsetof_abstract_http_process_hooks_ipc_write(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_process_hooks_ipc_write(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpProcessHooks, ipc_write)));
 }
@@ -3582,7 +3445,6 @@ value cdd_ocaml_offsetof_abstract_http_process_hooks_ipc_read(value _unit);
 #endif
 value cdd_ocaml_offsetof_abstract_http_process_hooks_ipc_read(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct AbstractHttpProcessHooks, ipc_read)));
 }
@@ -3597,7 +3459,6 @@ value cdd_ocaml_sizeof_http_raw_tls_hooks(value _unit);
 #endif
 value cdd_ocaml_sizeof_http_raw_tls_hooks(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct HttpRawTlsHooks)));
 }
 
@@ -3612,7 +3473,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_provider_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_provider_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, provider_data)));
 }
 
@@ -3626,7 +3486,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_open_(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_open_(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, open)));
 }
 
@@ -3640,7 +3499,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_handshake(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_handshake(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, handshake)));
 }
 
@@ -3654,7 +3512,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_read(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_read(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, read)));
 }
 
@@ -3668,7 +3525,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_write(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_write(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, write)));
 }
 
@@ -3682,7 +3538,6 @@ value cdd_ocaml_offsetof_http_raw_tls_hooks_close(value _unit);
 #endif
 value cdd_ocaml_offsetof_http_raw_tls_hooks_close(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct HttpRawTlsHooks, close)));
 }
 
@@ -3696,7 +3551,6 @@ value cdd_ocaml_sizeof_c_abstract_http_ws_event(value _unit);
 #endif
 value cdd_ocaml_sizeof_c_abstract_http_ws_event(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct c_abstract_http_ws_event)));
 }
 
@@ -3711,7 +3565,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_event_opcode(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_event_opcode(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct c_abstract_http_ws_event, opcode)));
 }
 
@@ -3726,7 +3579,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_event_payload(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_event_payload(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct c_abstract_http_ws_event, payload)));
 }
@@ -3742,7 +3594,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_event_payload_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_event_payload_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct c_abstract_http_ws_event, payload_len)));
 }
@@ -3758,7 +3609,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_event_is_fin(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_event_is_fin(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct c_abstract_http_ws_event, is_fin)));
 }
 
@@ -3773,7 +3623,6 @@ value cdd_ocaml_sizeof_c_abstract_http_ws_config(value _unit);
 #endif
 value cdd_ocaml_sizeof_c_abstract_http_ws_config(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct c_abstract_http_ws_config)));
 }
 
@@ -3788,7 +3637,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_config_custom_headers(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_config_custom_headers(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long(
       (long)offsetof(struct c_abstract_http_ws_config, custom_headers)));
 }
@@ -3804,7 +3652,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_config_subprotocols(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_ws_config_subprotocols(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct c_abstract_http_ws_config, subprotocols)));
 }
@@ -3822,7 +3669,6 @@ value cdd_ocaml_offsetof_c_abstract_http_ws_config_masking_preference(
 value cdd_ocaml_offsetof_c_abstract_http_ws_config_masking_preference(
     value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long(
       (long)offsetof(struct c_abstract_http_ws_config, masking_preference)));
 }
@@ -3838,7 +3684,6 @@ value cdd_ocaml_sizeof_c_abstract_http_sse_event(value _unit);
 #endif
 value cdd_ocaml_sizeof_c_abstract_http_sse_event(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct c_abstract_http_sse_event)));
 }
 
@@ -3853,7 +3698,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_event_id(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_sse_event_id(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct c_abstract_http_sse_event, id)));
 }
 
@@ -3868,7 +3712,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_event_event(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_sse_event_event(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct c_abstract_http_sse_event, event)));
 }
 
@@ -3883,7 +3726,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_event_data(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_sse_event_data(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)offsetof(struct c_abstract_http_sse_event, data)));
 }
 
@@ -3898,7 +3740,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_event_data_len(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_sse_event_data_len(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(
       Val_long((long)offsetof(struct c_abstract_http_sse_event, data_len)));
 }
@@ -3914,7 +3755,6 @@ value cdd_ocaml_sizeof_c_abstract_http_sse_config(value _unit);
 #endif
 value cdd_ocaml_sizeof_c_abstract_http_sse_config(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long((long)sizeof(struct c_abstract_http_sse_config)));
 }
 
@@ -3929,7 +3769,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_config_last_event_id(value _unit);
 #endif
 value cdd_ocaml_offsetof_c_abstract_http_sse_config_last_event_id(value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long(
       (long)offsetof(struct c_abstract_http_sse_config, last_event_id)));
 }
@@ -3947,7 +3786,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_config_retry_timeout_ms(
 value cdd_ocaml_offsetof_c_abstract_http_sse_config_retry_timeout_ms(
     value _unit) {
   CAMLparam1(_unit);
-  (void)_unit;
   CAMLreturn(Val_long(
       (long)offsetof(struct c_abstract_http_sse_config, retry_timeout_ms)));
 }
@@ -3958,8 +3796,6 @@ value cdd_ocaml_offsetof_c_abstract_http_sse_config_retry_timeout_ms(
  * @param dst Destination C struct pointer.
  */
 static void cdd_ml_to_c_cmp_app_config(value v, struct CmpAppConfig *dst) {
-  size_t _ai;
-  (void)_ai;
   memset(dst, 0, sizeof(*dst));
   dst->modality = (int32_t)Int32_val(Field(v, 0u));
   dst->min_threads = (size_t)Long_val(Field(v, 1u));
@@ -3977,12 +3813,10 @@ value cdd_ocaml_nat_c_abstract_http_strdup(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_c_abstract_http_strdup(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   char *_in_0 = NULL;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   {
     size_t _slen = caml_string_length(_p0);
     _in_0 = (char *)CDD_OCAML_MALLOC(_slen + 1u);
@@ -4013,13 +3847,11 @@ value cdd_ocaml_nat_http_client_send(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_client_send(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   _in_2 = (void *)Nativeint_val(_p2);
@@ -4053,7 +3885,7 @@ value cdd_ocaml_nat_http_client_send_multi(value _p0, value _p1, value _p2,
                                            value _p6) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam2(_p5, _p6);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   void *_in_1;
@@ -4062,8 +3894,6 @@ value cdd_ocaml_nat_http_client_send_multi(value _p0, value _p1, value _p2,
   http_multi_progress_cb _in_4;
   void *_in_5;
   int32_t _in_6;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _in_2 = (size_t)Long_val(_p2);
@@ -4098,7 +3928,8 @@ value cdd_ocaml_nat_http_client_send_multi_byte(value *argv, int argn);
  */
 #endif
 value cdd_ocaml_nat_http_client_send_multi_byte(value *argv, int argn) {
-  (void)argn;
+  if (argn < 7)
+    return Val_unit;
   return cdd_ocaml_nat_http_client_send_multi(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6]);
 }
@@ -4113,11 +3944,9 @@ value cdd_ocaml_nat_http_headers_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_headers_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpHeaders *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpHeaders *)Nativeint_val(_p0);
   _ret = http_headers_init(_in_0);
   {
@@ -4136,11 +3965,9 @@ value cdd_ocaml_nat_http_headers_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_headers_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpHeaders *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpHeaders *)Nativeint_val(_p0);
   _ret = http_headers_free(_in_0);
   {
@@ -4161,13 +3988,11 @@ value cdd_ocaml_nat_http_headers_add(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_headers_add(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpHeaders *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpHeaders *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4208,13 +4033,11 @@ value cdd_ocaml_nat_http_headers_get(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_headers_get(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpHeaders *_in_0;
   char *_in_1 = NULL;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpHeaders *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4245,12 +4068,10 @@ value cdd_ocaml_nat_http_headers_remove(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_headers_remove(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpHeaders *_in_0;
   char *_in_1 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpHeaders *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4279,11 +4100,9 @@ value cdd_ocaml_nat_http_cookie_jar_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_cookie_jar_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpCookieJar *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpCookieJar *)Nativeint_val(_p0);
   _ret = http_cookie_jar_init(_in_0);
   {
@@ -4302,11 +4121,9 @@ value cdd_ocaml_nat_http_cookie_jar_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_cookie_jar_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpCookieJar *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpCookieJar *)Nativeint_val(_p0);
   _ret = http_cookie_jar_free(_in_0);
   {
@@ -4327,13 +4144,11 @@ value cdd_ocaml_nat_http_cookie_jar_set(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_cookie_jar_set(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpCookieJar *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpCookieJar *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4374,13 +4189,11 @@ value cdd_ocaml_nat_http_cookie_jar_get(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_cookie_jar_get(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpCookieJar *_in_0;
   char *_in_1 = NULL;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpCookieJar *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4411,12 +4224,10 @@ value cdd_ocaml_nat_http_cookie_jar_parse_set_cookie(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_cookie_jar_parse_set_cookie(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpCookieJar *_in_0;
   char *_in_1 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpCookieJar *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4449,13 +4260,11 @@ value cdd_ocaml_nat_http_cookie_jar_build_header(value _p0, value _p1,
 value cdd_ocaml_nat_http_cookie_jar_build_header(value _p0, value _p1,
                                                  value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpCookieJar *_in_0;
   char *_in_1 = NULL;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpCookieJar *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4485,11 +4294,9 @@ value cdd_ocaml_nat_http_config_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_config_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpConfig *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpConfig *)Nativeint_val(_p0);
   _ret = http_config_init(_in_0);
   {
@@ -4508,11 +4315,9 @@ value cdd_ocaml_nat_http_config_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_config_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpConfig *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpConfig *)Nativeint_val(_p0);
   _ret = http_config_free(_in_0);
   {
@@ -4531,11 +4336,9 @@ value cdd_ocaml_nat_http_client_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_client_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _ret = http_client_init(_in_0);
   {
@@ -4554,11 +4357,9 @@ value cdd_ocaml_nat_http_client_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_client_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _ret = http_client_free(_in_0);
   {
@@ -4577,11 +4378,9 @@ value cdd_ocaml_nat_http_request_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_request_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _ret = http_request_init(_in_0);
   {
@@ -4600,11 +4399,9 @@ value cdd_ocaml_nat_http_request_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_request_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _ret = http_request_free(_in_0);
   {
@@ -4623,11 +4420,9 @@ value cdd_ocaml_nat_http_modality_context_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_modality_context_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityContext *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityContext *)Nativeint_val(_p0);
   _ret = http_modality_context_init(_in_0);
   {
@@ -4646,11 +4441,9 @@ value cdd_ocaml_nat_http_modality_context_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_modality_context_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityContext *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityContext *)Nativeint_val(_p0);
   _ret = http_modality_context_free(_in_0);
   {
@@ -4669,11 +4462,9 @@ value cdd_ocaml_nat_http_future_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_future_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpFuture *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpFuture *)Nativeint_val(_p0);
   _ret = http_future_init(_in_0);
   {
@@ -4692,11 +4483,9 @@ value cdd_ocaml_nat_http_future_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_future_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpFuture *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpFuture *)Nativeint_val(_p0);
   _ret = http_future_free(_in_0);
   {
@@ -4715,11 +4504,9 @@ value cdd_ocaml_nat_http_future_await(value _p0);
 #endif
 value cdd_ocaml_nat_http_future_await(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpFuture *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpFuture *)Nativeint_val(_p0);
   caml_release_runtime_system();
   _ret = http_future_await(_in_0);
@@ -4740,11 +4527,9 @@ value cdd_ocaml_nat_http_future_cancel(value _p0);
 #endif
 value cdd_ocaml_nat_http_future_cancel(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpFuture *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpFuture *)Nativeint_val(_p0);
   _ret = http_future_cancel(_in_0);
   {
@@ -4763,11 +4548,9 @@ value cdd_ocaml_nat_http_multi_request_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_multi_request_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpMultiRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpMultiRequest *)Nativeint_val(_p0);
   _ret = http_multi_request_init(_in_0);
   {
@@ -4786,11 +4569,9 @@ value cdd_ocaml_nat_http_multi_request_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_multi_request_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpMultiRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpMultiRequest *)Nativeint_val(_p0);
   _ret = http_multi_request_free(_in_0);
   {
@@ -4810,12 +4591,10 @@ value cdd_ocaml_nat_http_multi_request_add(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_multi_request_add(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpMultiRequest *_in_0;
   struct HttpRequest *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpMultiRequest *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   _ret = http_multi_request_add(_in_0, _in_1);
@@ -4836,12 +4615,10 @@ value cdd_ocaml_nat_http_request_set_auth_bearer(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_request_set_auth_bearer(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4871,12 +4648,10 @@ value cdd_ocaml_nat_http_request_set_auth_basic(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_request_set_auth_basic(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4909,13 +4684,11 @@ value cdd_ocaml_nat_http_request_set_auth_basic_userpwd(value _p0, value _p1,
 value cdd_ocaml_nat_http_request_set_auth_basic_userpwd(value _p0, value _p1,
                                                         value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -4966,7 +4739,7 @@ value cdd_ocaml_nat_http_request_init_oauth2_password_grant(
     value _p6) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam2(_p5, _p6);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -4975,8 +4748,6 @@ value cdd_ocaml_nat_http_request_init_oauth2_password_grant(
   char *_in_4 = NULL;
   char *_in_5 = NULL;
   char *_in_6 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5060,7 +4831,8 @@ value cdd_ocaml_nat_http_request_init_oauth2_password_grant_byte(value *argv,
 #endif
 value cdd_ocaml_nat_http_request_init_oauth2_password_grant_byte(value *argv,
                                                                  int argn) {
-  (void)argn;
+  if (argn < 7)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_init_oauth2_password_grant(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6]);
 }
@@ -5084,7 +4856,7 @@ value cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant(
     value _p0, value _p1, value _p2, value _p3, value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -5092,8 +4864,6 @@ value cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant(
   char *_in_3 = NULL;
   char *_in_4 = NULL;
   char *_in_5 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5167,7 +4937,8 @@ value cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant_byte(
 #endif
 value cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant_byte(
     value *argv, int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -5194,7 +4965,7 @@ value cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant(
     value _p6) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam2(_p5, _p6);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -5203,8 +4974,6 @@ value cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant(
   char *_in_4 = NULL;
   char *_in_5 = NULL;
   char *_in_6 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5288,7 +5057,8 @@ value cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant_byte(
 #endif
 value cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant_byte(
     value *argv, int argn) {
-  (void)argn;
+  if (argn < 7)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6]);
 }
@@ -5310,15 +5080,13 @@ value cdd_ocaml_nat_http_request_init_oauth2_client_credentials_grant(
 value cdd_ocaml_nat_http_request_init_oauth2_client_credentials_grant(
     value _p0, value _p1, value _p2, value _p3, value _p4) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
   char *_in_3 = NULL;
   char *_in_4 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5389,14 +5157,12 @@ value cdd_ocaml_nat_http_request_init_oauth2_jwt_bearer_grant(value _p0,
                                                               value _p2,
                                                               value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
   char *_in_3 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5452,14 +5218,12 @@ value cdd_ocaml_nat_http_request_init_oauth2_device_authorization_request(
 value cdd_ocaml_nat_http_request_init_oauth2_device_authorization_request(
     value _p0, value _p1, value _p2, value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
   char *_in_3 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5515,14 +5279,12 @@ value cdd_ocaml_nat_http_request_init_oauth2_device_access_token_request(
 value cdd_ocaml_nat_http_request_init_oauth2_device_access_token_request(
     value _p0, value _p1, value _p2, value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
   char *_in_3 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5581,7 +5343,7 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_revocation(
     value _p0, value _p1, value _p2, value _p3, value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -5589,8 +5351,6 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_revocation(
   char *_in_3 = NULL;
   char *_in_4 = NULL;
   char *_in_5 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5664,7 +5424,8 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_revocation_byte(value *argv,
 #endif
 value cdd_ocaml_nat_http_request_init_oauth2_token_revocation_byte(value *argv,
                                                                    int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_init_oauth2_token_revocation(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -5688,7 +5449,7 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_introspection(
     value _p0, value _p1, value _p2, value _p3, value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -5696,8 +5457,6 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_introspection(
   char *_in_3 = NULL;
   char *_in_4 = NULL;
   char *_in_5 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5771,7 +5530,8 @@ value cdd_ocaml_nat_http_request_init_oauth2_token_introspection_byte(
 #endif
 value cdd_ocaml_nat_http_request_init_oauth2_token_introspection_byte(
     value *argv, int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_init_oauth2_token_introspection(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -5803,7 +5563,7 @@ value cdd_ocaml_nat_http_oauth2_build_authorization_url(value _p0, value _p1,
                                                         value _p8) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam4(_p5, _p6, _p7, _p8);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   char *_in_0 = NULL;
   char *_in_1 = NULL;
@@ -5814,8 +5574,6 @@ value cdd_ocaml_nat_http_oauth2_build_authorization_url(value _p0, value _p1,
   char *_in_6 = NULL;
   char *_in_7 = NULL;
   void *_in_8;
-  (void)_tup;
-  (void)_vtmp;
   {
     size_t _slen = caml_string_length(_p0);
     _in_0 = (char *)CDD_OCAML_MALLOC(_slen + 1u);
@@ -5920,7 +5678,8 @@ value cdd_ocaml_nat_http_oauth2_build_authorization_url_byte(value *argv,
 #endif
 value cdd_ocaml_nat_http_oauth2_build_authorization_url_byte(value *argv,
                                                              int argn) {
-  (void)argn;
+  if (argn < 9)
+    return Val_unit;
   return cdd_ocaml_nat_http_oauth2_build_authorization_url(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6], argv[7],
       argv[8]);
@@ -5946,7 +5705,7 @@ value cdd_ocaml_nat_http_oauth2_localhost_intercept(value _p0, value _p1,
                                                     value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   int _in_0;
   char *_in_1 = NULL;
@@ -5954,8 +5713,6 @@ value cdd_ocaml_nat_http_oauth2_localhost_intercept(value _p0, value _p1,
   void *_in_3;
   void *_in_4;
   void *_in_5;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (int)Long_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -5993,7 +5750,8 @@ value cdd_ocaml_nat_http_oauth2_localhost_intercept_byte(value *argv, int argn);
 #endif
 value cdd_ocaml_nat_http_oauth2_localhost_intercept_byte(value *argv,
                                                          int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_http_oauth2_localhost_intercept(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -6008,11 +5766,9 @@ value cdd_ocaml_nat_http_response_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_response_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpResponse *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpResponse *)Nativeint_val(_p0);
   _ret = http_response_init(_in_0);
   {
@@ -6031,11 +5787,9 @@ value cdd_ocaml_nat_http_response_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_response_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpResponse *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpResponse *)Nativeint_val(_p0);
   _ret = http_response_free(_in_0);
   {
@@ -6055,12 +5809,10 @@ value cdd_ocaml_nat_http_response_save_to_file(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_response_save_to_file(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpResponse *_in_0;
   char *_in_1 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpResponse *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -6091,11 +5843,9 @@ value cdd_ocaml_nat_http_parts_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_parts_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpParts *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpParts *)Nativeint_val(_p0);
   _ret = http_parts_init(_in_0);
   {
@@ -6114,11 +5864,9 @@ value cdd_ocaml_nat_http_parts_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_parts_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpParts *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpParts *)Nativeint_val(_p0);
   _ret = http_parts_free(_in_0);
   {
@@ -6145,7 +5893,7 @@ value cdd_ocaml_nat_http_request_add_part(value _p0, value _p1, value _p2,
                                           value _p3, value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
@@ -6153,8 +5901,6 @@ value cdd_ocaml_nat_http_request_add_part(value _p0, value _p1, value _p2,
   char *_in_3 = NULL;
   void *_in_4;
   size_t _in_5;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -6206,7 +5952,8 @@ value cdd_ocaml_nat_http_request_add_part_byte(value *argv, int argn);
  */
 #endif
 value cdd_ocaml_nat_http_request_add_part_byte(value *argv, int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_http_request_add_part(argv[0], argv[1], argv[2], argv[3],
                                              argv[4], argv[5]);
 }
@@ -6225,13 +5972,11 @@ value cdd_ocaml_nat_http_request_add_part_header_last(value _p0, value _p1,
 value cdd_ocaml_nat_http_request_add_part_header_last(value _p0, value _p1,
                                                       value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   char *_in_1 = NULL;
   char *_in_2 = NULL;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   {
     size_t _slen = caml_string_length(_p1);
@@ -6271,11 +6016,9 @@ value cdd_ocaml_nat_http_request_flatten_parts(value _p0);
 #endif
 value cdd_ocaml_nat_http_request_flatten_parts(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _ret = http_request_flatten_parts(_in_0);
   {
@@ -6295,12 +6038,10 @@ value cdd_ocaml_nat_cmp_http_modality_adapter(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_cmp_http_modality_adapter(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   int32_t _in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (int32_t)Int32_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = cmp_http_modality_adapter(_in_0, _in_1);
@@ -6321,12 +6062,10 @@ value cdd_ocaml_nat_cmp_http_inject_config(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_cmp_http_inject_config(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct CmpAppConfig _in_0;
   struct HttpConfig *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   cdd_ml_to_c_cmp_app_config(_p0, &_in_0);
   _in_1 = (struct HttpConfig *)Nativeint_val(_p1);
   _ret = cmp_http_inject_config(&_in_0, _in_1);
@@ -6348,13 +6087,11 @@ value cdd_ocaml_nat_cmp_http_progress_adapter(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_cmp_http_progress_adapter(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   size_t _in_0;
   size_t _in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (size_t)Long_val(_p0);
   _in_1 = (size_t)Long_val(_p1);
   _in_2 = (void *)Nativeint_val(_p2);
@@ -6376,12 +6113,10 @@ value cdd_ocaml_nat_cmp_http_bind_request(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_cmp_http_bind_request(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   struct CmpProgressBinding *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (struct CmpProgressBinding *)Nativeint_val(_p1);
   _ret = cmp_http_bind_request(_in_0, _in_1);
@@ -6401,11 +6136,9 @@ value cdd_ocaml_nat_http_loop_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = http_loop_init(_in_0);
   {
@@ -6425,12 +6158,10 @@ value cdd_ocaml_nat_http_loop_init_with_backend(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_loop_init_with_backend(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   enum HttpLoopBackend _in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (enum HttpLoopBackend)Long_val(_p1);
   _ret = http_loop_init_with_backend(_in_0, _in_1);
@@ -6451,12 +6182,10 @@ value cdd_ocaml_nat_http_loop_get_backend(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_loop_get_backend(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct ModalityEventLoop *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = http_loop_get_backend(_in_0, _in_1);
@@ -6477,12 +6206,10 @@ value cdd_ocaml_nat_http_loop_init_external(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_loop_init_external(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   const struct HttpLoopHooks *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (const struct HttpLoopHooks *)Nativeint_val(_p1);
   _ret = http_loop_init_external(_in_0, _in_1);
@@ -6502,11 +6229,9 @@ value cdd_ocaml_nat_http_loop_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _ret = http_loop_free(_in_0);
   {
@@ -6530,11 +6255,9 @@ value cdd_ocaml_nat_http_loop_run(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_run(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   caml_release_runtime_system();
   _ret = http_loop_run(_in_0);
@@ -6555,11 +6278,9 @@ value cdd_ocaml_nat_http_loop_tick(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_tick(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   caml_release_runtime_system();
   _ret = http_loop_tick(_in_0);
@@ -6580,11 +6301,9 @@ value cdd_ocaml_nat_http_loop_stop(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_stop(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _ret = http_loop_stop(_in_0);
   {
@@ -6609,15 +6328,13 @@ value cdd_ocaml_nat_http_loop_add_fd(value _p0, value _p1, value _p2, value _p3,
 value cdd_ocaml_nat_http_loop_add_fd(value _p0, value _p1, value _p2, value _p3,
                                      value _p4) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
   int32_t _in_1;
   int32_t _in_2;
   http_loop_cb _in_3;
   void *_in_4;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (int32_t)Int32_val(_p1);
   _in_2 = (int32_t)Int32_val(_p2);
@@ -6649,13 +6366,11 @@ value cdd_ocaml_nat_http_loop_mod_fd(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_loop_mod_fd(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
   int32_t _in_1;
   int32_t _in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (int32_t)Int32_val(_p1);
   _in_2 = (int32_t)Int32_val(_p2);
@@ -6677,12 +6392,10 @@ value cdd_ocaml_nat_http_loop_remove_fd(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_loop_remove_fd(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
   int32_t _in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (int32_t)Int32_val(_p1);
   _ret = http_loop_remove_fd(_in_0, _in_1);
@@ -6708,15 +6421,13 @@ value cdd_ocaml_nat_http_loop_add_timer(value _p0, value _p1, value _p2,
 value cdd_ocaml_nat_http_loop_add_timer(value _p0, value _p1, value _p2,
                                         value _p3, value _p4) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
   long _in_1;
   http_timer_cb _in_2;
   void *_in_3;
   void *_in_4;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (long)Long_val(_p1);
   {
@@ -6747,12 +6458,10 @@ value cdd_ocaml_nat_http_loop_cancel_timer(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_loop_cancel_timer(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
   int32_t _in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _in_1 = (int32_t)Int32_val(_p1);
   _ret = http_loop_cancel_timer(_in_0, _in_1);
@@ -6772,11 +6481,9 @@ value cdd_ocaml_nat_http_loop_wakeup(value _p0);
 #endif
 value cdd_ocaml_nat_http_loop_wakeup(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _ret = http_loop_wakeup(_in_0);
   {
@@ -6795,11 +6502,9 @@ value cdd_ocaml_nat_c_abstract_http_get_time_ms(value _p0);
 #endif
 value cdd_ocaml_nat_c_abstract_http_get_time_ms(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = c_abstract_http_get_time_ms(_in_0);
   {
@@ -6818,11 +6523,9 @@ value cdd_ocaml_nat_real_c_abstract_http_get_time_ms(value _p0);
 #endif
 value cdd_ocaml_nat_real_c_abstract_http_get_time_ms(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = real_c_abstract_http_get_time_ms(_in_0);
   {
@@ -6841,11 +6544,9 @@ value cdd_ocaml_nat_abstract_http_event_loop_test_unstop(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_event_loop_test_unstop(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct ModalityEventLoop *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p0);
   _ret = abstract_http_event_loop_test_unstop(_in_0);
   {
@@ -6864,11 +6565,9 @@ value cdd_ocaml_nat_abstract_http_mutex_init(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_mutex_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = abstract_http_mutex_init(_in_0);
   {
@@ -6887,11 +6586,9 @@ value cdd_ocaml_nat_abstract_http_mutex_lock(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_mutex_lock(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMutex *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpMutex *)cdd_unbox_abstract_http_mutex(_p0);
   _ret = abstract_http_mutex_lock(_in_0);
   {
@@ -6910,11 +6607,9 @@ value cdd_ocaml_nat_abstract_http_mutex_unlock(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_mutex_unlock(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMutex *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpMutex *)cdd_unbox_abstract_http_mutex(_p0);
   _ret = abstract_http_mutex_unlock(_in_0);
   {
@@ -6933,11 +6628,9 @@ value cdd_ocaml_nat_abstract_http_mutex_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_mutex_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMutex *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpMutex *)cdd_unbox_abstract_http_mutex(_p0);
   _ret = abstract_http_mutex_free(_in_0);
   {
@@ -6961,11 +6654,9 @@ value cdd_ocaml_nat_abstract_http_cond_init(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_cond_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = abstract_http_cond_init(_in_0);
   {
@@ -6985,12 +6676,10 @@ value cdd_ocaml_nat_abstract_http_cond_wait(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_cond_wait(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCond *_in_0;
   struct AbstractHttpMutex *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpCond *)cdd_unbox_abstract_http_cond(_p0);
   _in_1 = (struct AbstractHttpMutex *)cdd_unbox_abstract_http_mutex(_p1);
   caml_release_runtime_system();
@@ -7012,11 +6701,9 @@ value cdd_ocaml_nat_abstract_http_cond_signal(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_cond_signal(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCond *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpCond *)cdd_unbox_abstract_http_cond(_p0);
   _ret = abstract_http_cond_signal(_in_0);
   {
@@ -7035,11 +6722,9 @@ value cdd_ocaml_nat_abstract_http_cond_broadcast(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_cond_broadcast(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCond *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpCond *)cdd_unbox_abstract_http_cond(_p0);
   _ret = abstract_http_cond_broadcast(_in_0);
   {
@@ -7058,11 +6743,9 @@ value cdd_ocaml_nat_abstract_http_cond_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_cond_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCond *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpCond *)cdd_unbox_abstract_http_cond(_p0);
   _ret = abstract_http_cond_free(_in_0);
   {
@@ -7087,12 +6770,10 @@ value cdd_ocaml_nat_abstract_http_thread_pool_init(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_thread_pool_init(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   size_t _in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (size_t)Long_val(_p1);
   _ret = abstract_http_thread_pool_init(_in_0, _in_1);
@@ -7115,12 +6796,10 @@ value cdd_ocaml_nat_abstract_http_thread_pool_init_external(value _p0,
 value cdd_ocaml_nat_abstract_http_thread_pool_init_external(value _p0,
                                                             value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   const struct AbstractHttpThreadPoolHooks *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (const struct AbstractHttpThreadPoolHooks *)Nativeint_val(_p1);
   _ret = abstract_http_thread_pool_init_external(_in_0, _in_1);
@@ -7144,13 +6823,11 @@ value cdd_ocaml_nat_abstract_http_thread_pool_push(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_thread_pool_push(value _p0, value _p1,
                                                    value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpThreadPool *_in_0;
   abstract_http_thread_task_cb _in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpThreadPool *)cdd_unbox_abstract_http_thread_pool(_p0);
   {
@@ -7179,11 +6856,9 @@ value cdd_ocaml_nat_abstract_http_thread_pool_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_thread_pool_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpThreadPool *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpThreadPool *)cdd_unbox_abstract_http_thread_pool(_p0);
   _ret = abstract_http_thread_pool_free(_in_0);
@@ -7192,6 +6867,40 @@ value cdd_ocaml_nat_abstract_http_thread_pool_free(value _p0) {
         (struct cdd_wrap_abstract_http_thread_pool *)Data_custom_val(_p0);
     _dw->ptr = NULL;
   }
+  {
+    _res = Val_long((long)(_ret));
+  }
+  CAMLreturn(_res);
+}
+
+/** @brief Inline callback type for `abstract_http_tls_key_create` arg 1. */
+typedef void (*cdd_fp_abstract_http_tls_key_create_1)(void *);
+
+#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
+value cdd_ocaml_nat_abstract_http_tls_key_create(value _p0, value _p1);
+/**
+ * @brief Native OCaml 5.5 C stub for `abstract_http_tls_key_create`.
+ * @param _p0 Input OCaml value 0.
+ * @param _p1 Input OCaml value 1.
+ * @return Marshaled OCaml result value.
+ */
+#endif
+value cdd_ocaml_nat_abstract_http_tls_key_create(value _p0, value _p1) {
+  CAMLparam2(_p0, _p1);
+  CAMLlocal1(_res);
+  c_abstract_http_error_t _ret;
+  void *_in_0;
+  cdd_fp_abstract_http_tls_key_create_1 _in_1;
+  _in_0 = (void *)Nativeint_val(_p0);
+  {
+    union {
+      intnat _raw;
+      cdd_fp_abstract_http_tls_key_create_1 _fn;
+    } _ufp;
+    _ufp._raw = Nativeint_val(_p1);
+    _in_1 = _ufp._fn;
+  }
+  _ret = abstract_http_tls_key_create(_in_0, _in_1);
   {
     _res = Val_long((long)(_ret));
   }
@@ -7209,12 +6918,10 @@ value cdd_ocaml_nat_abstract_http_tls_set(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_tls_set(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpTlsKey *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpTlsKey *)cdd_unbox_abstract_http_tls_key(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = abstract_http_tls_set(_in_0, _in_1);
@@ -7235,12 +6942,10 @@ value cdd_ocaml_nat_abstract_http_tls_get(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_tls_get(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpTlsKey *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpTlsKey *)cdd_unbox_abstract_http_tls_key(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = abstract_http_tls_get(_in_0, _in_1);
@@ -7260,11 +6965,9 @@ value cdd_ocaml_nat_abstract_http_tls_key_delete(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_tls_key_delete(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpTlsKey *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpTlsKey *)cdd_unbox_abstract_http_tls_key(_p0);
   _ret = abstract_http_tls_key_delete(_in_0);
   {
@@ -7283,11 +6986,9 @@ value cdd_ocaml_nat_abstract_http_coroutine_set_hooks(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_coroutine_set_hooks(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct AbstractHttpCoroutineHooks *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct AbstractHttpCoroutineHooks *)Nativeint_val(_p0);
   _ret = abstract_http_coroutine_set_hooks(_in_0);
   {
@@ -7311,14 +7012,12 @@ value cdd_ocaml_nat_abstract_http_coroutine_init(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_coroutine_init(value _p0, value _p1,
                                                  value _p2, value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   size_t _in_1;
   abstract_http_coroutine_cb _in_2;
   void *_in_3;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (size_t)Long_val(_p1);
   {
@@ -7347,11 +7046,9 @@ value cdd_ocaml_nat_abstract_http_coroutine_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_coroutine_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCoroutine *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpCoroutine *)cdd_unbox_abstract_http_coroutine(_p0);
   _ret = abstract_http_coroutine_free(_in_0);
@@ -7376,11 +7073,9 @@ value cdd_ocaml_nat_abstract_http_coroutine_resume(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_coroutine_resume(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpCoroutine *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpCoroutine *)cdd_unbox_abstract_http_coroutine(_p0);
   _ret = abstract_http_coroutine_resume(_in_0);
@@ -7400,11 +7095,8 @@ value cdd_ocaml_nat_abstract_http_coroutine_yield(value _unit);
 #endif
 value cdd_ocaml_nat_abstract_http_coroutine_yield(value _unit) {
   CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
   _ret = abstract_http_coroutine_yield();
   {
     _res = Val_long((long)(_ret));
@@ -7423,12 +7115,10 @@ value cdd_ocaml_nat_abstract_http_coroutine_is_done(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_coroutine_is_done(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct AbstractHttpCoroutine *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (const struct AbstractHttpCoroutine *)cdd_unbox_abstract_http_coroutine(
           _p0);
@@ -7450,11 +7140,9 @@ value cdd_ocaml_nat_abstract_http_actor_set_hooks(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_actor_set_hooks(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct AbstractHttpActorHooks *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct AbstractHttpActorHooks *)Nativeint_val(_p0);
   _ret = abstract_http_actor_set_hooks(_in_0);
   {
@@ -7473,11 +7161,9 @@ value cdd_ocaml_nat_abstract_http_message_bus_init(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_message_bus_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = abstract_http_message_bus_init(_in_0);
   {
@@ -7496,11 +7182,9 @@ value cdd_ocaml_nat_abstract_http_message_bus_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_message_bus_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMessageBus *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpMessageBus *)cdd_unbox_abstract_http_message_bus(_p0);
   _ret = abstract_http_message_bus_free(_in_0);
@@ -7526,12 +7210,10 @@ value cdd_ocaml_nat_abstract_http_message_bus_process(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_message_bus_process(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMessageBus *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpMessageBus *)cdd_unbox_abstract_http_message_bus(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
@@ -7558,15 +7240,13 @@ value cdd_ocaml_nat_abstract_http_actor_spawn(value _p0, value _p1, value _p2,
 value cdd_ocaml_nat_abstract_http_actor_spawn(value _p0, value _p1, value _p2,
                                               value _p3, value _p4) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMessageBus *_in_0;
   char *_in_1 = NULL;
   abstract_http_actor_handler_cb _in_2;
   void *_in_3;
   void *_in_4;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpMessageBus *)cdd_unbox_abstract_http_message_bus(_p0);
   {
@@ -7608,12 +7288,10 @@ value cdd_ocaml_nat_abstract_http_actor_send(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_actor_send(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpMessageBus *_in_0;
   const struct AbstractHttpMessage *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 =
       (struct AbstractHttpMessageBus *)cdd_unbox_abstract_http_message_bus(_p0);
   _in_1 = (const struct AbstractHttpMessage *)Nativeint_val(_p1);
@@ -7637,12 +7315,10 @@ value cdd_ocaml_nat_abstract_http_actor_get_state(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_actor_get_state(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpActor *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpActor *)cdd_unbox_abstract_http_actor(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = abstract_http_actor_get_state(_in_0, _in_1);
@@ -7663,12 +7339,10 @@ value cdd_ocaml_nat_abstract_http_actor_get_name(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_actor_get_name(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct AbstractHttpActor *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct AbstractHttpActor *)cdd_unbox_abstract_http_actor(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _ret = abstract_http_actor_get_name(_in_0, _in_1);
@@ -7688,11 +7362,9 @@ value cdd_ocaml_nat_abstract_http_process_set_hooks(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_process_set_hooks(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct AbstractHttpProcessHooks *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct AbstractHttpProcessHooks *)Nativeint_val(_p0);
   _ret = abstract_http_process_set_hooks(_in_0);
   {
@@ -7711,11 +7383,9 @@ value cdd_ocaml_nat_abstract_http_ipc_pipe_init(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_ipc_pipe_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpIpcPipe *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpIpcPipe *)Nativeint_val(_p0);
   _ret = abstract_http_ipc_pipe_init(_in_0);
   {
@@ -7734,11 +7404,9 @@ value cdd_ocaml_nat_abstract_http_ipc_pipe_free(value _p0);
 #endif
 value cdd_ocaml_nat_abstract_http_ipc_pipe_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpIpcPipe *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpIpcPipe *)Nativeint_val(_p0);
   _ret = abstract_http_ipc_pipe_free(_in_0);
   {
@@ -7761,13 +7429,11 @@ value cdd_ocaml_nat_abstract_http_process_spawn(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_process_spawn(value _p0, value _p1,
                                                 value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   struct AbstractHttpIpcPipe *_in_1;
   struct AbstractHttpIpcPipe *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (struct AbstractHttpIpcPipe *)Nativeint_val(_p1);
   _in_2 = (struct AbstractHttpIpcPipe *)Nativeint_val(_p2);
@@ -7791,12 +7457,10 @@ value cdd_ocaml_nat_abstract_http_process_wait_and_free(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_abstract_http_process_wait_and_free(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct AbstractHttpProcess *_in_0;
   void *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct AbstractHttpProcess *)cdd_unbox_abstract_http_process(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   caml_release_runtime_system();
@@ -7822,13 +7486,11 @@ value cdd_ocaml_nat_abstract_http_ipc_serialize_request(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_ipc_serialize_request(value _p0, value _p1,
                                                         value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpRequest *_in_0;
   void *_in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _in_2 = (void *)Nativeint_val(_p2);
@@ -7853,13 +7515,11 @@ value cdd_ocaml_nat_abstract_http_ipc_deserialize_request(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_ipc_deserialize_request(value _p0, value _p1,
                                                           value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   char *_in_0 = NULL;
   size_t _in_1;
   struct HttpRequest *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   {
     size_t _slen = caml_string_length(_p0);
     _in_0 = (char *)CDD_OCAML_MALLOC(_slen + 1u);
@@ -7894,13 +7554,11 @@ value cdd_ocaml_nat_abstract_http_ipc_serialize_response(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_ipc_serialize_response(value _p0, value _p1,
                                                          value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   const struct HttpResponse *_in_0;
   void *_in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (const struct HttpResponse *)Nativeint_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _in_2 = (void *)Nativeint_val(_p2);
@@ -7925,13 +7583,11 @@ value cdd_ocaml_nat_abstract_http_ipc_deserialize_response(value _p0, value _p1,
 value cdd_ocaml_nat_abstract_http_ipc_deserialize_response(value _p0, value _p1,
                                                            value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   char *_in_0 = NULL;
   size_t _in_1;
   struct HttpResponse *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   {
     size_t _slen = caml_string_length(_p0);
     _in_0 = (char *)CDD_OCAML_MALLOC(_slen + 1u);
@@ -7964,13 +7620,11 @@ value cdd_ocaml_nat_abstract_http_ipc_write(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_abstract_http_ipc_write(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   void *_in_1;
   size_t _in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _in_2 = (size_t)Long_val(_p2);
@@ -7995,13 +7649,11 @@ value cdd_ocaml_nat_abstract_http_ipc_read(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_abstract_http_ipc_read(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
   void *_in_1;
   size_t _in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _in_1 = (void *)Nativeint_val(_p1);
   _in_2 = (size_t)Long_val(_p2);
@@ -8024,11 +7676,8 @@ value cdd_ocaml_nat_transport_global_init(value _unit);
 #endif
 value cdd_ocaml_nat_transport_global_init(value _unit) {
   CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
   _ret = transport_global_init();
   {
     _res = Val_long((long)(_ret));
@@ -8046,11 +7695,8 @@ value cdd_ocaml_nat_transport_global_cleanup(value _unit);
 #endif
 value cdd_ocaml_nat_transport_global_cleanup(value _unit) {
   CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
   _ret = transport_global_cleanup();
   {
     _res = Val_long((long)(_ret));
@@ -8068,11 +7714,9 @@ value cdd_ocaml_nat_transport_factory_init_client(value _p0);
 #endif
 value cdd_ocaml_nat_transport_factory_init_client(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _ret = transport_factory_init_client(_in_0);
   {
@@ -8091,11 +7735,9 @@ value cdd_ocaml_nat_transport_factory_cleanup_client(value _p0);
 #endif
 value cdd_ocaml_nat_transport_factory_cleanup_client(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _ret = transport_factory_cleanup_client(_in_0);
   {
@@ -8114,11 +7756,8 @@ value cdd_ocaml_nat_http_raw_global_init(value _unit);
 #endif
 value cdd_ocaml_nat_http_raw_global_init(value _unit) {
   CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
   _ret = http_raw_global_init();
   {
     _res = Val_long((long)(_ret));
@@ -8136,11 +7775,8 @@ value cdd_ocaml_nat_http_raw_global_cleanup(value _unit);
 #endif
 value cdd_ocaml_nat_http_raw_global_cleanup(value _unit) {
   CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
   _ret = http_raw_global_cleanup();
   {
     _res = Val_long((long)(_ret));
@@ -8158,11 +7794,9 @@ value cdd_ocaml_nat_http_raw_context_init(value _p0);
 #endif
 value cdd_ocaml_nat_http_raw_context_init(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (void *)Nativeint_val(_p0);
   _ret = http_raw_context_init(_in_0);
   {
@@ -8181,11 +7815,9 @@ value cdd_ocaml_nat_http_raw_context_free(value _p0);
 #endif
 value cdd_ocaml_nat_http_raw_context_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpTransportContext *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
   _ret = http_raw_context_free(_in_0);
   {
@@ -8210,12 +7842,10 @@ value cdd_ocaml_nat_http_raw_config_apply(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_raw_config_apply(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpTransportContext *_in_0;
   const struct HttpConfig *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
   _in_1 = (const struct HttpConfig *)Nativeint_val(_p1);
   _ret = http_raw_config_apply(_in_0, _in_1);
@@ -8236,12 +7866,10 @@ value cdd_ocaml_nat_http_raw_set_tls_hooks(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_http_raw_set_tls_hooks(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpTransportContext *_in_0;
   const struct HttpRawTlsHooks *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
   _in_1 = (const struct HttpRawTlsHooks *)Nativeint_val(_p1);
   _ret = http_raw_set_tls_hooks(_in_0, _in_1);
@@ -8263,13 +7891,11 @@ value cdd_ocaml_nat_http_raw_send(value _p0, value _p1, value _p2);
 #endif
 value cdd_ocaml_nat_http_raw_send(value _p0, value _p1, value _p2) {
   CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpTransportContext *_in_0;
   const struct HttpRequest *_in_1;
   void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
   _in_1 = (const struct HttpRequest *)Nativeint_val(_p1);
   _in_2 = (void *)Nativeint_val(_p2);
@@ -8297,14 +7923,12 @@ value cdd_ocaml_nat_http_raw_send_multi(value _p0, value _p1, value _p2,
 value cdd_ocaml_nat_http_raw_send_multi(value _p0, value _p1, value _p2,
                                         value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpTransportContext *_in_0;
   struct ModalityEventLoop *_in_1;
   const struct HttpMultiRequest *_in_2;
   void *_in_3;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
   _in_1 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p1);
   _in_2 = (const struct HttpMultiRequest *)Nativeint_val(_p2);
@@ -8329,12 +7953,10 @@ value cdd_ocaml_nat_c_abstract_http_ws_init(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_init(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   const struct c_abstract_http_ws_config *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (const struct c_abstract_http_ws_config *)Nativeint_val(_p1);
   _ret = c_abstract_http_ws_init(_in_0, _in_1);
@@ -8367,7 +7989,7 @@ value cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop(value _p0, value _p1,
                                                       value _p6) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam2(_p5, _p6);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
@@ -8376,8 +7998,6 @@ value cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop(value _p0, value _p1,
   c_abstract_http_ws_on_close _in_4;
   void *_in_5;
   void *_in_6;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   {
@@ -8429,7 +8049,8 @@ value cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop_byte(value *argv,
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop_byte(value *argv,
                                                            int argn) {
-  (void)argn;
+  if (argn < 7)
+    return Val_unit;
   return cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6]);
 }
@@ -8454,7 +8075,7 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_connect(value _p0, value _p1,
                                                      value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
@@ -8462,8 +8083,6 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_connect(value _p0, value _p1,
   c_abstract_http_ws_on_error _in_3;
   c_abstract_http_ws_on_close _in_4;
   void *_in_5;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   {
@@ -8514,7 +8133,8 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_connect_byte(value *argv,
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_async_connect_byte(value *argv,
                                                           int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_c_abstract_http_ws_async_connect(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -8539,7 +8159,7 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_register(value _p0, value _p1,
                                                       value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
@@ -8547,8 +8167,6 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_register(value _p0, value _p1,
   c_abstract_http_ws_on_error _in_3;
   c_abstract_http_ws_on_close _in_4;
   void *_in_5;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   {
@@ -8597,7 +8215,8 @@ value cdd_ocaml_nat_c_abstract_http_ws_async_register_byte(value *argv,
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_async_register_byte(value *argv,
                                                            int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_c_abstract_http_ws_async_register(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -8617,14 +8236,12 @@ value cdd_ocaml_nat_c_abstract_http_ws_send_async(value _p0, value _p1,
 value cdd_ocaml_nat_c_abstract_http_ws_send_async(value _p0, value _p1,
                                                   value _p2, value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   enum c_abstract_http_ws_opcode _in_1;
   uint8_t *_in_2 = NULL;
   size_t _in_3;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (enum c_abstract_http_ws_opcode)Long_val(_p1);
   {
@@ -8663,14 +8280,12 @@ value cdd_ocaml_nat_c_abstract_http_ws_send(value _p0, value _p1, value _p2,
 value cdd_ocaml_nat_c_abstract_http_ws_send(value _p0, value _p1, value _p2,
                                             value _p3) {
   CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   enum c_abstract_http_ws_opcode _in_1;
   uint8_t *_in_2 = NULL;
   size_t _in_3;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (enum c_abstract_http_ws_opcode)Long_val(_p1);
   {
@@ -8704,12 +8319,10 @@ value cdd_ocaml_nat_c_abstract_http_ws_close(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_close(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   int32_t _in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (int32_t)Int32_val(_p1);
   _ret = c_abstract_http_ws_close(_in_0, _in_1);
@@ -8730,12 +8343,10 @@ value cdd_ocaml_nat_c_abstract_http_ws_set_tls_hooks(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_set_tls_hooks(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   const struct HttpRawTlsHooks *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (const struct HttpRawTlsHooks *)Nativeint_val(_p1);
   _ret = c_abstract_http_ws_set_tls_hooks(_in_0, _in_1);
@@ -8755,11 +8366,9 @@ value cdd_ocaml_nat_c_abstract_http_ws_free(value _p0);
 #endif
 value cdd_ocaml_nat_c_abstract_http_ws_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _ret = c_abstract_http_ws_free(_in_0);
   {
@@ -8779,12 +8388,10 @@ value cdd_ocaml_nat_c_abstract_http_sse_init(value _p0, value _p1);
 #endif
 value cdd_ocaml_nat_c_abstract_http_sse_init(value _p0, value _p1) {
   CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
   const struct c_abstract_http_sse_config *_in_1;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _in_1 = (const struct c_abstract_http_sse_config *)Nativeint_val(_p1);
   _ret = c_abstract_http_sse_init(_in_0, _in_1);
@@ -8817,7 +8424,7 @@ value cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop(value _p0, value _p1,
                                                        value _p6) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam2(_p5, _p6);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
@@ -8826,8 +8433,6 @@ value cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop(value _p0, value _p1,
   c_abstract_http_sse_on_close _in_4;
   void *_in_5;
   void *_in_6;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   {
@@ -8879,7 +8484,8 @@ value cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop_byte(value *argv,
 #endif
 value cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop_byte(value *argv,
                                                             int argn) {
-  (void)argn;
+  if (argn < 7)
+    return Val_unit;
   return cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5], argv[6]);
 }
@@ -8904,7 +8510,7 @@ value cdd_ocaml_nat_c_abstract_http_sse_async_register(value _p0, value _p1,
                                                        value _p4, value _p5) {
   CAMLparam5(_p0, _p1, _p2, _p3, _p4);
   CAMLxparam1(_p5);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpClient *_in_0;
   struct HttpRequest *_in_1;
@@ -8912,8 +8518,6 @@ value cdd_ocaml_nat_c_abstract_http_sse_async_register(value _p0, value _p1,
   c_abstract_http_sse_on_error _in_3;
   c_abstract_http_sse_on_close _in_4;
   void *_in_5;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpClient *)Nativeint_val(_p0);
   _in_1 = (struct HttpRequest *)Nativeint_val(_p1);
   {
@@ -8962,7 +8566,8 @@ value cdd_ocaml_nat_c_abstract_http_sse_async_register_byte(value *argv,
 #endif
 value cdd_ocaml_nat_c_abstract_http_sse_async_register_byte(value *argv,
                                                             int argn) {
-  (void)argn;
+  if (argn < 6)
+    return Val_unit;
   return cdd_ocaml_nat_c_abstract_http_sse_async_register(
       argv[0], argv[1], argv[2], argv[3], argv[4], argv[5]);
 }
@@ -8977,227 +8582,11 @@ value cdd_ocaml_nat_c_abstract_http_sse_free(value _p0);
 #endif
 value cdd_ocaml_nat_c_abstract_http_sse_free(value _p0) {
   CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
+  CAMLlocal1(_res);
   c_abstract_http_error_t _ret;
   struct HttpRequest *_in_0;
-  (void)_tup;
-  (void)_vtmp;
   _in_0 = (struct HttpRequest *)Nativeint_val(_p0);
   _ret = c_abstract_http_sse_free(_in_0);
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_global_init(value _unit);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_global_init`.
- * @param _unit OCaml unit value.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_global_init(value _unit) {
-  CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
-  _ret = http_apple_global_init();
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_global_cleanup(value _unit);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_global_cleanup`.
- * @param _unit OCaml unit value.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_global_cleanup(value _unit) {
-  CAMLparam1(_unit);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  (void)_tup;
-  (void)_vtmp;
-  (void)_unit;
-  _ret = http_apple_global_cleanup();
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_context_init(value _p0);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_context_init`.
- * @param _p0 Input OCaml value 0.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_context_init(value _p0) {
-  CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  void *_in_0;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (void *)Nativeint_val(_p0);
-  _ret = http_apple_context_init(_in_0);
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_context_free(value _p0);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_context_free`.
- * @param _p0 Input OCaml value 0.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_context_free(value _p0) {
-  CAMLparam1(_p0);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  struct HttpTransportContext *_in_0;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
-  _ret = http_apple_context_free(_in_0);
-  {
-    struct cdd_wrap_http_transport_context *_dw =
-        (struct cdd_wrap_http_transport_context *)Data_custom_val(_p0);
-    _dw->ptr = NULL;
-  }
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_config_apply(value _p0, value _p1);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_config_apply`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_config_apply(value _p0, value _p1) {
-  CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  struct HttpTransportContext *_in_0;
-  const struct HttpConfig *_in_1;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
-  _in_1 = (const struct HttpConfig *)Nativeint_val(_p1);
-  _ret = http_apple_config_apply(_in_0, _in_1);
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_set_use_nsurlsession(value _p0, value _p1);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_set_use_nsurlsession`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_set_use_nsurlsession(value _p0, value _p1) {
-  CAMLparam2(_p0, _p1);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  struct HttpTransportContext *_in_0;
-  int32_t _in_1;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
-  _in_1 = (int32_t)Int32_val(_p1);
-  _ret = http_apple_set_use_nsurlsession(_in_0, _in_1);
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_send(value _p0, value _p1, value _p2);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_send`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @param _p2 Input OCaml value 2.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_send(value _p0, value _p1, value _p2) {
-  CAMLparam3(_p0, _p1, _p2);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  struct HttpTransportContext *_in_0;
-  const struct HttpRequest *_in_1;
-  void *_in_2;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
-  _in_1 = (const struct HttpRequest *)Nativeint_val(_p1);
-  _in_2 = (void *)Nativeint_val(_p2);
-  caml_release_runtime_system();
-  _ret = http_apple_send(_in_0, _in_1, _in_2);
-  caml_acquire_runtime_system();
-  {
-    _res = Val_long((long)(_ret));
-  }
-  CAMLreturn(_res);
-}
-
-#if !defined(CDD_OCAML_HAS_STUBS_HEADER)
-value cdd_ocaml_nat_http_apple_send_multi(value _p0, value _p1, value _p2,
-                                          value _p3);
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_send_multi`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @param _p2 Input OCaml value 2.
- * @param _p3 Input OCaml value 3.
- * @return Marshaled OCaml result value.
- */
-#endif
-value cdd_ocaml_nat_http_apple_send_multi(value _p0, value _p1, value _p2,
-                                          value _p3) {
-  CAMLparam4(_p0, _p1, _p2, _p3);
-  CAMLlocal3(_res, _tup, _vtmp);
-  c_abstract_http_error_t _ret;
-  struct HttpTransportContext *_in_0;
-  struct ModalityEventLoop *_in_1;
-  const struct HttpMultiRequest *_in_2;
-  void *_in_3;
-  (void)_tup;
-  (void)_vtmp;
-  _in_0 = (struct HttpTransportContext *)cdd_unbox_http_transport_context(_p0);
-  _in_1 = (struct ModalityEventLoop *)cdd_unbox_modality_event_loop(_p1);
-  _in_2 = (const struct HttpMultiRequest *)Nativeint_val(_p2);
-  _in_3 = (void *)Nativeint_val(_p3);
-  caml_release_runtime_system();
-  _ret = http_apple_send_multi(_in_0, _in_1, _in_2, _in_3);
-  caml_acquire_runtime_system();
   {
     _res = Val_long((long)(_ret));
   }

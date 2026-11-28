@@ -197,7 +197,7 @@ type http_part = {
   name : string;  (** Struct member field. *)
   filename : string;  (** < Form field name *)
   content_type : string;  (** < Filename (optional, implies file upload) *)
-  headers : int;  (** < Content-Type of the part (e.g. "application/json"),                          optional *)
+  headers : int;  (** < Content-Type of the part (e.g. "application/json"), optional *)
   data : nativeint;  (** < Optional per-part headers *)
   data_len : int;  (** < Pointer to data buffer *)
 }
@@ -282,17 +282,19 @@ type http_request = {
   method_ : int;  (** < Full destination URL *)
   headers : int;  (** < HTTP Verb *)
   body : nativeint;  (** < Request headers *)
-  body_len : int;  (** < Raw body payload (mutually exclusive with parts generally,                  but flattened parts end up here) *)
+  body_len : int;
+      (** < Raw body payload (mutually exclusive with parts generally, but flattened parts end up
+          here) *)
   parts : int;  (** < Length of raw body *)
   on_chunk : nativeint;  (** < Multipart segments (if any) *)
   on_chunk_user_data : nativeint;  (** < Optional callback for streaming response bodies *)
   read_chunk : nativeint;  (** < User data passed to the on_chunk callback *)
   read_chunk_user_data : nativeint;  (** < Optional callback for streaming request bodies *)
   expected_body_len : int;  (** < User data for the read_chunk callback *)
-  on_progress : nativeint;  (** < Expected total upload size (set to 0 for                                  unknown/chunked) *)
+  on_progress : nativeint;  (** < Expected total upload size (set to 0 for unknown/chunked) *)
   on_progress_user_data : nativeint;  (** < Optional upload/download progress callback *)
   cancel_token : nativeint;  (** < User data passed to on_progress *)
-  ws_ctx : nativeint;  (** < Optional cooperative cancellation flag                                        (non-zero aborts) *)
+  ws_ctx : nativeint;  (** < Optional cooperative cancellation flag (non-zero aborts) *)
   sse_ctx : nativeint;  (** < Opaque WebSocket stream context *)
 }
 
@@ -655,33 +657,35 @@ type http_tls_version = int
 type http_config = {
   timeout_ms : int;  (** Struct member field. *)
   connect_timeout_ms : int;  (** < General timeout in milliseconds *)
-  read_timeout_ms : int;  (** < Connect timeout in milliseconds (0 to use                               timeout_ms) *)
-  write_timeout_ms : int;  (** < Receive/Read timeout in milliseconds (0 to use                               timeout_ms) *)
-  verify_peer : int32;  (** < Send/Write timeout in milliseconds (0 to use                               timeout_ms) *)
+  read_timeout_ms : int;  (** < Connect timeout in milliseconds (0 to use timeout_ms) *)
+  write_timeout_ms : int;  (** < Receive/Read timeout in milliseconds (0 to use timeout_ms) *)
+  verify_peer : int32;  (** < Send/Write timeout in milliseconds (0 to use timeout_ms) *)
   verify_host : int32;  (** < 1 to verify SSL peer, 0 to ignore *)
   follow_redirects : int32;  (** < 1 to verify SSL host, 0 to ignore *)
-  user_agent : string;  (** < 1 to automatically follow 3xx redirects, 0 to                               disable *)
+  user_agent : string;  (** < 1 to automatically follow 3xx redirects, 0 to disable *)
   proxy_url : string;  (** < Custom User-Agent string *)
   proxy_username : string;  (** < Proxy URL (e.g. "http://10.0.0.1:8080") *)
   proxy_password : string;  (** < Proxy basic auth username (optional) *)
   retry_count : int32;  (** < Proxy basic auth password (optional) *)
   retry_policy : int;  (** < Max retries on failure (default 0) *)
   cookie_jar : nativeint;  (** < Backoff strategy *)
-  modality : int;  (** < Optional shared cookie jar for                                         persistence across requests *)
+  modality : int;  (** < Optional shared cookie jar for persistence across requests *)
   min_threads : int;  (** < Execution paradigm *)
   max_threads : int;  (** < Min threads for thread pool modality *)
   version_mask : int64;  (** < Max threads for thread pool modality *)
-  tls_version_mask : int64;  (** < Preferred HTTP version(s) (bitmask of enum                                     HttpVersion) *)
-  http3_fallback : int32;  (** < Allowed TLS version(s) (bitmask of enum                                     HttpTlsVersion) *)
-  ca_path : string;  (** < 1 to fallback to HTTP/1.1/2 if HTTP/3 fails, 0                                otherwise *)
+  tls_version_mask : int64;  (** < Preferred HTTP version(s) (bitmask of enum HttpVersion) *)
+  http3_fallback : int32;  (** < Allowed TLS version(s) (bitmask of enum HttpTlsVersion) *)
+  ca_path : string;  (** < 1 to fallback to HTTP/1.1/2 if HTTP/3 fails, 0 otherwise *)
   ca_buffer : bytes;  (** < Optional PEM/DER CA bundle file path *)
   ca_buffer_len : int;  (** < Optional in-memory PEM/DER CA certificate *)
   client_cert_path : string;  (** < Byte length of ca_buffer *)
   client_key_path : string;  (** < Optional mTLS client certificate path *)
   cert_pin_sha256 : string;  (** < Optional mTLS client private key path *)
   keep_alive_enabled : int32;  (** < Optional SHA-256 SPKI pin (sha256//b64 or hex) *)
-  keep_alive_idle_ms : int;  (** < 1 to enable HTTP/1.1 keep-alive connection                              pooling, 0 to close per request *)
-  max_idle_conns : int;  (** < Max idle lifetime in ms for pooled connections                               (0 for backend default) *)
+  keep_alive_idle_ms : int;
+      (** < 1 to enable HTTP/1.1 keep-alive connection pooling, 0 to close per request *)
+  max_idle_conns : int;
+      (** < Max idle lifetime in ms for pooled connections (0 for backend default) *)
 }
 
 (** Queries host C `sizeof(struct HttpConfig)` in bytes.
@@ -834,7 +838,7 @@ val offsetof_http_config_keep_alive_idle_ms : unit -> int
     @return Byte offset of field `max_idle_conns`. *)
 val offsetof_http_config_max_idle_conns : unit -> int
 
-(**  Opaque structure representing the transport backend context. *)
+(** Opaque structure representing the transport backend context. *)
 type http_transport_context = external "cdd_ocaml_http_transport_context"
 
 (** Wraps a raw C pointer address into opaque handle (http_transport_context).
@@ -855,7 +859,7 @@ val http_transport_context_is_valid : http_transport_context -> bool
 (** C typedef alias. *)
 type http_send_fn = nativeint
 
-(**  Opaque structure representing the asynchronous event loop. *)
+(** Opaque structure representing the asynchronous event loop. *)
 type modality_event_loop = external "cdd_ocaml_modality_event_loop"
 
 (** Wraps a raw C pointer address into opaque handle (modality_event_loop).
@@ -876,7 +880,7 @@ val modality_event_loop_is_valid : modality_event_loop -> bool
 (** C typedef alias. *)
 type http_send_multi_fn = nativeint
 
-(**  Opaque structure representing the thread pool. *)
+(** Opaque structure representing the thread pool. *)
 type abstract_http_thread_pool = external "cdd_ocaml_abstract_http_thread_pool"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_thread_pool).
@@ -894,7 +898,7 @@ val abstract_http_thread_pool_to_ptr : abstract_http_thread_pool -> nativeint
     @return True when live and non-null, false when closed. *)
 val abstract_http_thread_pool_is_valid : abstract_http_thread_pool -> bool
 
-(**  Opaque structure representing the actor message bus. *)
+(** Opaque structure representing the actor message bus. *)
 type abstract_http_message_bus = external "cdd_ocaml_abstract_http_message_bus"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_message_bus).
@@ -919,7 +923,7 @@ type http_client = {
   send_multi : nativeint;  (** < Function pointer to execute requests *)
   base_url : string;  (** < Function pointer for multi/async requests *)
   config : int;  (** < Base URL for API calls *)
-  loop : modality_event_loop;  (**  Runtime State *)
+  loop : modality_event_loop;  (** Runtime State *)
   thread_pool : abstract_http_thread_pool;  (** < Event loop for async mode *)
   message_bus : abstract_http_message_bus;  (** < Thread pool for multi-threaded mode *)
   use_multiprocess_ipc : int32;  (** < Message bus for actor message-passing mode *)
@@ -978,26 +982,30 @@ val offsetof_http_client_use_multiprocess_ipc : unit -> int
 (** C typedef alias. *)
 type http_multi_progress_cb = nativeint
 
-(**  64-bit signed integer for legacy MSVC *)
+(** 64-bit signed integer for legacy MSVC *)
 type abstract_http_int64_t = int64
 
-(**  64-bit unsigned integer for legacy MSVC *)
+(** 64-bit unsigned integer for legacy MSVC *)
 type abstract_http_uint64_t = int64
 
-(**  Duplicate a NUL-terminated string onto the heap.
+(** Duplicate a NUL-terminated string onto the heap.
     @param s Input parameter.
     @param out_s Input parameter.
     @return Operation result. *)
 val c_abstract_http_strdup : string -> nativeint -> int
 
-(**  Send a single HTTP request through the unified client middleware   pipeline.    Resolves relative URLs against `client->base_url`, flattens multipart parts,   injects matching cookies from `client->config.cookie_jar`, executes automatic   retries according to `client->config.retry_count` and   `client->config.retry_policy` (including `Retry-After` headers), and parses   response `Set-Cookie` headers back into `client->config.cookie_jar`.
+(** Send a single HTTP request through the unified client middleware pipeline. Resolves relative
+    URLs against `client->base_url`, flattens multipart parts, injects matching cookies from
+    `client->config.cookie_jar`, executes automatic retries according to
+    `client->config.retry_count` and `client->config.retry_policy` (including `Retry-After`
+    headers), and parses response `Set-Cookie` headers back into `client->config.cookie_jar`.
     @param client Input parameter.
     @param req Input parameter.
     @param res Input parameter.
     @return Operation result. *)
 val http_client_send : nativeint -> nativeint -> nativeint -> int
 
-(**  Dispatch multiple requests concurrently based on the client's   modality.
+(** Dispatch multiple requests concurrently based on the client's modality.
     @param client Input parameter.
     @param requests Input parameter.
     @param num_requests Input parameter.
@@ -1006,171 +1014,179 @@ val http_client_send : nativeint -> nativeint -> nativeint -> int
     @param user_data Input parameter.
     @param fail_fast Input parameter.
     @return Operation result. *)
-val http_client_send_multi : nativeint -> nativeint -> int -> nativeint -> nativeint -> nativeint -> int32 -> int
+val http_client_send_multi :
+  nativeint -> nativeint -> int -> nativeint -> nativeint -> nativeint -> int32 -> int
 
-(**  Executes the http_headers_init operation.
+(** Executes the http_headers_init operation.
     @param headers Input parameter.
     @return Operation result. *)
 val http_headers_init : nativeint -> int
 
-(**  Executes the http_headers_free operation.
+(** Executes the http_headers_free operation.
     @param headers Input parameter.
     @return Operation result. *)
 val http_headers_free : nativeint -> int
 
-(**  Executes the http_headers_add operation.
+(** Executes the http_headers_add operation.
     @param headers Input parameter.
     @param key Input parameter.
     @param value Input parameter.
     @return Operation result. *)
 val http_headers_add : nativeint -> string -> string -> int
 
-(**  Retrieves the value for a specific header key.
+(** Retrieves the value for a specific header key.
     @param headers Input parameter.
     @param key Input parameter.
     @param out Input parameter.
     @return Operation result. *)
 val http_headers_get : nativeint -> string -> nativeint -> int
 
-(**  Removes a header by key.
+(** Removes a header by key.
     @param headers Input parameter.
     @param key Input parameter.
     @return Operation result. *)
 val http_headers_remove : nativeint -> string -> int
 
-(**  Initialize a cookie jar.
+(** Initialize a cookie jar.
     @param jar Input parameter.
     @return Operation result. *)
 val http_cookie_jar_init : nativeint -> int
 
-(**  Free resources held by a cookie jar.
+(** Free resources held by a cookie jar.
     @param jar Input parameter.
     @return Operation result. *)
 val http_cookie_jar_free : nativeint -> int
 
-(**  Add or update a cookie in the jar.
+(** Add or update a cookie in the jar.
     @param jar Input parameter.
     @param name Input parameter.
     @param value Input parameter.
     @return Operation result. *)
 val http_cookie_jar_set : nativeint -> string -> string -> int
 
-(**  Get a cookie value from the jar.
+(** Get a cookie value from the jar.
     @param jar Input parameter.
     @param name Input parameter.
     @param out Input parameter.
     @return Operation result. *)
 val http_cookie_jar_get : nativeint -> string -> nativeint -> int
 
-(**  Parse an RFC 6265 Set-Cookie header string into the cookie jar.    Extracts cookie name, value, Domain, Path, Expires, Max-Age, Secure,   HttpOnly, and SameSite attributes and inserts or updates the matching entry.
+(** Parse an RFC 6265 Set-Cookie header string into the cookie jar. Extracts cookie name, value,
+    Domain, Path, Expires, Max-Age, Secure, HttpOnly, and SameSite attributes and inserts or updates
+    the matching entry.
     @param jar Input parameter.
     @param set_cookie_header Input parameter.
     @return Operation result. *)
 val http_cookie_jar_parse_set_cookie : nativeint -> string -> int
 
-(**  Build an outgoing RFC 6265 Cookie header value for a request URL.    Filters stored cookies by Domain, Path, Secure scheme, and expiration time.   Sets ` out_cookie_header` to NULL with C_ABSTRACT_HTTP_SUCCESS when no   cookies match.
+(** Build an outgoing RFC 6265 Cookie header value for a request URL. Filters stored cookies by
+    Domain, Path, Secure scheme, and expiration time. Sets ` out_cookie_header` to NULL with
+    C_ABSTRACT_HTTP_SUCCESS when no cookies match.
     @param jar Input parameter.
     @param request_url Input parameter.
     @param out_cookie_header Input parameter.
     @return Operation result. *)
 val http_cookie_jar_build_header : nativeint -> string -> nativeint -> int
 
-(**  Executes the http_config_init operation.
+(** Executes the http_config_init operation.
     @param config Input parameter.
     @return Operation result. *)
 val http_config_init : nativeint -> int
 
-(**  Executes the http_config_free operation.
+(** Executes the http_config_free operation.
     @param config Input parameter.
     @return Operation result. *)
 val http_config_free : nativeint -> int
 
-(**  Executes the http_client_init operation.
+(** Executes the http_client_init operation.
     @param client Input parameter.
     @return Operation result. *)
 val http_client_init : nativeint -> int
 
-(**  Executes the http_client_free operation.
+(** Executes the http_client_free operation.
     @param client Input parameter.
     @return Operation result. *)
 val http_client_free : nativeint -> int
 
-(**  Executes the http_request_init operation.
+(** Executes the http_request_init operation.
     @param req Input parameter.
     @return Operation result. *)
 val http_request_init : nativeint -> int
 
-(**  Executes the http_request_free operation.
+(** Executes the http_request_free operation.
     @param req Input parameter.
     @return Operation result. *)
 val http_request_free : nativeint -> int
 
-(**  Initialize a ModalityContext.
+(** Initialize a ModalityContext.
     @param ctx Input parameter.
     @return Operation result. *)
 val http_modality_context_init : nativeint -> int
 
-(**  Free a ModalityContext.
+(** Free a ModalityContext.
     @param ctx Input parameter.
     @return Operation result. *)
 val http_modality_context_free : nativeint -> int
 
-(**  Initialize a HttpFuture.
+(** Initialize a HttpFuture.
     @param future Input parameter.
     @return Operation result. *)
 val http_future_init : nativeint -> int
 
-(**  Free a HttpFuture.
+(** Free a HttpFuture.
     @param future Input parameter.
     @return Operation result. *)
 val http_future_free : nativeint -> int
 
-(**  Wait for a deferred HttpFuture to complete and return its status enum.
+(** Wait for a deferred HttpFuture to complete and return its status enum.
     @param future Input parameter.
     @return Operation result. *)
 val http_future_await : nativeint -> int
 
-(**  Mark an HttpFuture as cancelled and notify any waiting callers.
+(** Mark an HttpFuture as cancelled and notify any waiting callers.
     @param future Input parameter.
     @return Operation result. *)
 val http_future_cancel : nativeint -> int
 
-(**  Initialize an HttpMultiRequest.
+(** Initialize an HttpMultiRequest.
     @param multi Input parameter.
     @return Operation result. *)
 val http_multi_request_init : nativeint -> int
 
-(**  Free an HttpMultiRequest.
+(** Free an HttpMultiRequest.
     @param multi Input parameter.
     @return Operation result. *)
 val http_multi_request_free : nativeint -> int
 
-(**  Add a request to a multi-request struct.
+(** Add a request to a multi-request struct.
     @param multi Input parameter.
     @param req Input parameter.
     @return Operation result. *)
 val http_multi_request_add : nativeint -> nativeint -> int
 
-(**  Executes the http_request_set_auth_bearer operation.
+(** Executes the http_request_set_auth_bearer operation.
     @param req Input parameter.
     @param token Input parameter.
     @return Operation result. *)
 val http_request_set_auth_bearer : nativeint -> string -> int
 
-(**  Set HTTP Basic Authorization header with a pre-encoded token.    The token must be the base64-encoded "username:password" string.
+(** Set HTTP Basic Authorization header with a pre-encoded token. The token must be the
+    base64-encoded "username:password" string.
     @param req Input parameter.
     @param token Input parameter.
     @return Operation result. *)
 val http_request_set_auth_basic : nativeint -> string -> int
 
-(**  Set HTTP Basic Authorization header by encoding username and password.    Base64 encodes the "username:password" and applies the Authorization header.
+(** Set HTTP Basic Authorization header by encoding username and password. Base64 encodes the
+    "username:password" and applies the Authorization header.
     @param req Input parameter.
     @param username Input parameter.
     @param password Input parameter.
     @return Operation result. *)
 val http_request_set_auth_basic_userpwd : nativeint -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Password Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Password Grant Request. Configures the provided HttpRequest object for a
+    POST to the specified token endpoint with application/x-www-form-urlencoded content.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param username Input parameter.
@@ -1179,9 +1195,11 @@ val http_request_set_auth_basic_userpwd : nativeint -> string -> string -> int
     @param client_secret Input parameter.
     @param scope Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_password_grant : nativeint -> string -> string -> string -> string -> string -> string -> int
+val http_request_init_oauth2_password_grant :
+  nativeint -> string -> string -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Refresh Token Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Refresh Token Grant Request. Configures the provided HttpRequest object
+    for a POST to the specified token endpoint with application/x-www-form-urlencoded content.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param refresh_token Input parameter.
@@ -1189,9 +1207,12 @@ val http_request_init_oauth2_password_grant : nativeint -> string -> string -> s
     @param client_secret Input parameter.
     @param scope Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_refresh_token_grant : nativeint -> string -> string -> string -> string -> string -> int
+val http_request_init_oauth2_refresh_token_grant :
+  nativeint -> string -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Authorization Code Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Authorization Code Grant Request. Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param code Input parameter.
@@ -1200,18 +1221,24 @@ val http_request_init_oauth2_refresh_token_grant : nativeint -> string -> string
     @param client_secret Input parameter.
     @param code_verifier Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_authorization_code_grant : nativeint -> string -> string -> string -> string -> string -> string -> int
+val http_request_init_oauth2_authorization_code_grant :
+  nativeint -> string -> string -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Client Credentials Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Client Credentials Grant Request. Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param client_id Input parameter.
     @param client_secret Input parameter.
     @param scope Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_client_credentials_grant : nativeint -> string -> string -> string -> string -> int
+val http_request_init_oauth2_client_credentials_grant :
+  nativeint -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 JWT Bearer Grant Request (RFC 7523).    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 JWT Bearer Grant Request (RFC 7523). Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param assertion Input parameter.
@@ -1219,23 +1246,28 @@ val http_request_init_oauth2_client_credentials_grant : nativeint -> string -> s
     @return Operation result. *)
 val http_request_init_oauth2_jwt_bearer_grant : nativeint -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Device Authorization Request (RFC 8628).    Configures the provided HttpRequest object for a POST to the specified device   authorization endpoint.
+(** Construct an OAuth 2.0 Device Authorization Request (RFC 8628). Configures the provided
+    HttpRequest object for a POST to the specified device authorization endpoint.
     @param req Input parameter.
     @param device_endpoint_url Input parameter.
     @param client_id Input parameter.
     @param scope Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_device_authorization_request : nativeint -> string -> string -> string -> int
+val http_request_init_oauth2_device_authorization_request :
+  nativeint -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Device Access Token Request (RFC 8628).    Configures the provided HttpRequest object for a POST to the token endpoint   to poll for a device code.
+(** Construct an OAuth 2.0 Device Access Token Request (RFC 8628). Configures the provided
+    HttpRequest object for a POST to the token endpoint to poll for a device code.
     @param req Input parameter.
     @param token_endpoint_url Input parameter.
     @param client_id Input parameter.
     @param device_code Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_device_access_token_request : nativeint -> string -> string -> string -> int
+val http_request_init_oauth2_device_access_token_request :
+  nativeint -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Token Revocation Request (RFC 7009).    Configures the provided HttpRequest object for a POST to the token revocation   endpoint.
+(** Construct an OAuth 2.0 Token Revocation Request (RFC 7009). Configures the provided HttpRequest
+    object for a POST to the token revocation endpoint.
     @param req Input parameter.
     @param revocation_endpoint_url Input parameter.
     @param token Input parameter.
@@ -1243,9 +1275,11 @@ val http_request_init_oauth2_device_access_token_request : nativeint -> string -
     @param client_id Input parameter.
     @param client_secret Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_token_revocation : nativeint -> string -> string -> string -> string -> string -> int
+val http_request_init_oauth2_token_revocation :
+  nativeint -> string -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Token Introspection Request (RFC 7662).    Configures the provided HttpRequest object for a POST to the token   introspection endpoint.
+(** Construct an OAuth 2.0 Token Introspection Request (RFC 7662). Configures the provided
+    HttpRequest object for a POST to the token introspection endpoint.
     @param req Input parameter.
     @param introspection_endpoint_url Input parameter.
     @param token Input parameter.
@@ -1253,9 +1287,11 @@ val http_request_init_oauth2_token_revocation : nativeint -> string -> string ->
     @param client_id Input parameter.
     @param client_secret Input parameter.
     @return Operation result. *)
-val http_request_init_oauth2_token_introspection : nativeint -> string -> string -> string -> string -> string -> int
+val http_request_init_oauth2_token_introspection :
+  nativeint -> string -> string -> string -> string -> string -> int
 
-(**  Construct an OAuth 2.0 Authorization Request URL.    Builds the URL to redirect the user's browser to for authorization.
+(** Construct an OAuth 2.0 Authorization Request URL. Builds the URL to redirect the user's browser
+    to for authorization.
     @param auth_endpoint Input parameter.
     @param client_id Input parameter.
     @param response_type Input parameter.
@@ -1266,9 +1302,13 @@ val http_request_init_oauth2_token_introspection : nativeint -> string -> string
     @param code_challenge_method Input parameter.
     @param out_url Input parameter.
     @return Operation result. *)
-val http_oauth2_build_authorization_url : string -> string -> string -> string -> string -> string -> string -> string -> nativeint -> int
+val http_oauth2_build_authorization_url :
+  string -> string -> string -> string -> string -> string -> string -> string -> nativeint -> int
 
-(**  Synchronous localhost server intercept for OAuth 2.0 loopback flow.    Starts a minimal HTTP server on 127.0.0.1 at the specified port, accepts   exactly one incoming connection, parses the HTTP GET request line for   query parameters ('code', 'state', 'error', 'error_description'), and   responds with the provided HTML success/failure message.
+(** Synchronous localhost server intercept for OAuth 2.0 loopback flow. Starts a minimal HTTP server
+    on 127.0.0.1 at the specified port, accepts exactly one incoming connection, parses the HTTP GET
+    request line for query parameters ('code', 'state', 'error', 'error_description'), and responds
+    with the provided HTML success/failure message.
     @param port Input parameter.
     @param html_response Input parameter.
     @param out_code Input parameter.
@@ -1276,35 +1316,36 @@ val http_oauth2_build_authorization_url : string -> string -> string -> string -
     @param out_error Input parameter.
     @param out_error_desc Input parameter.
     @return Operation result. *)
-val http_oauth2_localhost_intercept : int -> string -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val http_oauth2_localhost_intercept :
+  int -> string -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Executes the http_response_init operation.
+(** Executes the http_response_init operation.
     @param res Input parameter.
     @return Operation result. *)
 val http_response_init : nativeint -> int
 
-(**  Executes the http_response_free operation.
+(** Executes the http_response_free operation.
     @param res Input parameter.
     @return Operation result. *)
 val http_response_free : nativeint -> int
 
-(**  Saves an HTTP response to a file.
+(** Saves an HTTP response to a file.
     @param res Input parameter.
     @param path Input parameter.
     @return Operation result. *)
 val http_response_save_to_file : nativeint -> string -> int
 
-(**  Initialize parts container.
+(** Initialize parts container.
     @param parts Input parameter.
     @return Operation result. *)
 val http_parts_init : nativeint -> int
 
-(**  Free parts container contents.
+(** Free parts container contents.
     @param parts Input parameter.
     @return Operation result. *)
 val http_parts_free : nativeint -> int
 
-(**  Add a part to the request.
+(** Add a part to the request.
     @param req Input parameter.
     @param name Input parameter.
     @param filename Input parameter.
@@ -1314,14 +1355,16 @@ val http_parts_free : nativeint -> int
     @return Operation result. *)
 val http_request_add_part : nativeint -> string -> string -> string -> nativeint -> int -> int
 
-(**  Add a header to the most recently added multipart part.
+(** Add a header to the most recently added multipart part.
     @param req Input parameter.
     @param key Input parameter.
     @param value Input parameter.
     @return Operation result. *)
 val http_request_add_part_header_last : nativeint -> string -> string -> int
 
-(**  Flatten parts into a single multipart/form-data body buffer.    Generates the boundary, headers, and payload for all parts, concatenates them   into `req->body`, and sets the `Content-Type` header on `req`.   Used by transport layers that lack native multipart support or for   consistency.
+(** Flatten parts into a single multipart/form-data body buffer. Generates the boundary, headers,
+    and payload for all parts, concatenates them into `req->body`, and sets the `Content-Type`
+    header on `req`. Used by transport layers that lack native multipart support or for consistency.
     @param req Input parameter.
     @return Operation result. *)
 val http_request_flatten_parts : nativeint -> int
@@ -1419,26 +1462,30 @@ val offsetof_cmp_progress_binding_context : unit -> int
 (** C typedef alias. *)
 type cmp_framework_ui_hook_fn = nativeint
 
-(**  Converts a c-multiplatform modality to a c-abstract-http modality.
+(** Converts a c-multiplatform modality to a c-abstract-http modality.
     @param cmp_mod Input parameter.
     @param out_mod Input parameter.
     @return Operation result. *)
 val cmp_http_modality_adapter : int32 -> nativeint -> int
 
-(**  Injects c-multiplatform configuration into the HTTP configuration.    Applies the framework's modality and thread pool limits to the HTTP layer.
+(** Injects c-multiplatform configuration into the HTTP configuration. Applies the framework's
+    modality and thread pool limits to the HTTP layer.
     @param cmp_config Input parameter.
     @param http_config Input parameter.
     @return Operation result. *)
 val cmp_http_inject_config : cmp_app_config -> nativeint -> int
 
-(**  Default progress callback that hooks into the CmpProgressBinding.
+(** Default progress callback that hooks into the CmpProgressBinding.
     @param current_bytes Input parameter.
     @param total_bytes Input parameter.
     @param user_data Input parameter.
     @return Operation result. *)
 val cmp_http_progress_adapter : int -> int -> nativeint -> int
 
-(**  Bind a `CmpProgressBinding` (progress hook + cooperative cancellation   flag) onto an `HttpRequest`.    Configures `req->on_progress`, `req->on_progress_user_data`, and   `req->cancel_token` (`&binding->cancel_requested`). Passing `binding == NULL`   detaches any active CMP binding from `req`.
+(** Bind a `CmpProgressBinding` (progress hook + cooperative cancellation flag) onto an
+    `HttpRequest`. Configures `req->on_progress`, `req->on_progress_user_data`, and
+    `req->cancel_token` (`&binding->cancel_requested`). Passing `binding == NULL` detaches any
+    active CMP binding from `req`.
     @param req Input parameter.
     @param binding Input parameter.
     @return Operation result. *)
@@ -1489,12 +1536,12 @@ type http_timer_cb = nativeint
 (** Foreign C struct binding. *)
 type http_loop_hooks = {
   external_context : nativeint;  (** Struct member field. *)
-  add_fd : nativeint;  (**  Polling Hooks *)
+  add_fd : nativeint;  (** Polling Hooks *)
   mod_fd : nativeint;  (** < Register file descriptor *)
   remove_fd : nativeint;  (** < Modify file descriptor events *)
-  add_timer : nativeint;  (**  Timer Hooks *)
+  add_timer : nativeint;  (** Timer Hooks *)
   cancel_timer : nativeint;  (** < Register a timer *)
-  wakeup : nativeint;  (**  Wakeup Hook *)
+  wakeup : nativeint;  (** Wakeup Hook *)
 }
 
 (** Queries host C `sizeof(struct HttpLoopHooks)` in bytes.
@@ -1537,50 +1584,52 @@ val offsetof_http_loop_hooks_cancel_timer : unit -> int
     @return Byte offset of field `wakeup`. *)
 val offsetof_http_loop_hooks_wakeup : unit -> int
 
-(**  Initialize an event loop context using the platform's optimal backend.
+(** Initialize an event loop context using the platform's optimal backend.
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_init : nativeint -> int
 
-(**  Initialize an event loop context with an explicit I/O backend.
+(** Initialize an event loop context with an explicit I/O backend.
     @param loop Input parameter.
     @param backend Input parameter.
     @return Operation result. *)
 val http_loop_init_with_backend : nativeint -> int -> int
 
-(**  Query the active I/O multiplexing backend of an event loop.
+(** Query the active I/O multiplexing backend of an event loop.
     @param loop Input parameter.
     @param out_backend Input parameter.
     @return Operation result. *)
 val http_loop_get_backend : modality_event_loop -> nativeint -> int
 
-(**  Initialize an event loop context that proxies to an external reactor.
+(** Initialize an event loop context that proxies to an external reactor.
     @param loop Input parameter.
     @param hooks Input parameter.
     @return Operation result. *)
 val http_loop_init_external : nativeint -> nativeint -> int
 
-(**  Free an event loop context.
+(** Free an event loop context.
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_free : modality_event_loop -> int
 
-(**  Run the event loop. Mimics Node's uv_run.   Blocks until no more active handles/timers exist or stop is called.
+(** Run the event loop. Mimics Node's uv_run. Blocks until no more active handles/timers exist or
+    stop is called.
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_run : modality_event_loop -> int
 
-(**  Run a single iteration of the event loop.   Non-blocking by default. Useful for hooking into a framework's idle phase   (e.g. cmp_run_loop).
+(** Run a single iteration of the event loop. Non-blocking by default. Useful for hooking into a
+    framework's idle phase (e.g. cmp_run_loop).
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_tick : modality_event_loop -> int
 
-(**  Stop the event loop from running further.
+(** Stop the event loop from running further.
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_stop : modality_event_loop -> int
 
-(**  Register a file descriptor/socket for polling.
+(** Register a file descriptor/socket for polling.
     @param loop Input parameter.
     @param fd Input parameter.
     @param events Input parameter.
@@ -1589,20 +1638,20 @@ val http_loop_stop : modality_event_loop -> int
     @return Operation result. *)
 val http_loop_add_fd : modality_event_loop -> int32 -> int32 -> nativeint -> nativeint -> int
 
-(**  Modify the polled events for a file descriptor.
+(** Modify the polled events for a file descriptor.
     @param loop Input parameter.
     @param fd Input parameter.
     @param events Input parameter.
     @return Operation result. *)
 val http_loop_mod_fd : modality_event_loop -> int32 -> int32 -> int
 
-(**  Remove a file descriptor from polling.
+(** Remove a file descriptor from polling.
     @param loop Input parameter.
     @param fd Input parameter.
     @return Operation result. *)
 val http_loop_remove_fd : modality_event_loop -> int32 -> int
 
-(**  Register a timeout using the internal min-heap.
+(** Register a timeout using the internal min-heap.
     @param loop Input parameter.
     @param timeout_ms Input parameter.
     @param cb Input parameter.
@@ -1611,28 +1660,29 @@ val http_loop_remove_fd : modality_event_loop -> int32 -> int
     @return Operation result. *)
 val http_loop_add_timer : modality_event_loop -> int -> nativeint -> nativeint -> nativeint -> int
 
-(**  Cancel a timer.
+(** Cancel a timer.
     @param loop Input parameter.
     @param timer_id Input parameter.
     @return Operation result. *)
 val http_loop_cancel_timer : modality_event_loop -> int32 -> int
 
-(**  Signal the event loop to wake up from an external thread.   Used for connecting WinHTTP's asynchronous callbacks.
+(** Signal the event loop to wake up from an external thread. Used for connecting WinHTTP's
+    asynchronous callbacks.
     @param loop Input parameter.
     @return Operation result. *)
 val http_loop_wakeup : modality_event_loop -> int
 
-(**  Retrieve the current monotonic/wall clock timestamp in milliseconds.
+(** Retrieve the current monotonic/wall clock timestamp in milliseconds.
     @param out_ms Input parameter.
     @return Operation result. *)
 val c_abstract_http_get_time_ms : nativeint -> int
 
-(**  Unmocked implementation of `c_abstract_http_get_time_ms`.
+(** Unmocked implementation of `c_abstract_http_get_time_ms`.
     @param out_ms Input parameter.
     @return Operation result. *)
 val real_c_abstract_http_get_time_ms : nativeint -> int
 
-(**  Clear the stop_requested flag on an event loop for test reuse.
+(** Clear the stop_requested flag on an event loop for test reuse.
     @param loop Input parameter.
     @return Operation result. *)
 val abstract_http_event_loop_test_unstop : modality_event_loop -> int
@@ -1661,7 +1711,7 @@ val offsetof_abstract_http_thread_pool_hooks_external_context : unit -> int
     @return Byte offset of field `push`. *)
 val offsetof_abstract_http_thread_pool_hooks_push : unit -> int
 
-(**  Opaque mutex type. *)
+(** Opaque mutex type. *)
 type abstract_http_mutex = external "cdd_ocaml_abstract_http_mutex"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_mutex).
@@ -1679,7 +1729,7 @@ val abstract_http_mutex_to_ptr : abstract_http_mutex -> nativeint
     @return True when live and non-null, false when closed. *)
 val abstract_http_mutex_is_valid : abstract_http_mutex -> bool
 
-(**  Opaque condition variable type. *)
+(** Opaque condition variable type. *)
 type abstract_http_cond = external "cdd_ocaml_abstract_http_cond"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_cond).
@@ -1697,77 +1747,77 @@ val abstract_http_cond_to_ptr : abstract_http_cond -> nativeint
     @return True when live and non-null, false when closed. *)
 val abstract_http_cond_is_valid : abstract_http_cond -> bool
 
-(**  Initialize a mutex.
+(** Initialize a mutex.
     @param mutex Input parameter.
     @return Operation result. *)
 val abstract_http_mutex_init : nativeint -> int
 
-(**  Lock a mutex.
+(** Lock a mutex.
     @param mutex Input parameter.
     @return Operation result. *)
 val abstract_http_mutex_lock : abstract_http_mutex -> int
 
-(**  Unlock a mutex.
+(** Unlock a mutex.
     @param mutex Input parameter.
     @return Operation result. *)
 val abstract_http_mutex_unlock : abstract_http_mutex -> int
 
-(**  Free a mutex wrapper.
+(** Free a mutex wrapper.
     @param mutex Input parameter.
     @return Operation result. *)
 val abstract_http_mutex_free : abstract_http_mutex -> int
 
-(**  Initialize a condition variable.
+(** Initialize a condition variable.
     @param cond Input parameter.
     @return Operation result. *)
 val abstract_http_cond_init : nativeint -> int
 
-(**  Wait on a condition variable.
+(** Wait on a condition variable.
     @param cond Input parameter.
     @param mutex Input parameter.
     @return Operation result. *)
 val abstract_http_cond_wait : abstract_http_cond -> abstract_http_mutex -> int
 
-(**  Signal a condition variable (wake one).
+(** Signal a condition variable (wake one).
     @param cond Input parameter.
     @return Operation result. *)
 val abstract_http_cond_signal : abstract_http_cond -> int
 
-(**  Broadcast a condition variable (wake all).
+(** Broadcast a condition variable (wake all).
     @param cond Input parameter.
     @return Operation result. *)
 val abstract_http_cond_broadcast : abstract_http_cond -> int
 
-(**  Free a condition variable.
+(** Free a condition variable.
     @param cond Input parameter.
     @return Operation result. *)
 val abstract_http_cond_free : abstract_http_cond -> int
 
-(**  Initialize a thread pool.
+(** Initialize a thread pool.
     @param pool Input parameter.
     @param num_threads Input parameter.
     @return Operation result. *)
 val abstract_http_thread_pool_init : nativeint -> int -> int
 
-(**  Initialize a thread pool that delegates tasks to an external worker   pool.
+(** Initialize a thread pool that delegates tasks to an external worker pool.
     @param pool Input parameter.
     @param hooks Input parameter.
     @return Operation result. *)
 val abstract_http_thread_pool_init_external : nativeint -> nativeint -> int
 
-(**  Push a task to the thread pool queue.
+(** Push a task to the thread pool queue.
     @param pool Input parameter.
     @param cb Input parameter.
     @param arg Input parameter.
     @return Operation result. *)
 val abstract_http_thread_pool_push : abstract_http_thread_pool -> nativeint -> nativeint -> int
 
-(**  Destroy the thread pool, waiting for tasks to complete.
+(** Destroy the thread pool, waiting for tasks to complete.
     @param pool Input parameter.
     @return Operation result. *)
 val abstract_http_thread_pool_free : abstract_http_thread_pool -> int
 
-(**  Opaque structure representing a Thread Local Storage key. *)
+(** Opaque structure representing a Thread Local Storage key. *)
 type abstract_http_tls_key = external "cdd_ocaml_abstract_http_tls_key"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_tls_key).
@@ -1785,24 +1835,30 @@ val abstract_http_tls_key_to_ptr : abstract_http_tls_key -> nativeint
     @return True when live and non-null, false when closed. *)
 val abstract_http_tls_key_is_valid : abstract_http_tls_key -> bool
 
-(**  Sets a thread-local value for the given key.
+(** Creates a new TLS key.
+    @param key Input parameter.
+    @param destructor Input parameter.
+    @return Operation result. *)
+val abstract_http_tls_key_create : nativeint -> nativeint -> int
+
+(** Sets a thread-local value for the given key.
     @param key Input parameter.
     @param value Input parameter.
     @return Operation result. *)
 val abstract_http_tls_set : abstract_http_tls_key -> nativeint -> int
 
-(**  Gets the thread-local value for the given key.
+(** Gets the thread-local value for the given key.
     @param key Input parameter.
     @param out_value Input parameter.
     @return Operation result. *)
 val abstract_http_tls_get : abstract_http_tls_key -> nativeint -> int
 
-(**  Deletes a TLS key.
+(** Deletes a TLS key.
     @param key Input parameter.
     @return Operation result. *)
 val abstract_http_tls_key_delete : abstract_http_tls_key -> int
 
-(**  Opaque Coroutine state. *)
+(** Opaque Coroutine state. *)
 type abstract_http_coroutine = external "cdd_ocaml_abstract_http_coroutine"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_coroutine).
@@ -1862,12 +1918,12 @@ val offsetof_abstract_http_coroutine_hooks_yield : unit -> int
     @return Byte offset of field `is_done`. *)
 val offsetof_abstract_http_coroutine_hooks_is_done : unit -> int
 
-(**  Register external coroutine hooks.
+(** Register external coroutine hooks.
     @param hooks Input parameter.
     @return Operation result. *)
 val abstract_http_coroutine_set_hooks : nativeint -> int
 
-(**  Initialize a new coroutine.
+(** Initialize a new coroutine.
     @param co Input parameter.
     @param stack_size Input parameter.
     @param cb Input parameter.
@@ -1875,22 +1931,23 @@ val abstract_http_coroutine_set_hooks : nativeint -> int
     @return Operation result. *)
 val abstract_http_coroutine_init : nativeint -> int -> nativeint -> nativeint -> int
 
-(**  Free resources associated with a coroutine.   Must be called after the coroutine finishes.
+(** Free resources associated with a coroutine. Must be called after the coroutine finishes.
     @param co Input parameter.
     @return Operation result. *)
 val abstract_http_coroutine_free : abstract_http_coroutine -> int
 
-(**  Transfer execution to the coroutine.   The caller will block until the coroutine calls   `abstract_http_coroutine_yield` or finishes.
+(** Transfer execution to the coroutine. The caller will block until the coroutine calls
+    `abstract_http_coroutine_yield` or finishes.
     @param co Input parameter.
     @return Operation result. *)
 val abstract_http_coroutine_resume : abstract_http_coroutine -> int
 
-(**  Yield execution back to the resumer.   MUST be called from within the currently active coroutine.
+(** Yield execution back to the resumer. MUST be called from within the currently active coroutine.
     @param () Unit argument.
     @return Operation result. *)
 val abstract_http_coroutine_yield : unit -> int
 
-(**  Check if the coroutine has finished executing.
+(** Check if the coroutine has finished executing.
     @param co Input parameter.
     @param out_is_done Input parameter.
     @return Operation result. *)
@@ -1914,7 +1971,7 @@ end
 (** Integer representation of (AbstractHttpMessageType). *)
 type abstract_http_message_type = int
 
-(**  Opaque Actor type. *)
+(** Opaque Actor type. *)
 type abstract_http_actor = external "cdd_ocaml_abstract_http_actor"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_actor).
@@ -2019,49 +2076,51 @@ val offsetof_abstract_http_actor_hooks_actor_get_state : unit -> int
     @return Byte offset of field `actor_get_name`. *)
 val offsetof_abstract_http_actor_hooks_actor_get_name : unit -> int
 
-(**  Register external actor hooks.
+(** Register external actor hooks.
     @param hooks Input parameter.
     @return Operation result. *)
 val abstract_http_actor_set_hooks : nativeint -> int
 
-(**  Initialize a new global message bus.
+(** Initialize a new global message bus.
     @param bus Input parameter.
     @return Operation result. *)
 val abstract_http_message_bus_init : nativeint -> int
 
-(**  Free a message bus.
+(** Free a message bus.
     @param bus Input parameter.
     @return Operation result. *)
 val abstract_http_message_bus_free : abstract_http_message_bus -> int
 
-(**  Process all pending messages in the bus queue (run the event loop).   Non-blocking if the queue is empty unless blocked explicitly by the   implementation.
+(** Process all pending messages in the bus queue (run the event loop). Non-blocking if the queue is
+    empty unless blocked explicitly by the implementation.
     @param bus Input parameter.
     @param out_processed Input parameter.
     @return Operation result. *)
 val abstract_http_message_bus_process : abstract_http_message_bus -> nativeint -> int
 
-(**  Spawn a new Actor and register it to the bus.
+(** Spawn a new Actor and register it to the bus.
     @param bus Input parameter.
     @param name Input parameter.
     @param handler Input parameter.
     @param state Input parameter.
     @param actor Input parameter.
     @return Operation result. *)
-val abstract_http_actor_spawn : abstract_http_message_bus -> string -> nativeint -> nativeint -> nativeint -> int
+val abstract_http_actor_spawn :
+  abstract_http_message_bus -> string -> nativeint -> nativeint -> nativeint -> int
 
-(**  Send a message directly to a target Actor asynchronously.
+(** Send a message directly to a target Actor asynchronously.
     @param bus Input parameter.
     @param msg Input parameter.
     @return Operation result. *)
 val abstract_http_actor_send : abstract_http_message_bus -> nativeint -> int
 
-(**  Retrieve the state of an actor.
+(** Retrieve the state of an actor.
     @param actor Input parameter.
     @param state Input parameter.
     @return Operation result. *)
 val abstract_http_actor_get_state : abstract_http_actor -> nativeint -> int
 
-(**  Retrieve the name of an actor.
+(** Retrieve the name of an actor.
     @param actor Input parameter.
     @param name Input parameter.
     @return Operation result. *)
@@ -2088,7 +2147,7 @@ val offsetof_abstract_http_ipc_pipe_read_handle : unit -> int
     @return Byte offset of field `write_handle`. *)
 val offsetof_abstract_http_ipc_pipe_write_handle : unit -> int
 
-(**  Opaque process handle. *)
+(** Opaque process handle. *)
 type abstract_http_process = external "cdd_ocaml_abstract_http_process"
 
 (** Wraps a raw C pointer address into opaque handle (abstract_http_process).
@@ -2108,10 +2167,10 @@ val abstract_http_process_is_valid : abstract_http_process -> bool
 
 (** Foreign C struct binding. *)
 type abstract_http_process_hooks = {
-  spawn : nativeint;  (**  Hook for spawning a process *)
-  wait_and_free : nativeint;  (**  Hook for waiting and freeing a process *)
-  ipc_write : nativeint;  (**  Hook for IPC write *)
-  ipc_read : nativeint;  (**  Hook for IPC read *)
+  spawn : nativeint;  (** Hook for spawning a process *)
+  wait_and_free : nativeint;  (** Hook for waiting and freeing a process *)
+  ipc_write : nativeint;  (** Hook for IPC write *)
+  ipc_read : nativeint;  (** Hook for IPC read *)
 }
 
 (** Queries host C `sizeof(struct AbstractHttpProcessHooks)` in bytes.
@@ -2139,104 +2198,105 @@ val offsetof_abstract_http_process_hooks_ipc_write : unit -> int
     @return Byte offset of field `ipc_read`. *)
 val offsetof_abstract_http_process_hooks_ipc_read : unit -> int
 
-(**  Register external process hooks.
+(** Register external process hooks.
     @param hooks Input parameter.
     @return Operation result. *)
 val abstract_http_process_set_hooks : nativeint -> int
 
-(**  Initialize an IPC pipe pair.
+(** Initialize an IPC pipe pair.
     @param ipc_pipe Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_pipe_init : nativeint -> int
 
-(**  Close an IPC pipe.
+(** Close an IPC pipe.
     @param ipc_pipe Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_pipe_free : nativeint -> int
 
-(**  Spawn a child process.   The child process will execute the current executable but with a specific   internal argument flag that routes it to the worker main.
+(** Spawn a child process. The child process will execute the current executable but with a specific
+    internal argument flag that routes it to the worker main.
     @param proc Input parameter.
     @param parent_to_child Input parameter.
     @param child_to_parent Input parameter.
     @return Operation result. *)
 val abstract_http_process_spawn : nativeint -> nativeint -> nativeint -> int
 
-(**  Wait for a process to exit and free its handle.
+(** Wait for a process to exit and free its handle.
     @param proc Input parameter.
     @param exit_code Input parameter.
     @return Operation result. *)
 val abstract_http_process_wait_and_free : abstract_http_process -> nativeint -> int
 
-(**  Serialize an HttpRequest into a buffer.
+(** Serialize an HttpRequest into a buffer.
     @param req Input parameter.
     @param out_buf Input parameter.
     @param out_len Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_serialize_request : nativeint -> nativeint -> nativeint -> int
 
-(**  Deserialize a buffer into an HttpRequest.
+(** Deserialize a buffer into an HttpRequest.
     @param buf Input parameter.
     @param len Input parameter.
     @param req Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_deserialize_request : string -> int -> nativeint -> int
 
-(**  Serialize an HttpResponse into a buffer.
+(** Serialize an HttpResponse into a buffer.
     @param res Input parameter.
     @param out_buf Input parameter.
     @param out_len Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_serialize_response : nativeint -> nativeint -> nativeint -> int
 
-(**  Deserialize a buffer into an HttpResponse.
+(** Deserialize a buffer into an HttpResponse.
     @param buf Input parameter.
     @param len Input parameter.
     @param res Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_deserialize_response : string -> int -> nativeint -> int
 
-(**  Write data to an IPC pipe endpoint securely.
+(** Write data to an IPC pipe endpoint securely.
     @param handle Input parameter.
     @param data Input parameter.
     @param len Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_write : nativeint -> nativeint -> int -> int
 
-(**  Read data from an IPC pipe endpoint securely.
+(** Read data from an IPC pipe endpoint securely.
     @param handle Input parameter.
     @param data Input parameter.
     @param len Input parameter.
     @return Operation result. *)
 val abstract_http_ipc_read : nativeint -> nativeint -> int -> int
 
-(**  Initialize the global transport layer.
+(** Initialize the global transport layer.
     @param () Unit argument.
     @return Operation result. *)
 val transport_global_init : unit -> int
 
-(**  Clean up the global transport layer.
+(** Clean up the global transport layer.
     @param () Unit argument.
     @return Operation result. *)
 val transport_global_cleanup : unit -> int
 
-(**  Initialize a new HTTP client transport.
+(** Initialize a new HTTP client transport.
     @param client Input parameter.
     @return Operation result. *)
 val transport_factory_init_client : nativeint -> int
 
-(**  Clean up an HTTP client transport.
+(** Clean up an HTTP client transport.
     @param client Input parameter.
     @return Operation result. *)
 val transport_factory_cleanup_client : nativeint -> int
 
 (** Foreign C struct binding. *)
 type http_raw_tls_hooks = {
-  provider_data : nativeint;  (**  Opaque provider context passed to `open` *)
-  open_ : nativeint;  (**  Allocate and attach a TLS session to connected `sock_fd` *)
-  handshake : nativeint;  (**  Drive TLS client handshake (` out_want`: 0=done, 1=read, 2=write) *)
-  read : nativeint;  (**  Read decrypted bytes (` out_want`: 0=ok/eof, 1=read, 2=write) *)
-  write : nativeint;  (**  Write plaintext bytes (` out_want`: 0=ok, 1=read, 2=write) *)
-  close : nativeint;  (**  Shut down and free a TLS session *)
+  provider_data : nativeint;  (** Opaque provider context passed to `open` *)
+  open_ : nativeint;  (** Allocate and attach a TLS session to connected `sock_fd` *)
+  handshake : nativeint;  (** Drive TLS client handshake (` out_want`: 0=done, 1=read, 2=write) *)
+  read : nativeint;  (** Read decrypted bytes (` out_want`: 0=ok/eof, 1=read, 2=write) *)
+  write : nativeint;  (** Write plaintext bytes (` out_want`: 0=ok, 1=read, 2=write) *)
+  close : nativeint;  (** Shut down and free a TLS session *)
 }
 
 (** Queries host C `sizeof(struct HttpRawTlsHooks)` in bytes.
@@ -2274,52 +2334,53 @@ val offsetof_http_raw_tls_hooks_write : unit -> int
     @return Byte offset of field `close`. *)
 val offsetof_http_raw_tls_hooks_close : unit -> int
 
-(**  Initialize the global raw socket environment.
+(** Initialize the global raw socket environment.
     @param () Unit argument.
     @return Operation result. *)
 val http_raw_global_init : unit -> int
 
-(**  Cleanup the global raw socket environment.
+(** Cleanup the global raw socket environment.
     @param () Unit argument.
     @return Operation result. *)
 val http_raw_global_cleanup : unit -> int
 
-(**  Initialize a new raw socket transport context.
+(** Initialize a new raw socket transport context.
     @param ctx Input parameter.
     @return Operation result. *)
 val http_raw_context_init : nativeint -> int
 
-(**  Free a raw socket transport context.
+(** Free a raw socket transport context.
     @param ctx Input parameter.
     @return Operation result. *)
 val http_raw_context_free : http_transport_context -> int
 
-(**  Apply configuration to a raw socket transport context.
+(** Apply configuration to a raw socket transport context.
     @param ctx Input parameter.
     @param config Input parameter.
     @return Operation result. *)
 val http_raw_config_apply : http_transport_context -> nativeint -> int
 
-(**  Register or clear custom TLS hooks on a raw socket transport context.
+(** Register or clear custom TLS hooks on a raw socket transport context.
     @param ctx Input parameter.
     @param hooks Input parameter.
     @return Operation result. *)
 val http_raw_set_tls_hooks : http_transport_context -> nativeint -> int
 
-(**  Send an HTTP request synchronously using raw sockets.
+(** Send an HTTP request synchronously using raw sockets.
     @param ctx Input parameter.
     @param req Input parameter.
     @param res Input parameter.
     @return Operation result. *)
 val http_raw_send : http_transport_context -> nativeint -> nativeint -> int
 
-(**  Send multiple HTTP requests asynchronously using raw sockets.
+(** Send multiple HTTP requests asynchronously using raw sockets.
     @param ctx Input parameter.
     @param loop Input parameter.
     @param reqs Input parameter.
     @param future Input parameter.
     @return Operation result. *)
-val http_raw_send_multi : http_transport_context -> modality_event_loop -> nativeint -> nativeint -> int
+val http_raw_send_multi :
+  http_transport_context -> modality_event_loop -> nativeint -> nativeint -> int
 
 (** C enumeration constants. *)
 module C_abstract_http_ws_opcode : sig
@@ -2432,13 +2493,13 @@ type c_abstract_http_ws_on_error = nativeint
 (** C typedef alias. *)
 type c_abstract_http_ws_on_close = nativeint
 
-(**  Initialize a WebSocket request.
+(** Initialize a WebSocket request.
     @param req Input parameter.
     @param config Input parameter.
     @return Operation result. *)
 val c_abstract_http_ws_init : nativeint -> nativeint -> int
 
-(**  Run a blocking loop to read WebSocket frames for the given connection.
+(** Run a blocking loop to read WebSocket frames for the given connection.
     @param client Input parameter.
     @param req Input parameter.
     @param on_msg Input parameter.
@@ -2447,9 +2508,12 @@ val c_abstract_http_ws_init : nativeint -> nativeint -> int
     @param user_data Input parameter.
     @param exit_flag Input parameter.
     @return Operation result. *)
-val c_abstract_http_ws_sync_read_loop : nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val c_abstract_http_ws_sync_read_loop :
+  nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Perform an HTTP/1.1 `101 Switching Protocols` WebSocket handshake,   detach persistent ownership of the upgraded non-blocking socket, and   register full-duplex frame read/write handlers on `client->loop`.
+(** Perform an HTTP/1.1 `101 Switching Protocols` WebSocket handshake, detach persistent ownership
+    of the upgraded non-blocking socket, and register full-duplex frame read/write handlers on
+    `client->loop`.
     @param client Input parameter.
     @param req Input parameter.
     @param on_msg Input parameter.
@@ -2457,9 +2521,11 @@ val c_abstract_http_ws_sync_read_loop : nativeint -> nativeint -> nativeint -> n
     @param on_close Input parameter.
     @param user_data Input parameter.
     @return Operation result. *)
-val c_abstract_http_ws_async_connect : nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val c_abstract_http_ws_async_connect :
+  nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Register a WebSocket connection with the underlying transport's   asynchronous event loop (or thread pool fallback).
+(** Register a WebSocket connection with the underlying transport's asynchronous event loop (or
+    thread pool fallback).
     @param client Input parameter.
     @param req Input parameter.
     @param on_msg Input parameter.
@@ -2467,9 +2533,10 @@ val c_abstract_http_ws_async_connect : nativeint -> nativeint -> nativeint -> na
     @param on_close Input parameter.
     @param user_data Input parameter.
     @return Operation result. *)
-val c_abstract_http_ws_async_register : nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val c_abstract_http_ws_async_register :
+  nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Queue a WebSocket frame to be sent asynchronously or from a thread   pool.
+(** Queue a WebSocket frame to be sent asynchronously or from a thread pool.
     @param req Input parameter.
     @param opcode Input parameter.
     @param payload Input parameter.
@@ -2477,7 +2544,7 @@ val c_abstract_http_ws_async_register : nativeint -> nativeint -> nativeint -> n
     @return Operation result. *)
 val c_abstract_http_ws_send_async : nativeint -> int -> bytes -> int -> int
 
-(**  Send a WebSocket frame.
+(** Send a WebSocket frame.
     @param req Input parameter.
     @param opcode Input parameter.
     @param payload Input parameter.
@@ -2485,19 +2552,21 @@ val c_abstract_http_ws_send_async : nativeint -> int -> bytes -> int -> int
     @return Operation result. *)
 val c_abstract_http_ws_send : nativeint -> int -> bytes -> int -> int
 
-(**  Close a WebSocket connection.
+(** Close a WebSocket connection.
     @param req Input parameter.
     @param status_code Input parameter.
     @return Operation result. *)
 val c_abstract_http_ws_close : nativeint -> int32 -> int
 
-(**  Register or clear custom TLS hooks on a WebSocket request for `wss://`   connections.    When (@)p hooks is NULL, `wss://` connections fall back to the library's   default TLS provider (`c_abstract_http_get_default_tls_hooks`).
+(** Register or clear custom TLS hooks on a WebSocket request for `wss://` connections. When \@p
+    hooks is NULL, `wss://` connections fall back to the library's default TLS provider
+    (`c_abstract_http_get_default_tls_hooks`).
     @param req Input parameter.
     @param hooks Input parameter.
     @return Operation result. *)
 val c_abstract_http_ws_set_tls_hooks : nativeint -> nativeint -> int
 
-(**  Free WebSocket stream resources attached to an HTTP request.
+(** Free WebSocket stream resources attached to an HTTP request.
     @param req Input parameter.
     @return Operation result. *)
 val c_abstract_http_ws_free : nativeint -> int
@@ -2583,13 +2652,13 @@ type c_abstract_http_sse_on_error = nativeint
 (** C typedef alias. *)
 type c_abstract_http_sse_on_close = nativeint
 
-(**  Initialize an SSE stream request.
+(** Initialize an SSE stream request.
     @param req Input parameter.
     @param config Input parameter.
     @return Operation result. *)
 val c_abstract_http_sse_init : nativeint -> nativeint -> int
 
-(**  Run a blocking loop to read SSE events for the given connection.
+(** Run a blocking loop to read SSE events for the given connection.
     @param client Input parameter.
     @param req Input parameter.
     @param on_evt Input parameter.
@@ -2598,9 +2667,10 @@ val c_abstract_http_sse_init : nativeint -> nativeint -> int
     @param user_data Input parameter.
     @param exit_flag Input parameter.
     @return Operation result. *)
-val c_abstract_http_sse_sync_read_loop : nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val c_abstract_http_sse_sync_read_loop :
+  nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Register an SSE connection with the underlying transport's   asynchronous event loop.
+(** Register an SSE connection with the underlying transport's asynchronous event loop.
     @param client Input parameter.
     @param req Input parameter.
     @param on_evt Input parameter.
@@ -2608,57 +2678,10 @@ val c_abstract_http_sse_sync_read_loop : nativeint -> nativeint -> nativeint -> 
     @param on_close Input parameter.
     @param user_data Input parameter.
     @return Operation result. *)
-val c_abstract_http_sse_async_register : nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
+val c_abstract_http_sse_async_register :
+  nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> nativeint -> int
 
-(**  Clean up internal SSE resources attached to an HttpRequest.
+(** Clean up internal SSE resources attached to an HttpRequest.
     @param req Input parameter.
     @return Operation result. *)
 val c_abstract_http_sse_free : nativeint -> int
-
-(**  Initialize global Apple networking environment.
-    @param () Unit argument.
-    @return Operation result. *)
-val http_apple_global_init : unit -> int
-
-(**  Cleanup global Apple networking environment.
-    @param () Unit argument.
-    @return Operation result. *)
-val http_apple_global_cleanup : unit -> int
-
-(**  Create a new Apple-backed transport context.
-    @param ctx Input parameter.
-    @return Operation result. *)
-val http_apple_context_init : nativeint -> int
-
-(**  Free the transport context.
-    @param ctx Input parameter.
-    @return Operation result. *)
-val http_apple_context_free : http_transport_context -> int
-
-(**  Apply configuration settings to the Apple session.
-    @param ctx Input parameter.
-    @param config Input parameter.
-    @return Operation result. *)
-val http_apple_config_apply : http_transport_context -> nativeint -> int
-
-(**  Select between the modern NSURLSession C-bridge and legacy CFStream.    When compiled with `MACOSX_DEPLOYMENT_TARGET >= 10.11`, deprecated   `CFReadStreamCreateForHTTPRequest` APIs are omitted at compile time and   attempting to disable `NSURLSession` returns `C_ABSTRACT_HTTP_ERR_NOTSUP`.
-    @param ctx Input parameter.
-    @param enabled Input parameter.
-    @return Operation result. *)
-val http_apple_set_use_nsurlsession : http_transport_context -> int32 -> int
-
-(**  The send implementation for Apple.
-    @param ctx Input parameter.
-    @param req Input parameter.
-    @param res Input parameter.
-    @return Operation result. *)
-val http_apple_send : http_transport_context -> nativeint -> nativeint -> int
-
-(**  The send_multi implementation for Apple.   Matches `http_send_multi_fn` signature.
-    @param ctx Input parameter.
-    @param loop Input parameter.
-    @param multi Input parameter.
-    @param futures Input parameter.
-    @return Operation result. *)
-val http_apple_send_multi : http_transport_context -> modality_event_loop -> nativeint -> nativeint -> int
-

@@ -16,8 +16,8 @@ from ocah_precommit.runner import (
 __version__ = "0.1.0"
 
 __all__ = [
-    "Err",
     "HYGIENE_HOOKS",
+    "Err",
     "HookError",
     "HookErrorKind",
     "Ok",

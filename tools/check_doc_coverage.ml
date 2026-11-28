@@ -106,11 +106,11 @@ let scan_quoted_string src pos line col =
   | None -> None
   | Some (delim, body_start) ->
       let closing = "|" ^ delim ^ "}" in
-      let clen = String.length closing in
+      let close_len = String.length closing in
       let rec find_end p ln cl =
         if p >= len then Some (len, ln, cl)
         else if starts_with_at src p closing then
-          Some (p + clen, ln, cl + clen)
+          Some (p + close_len, ln, cl + close_len)
         else if src.[p] = '\x0a' then find_end (p + 1) (ln + 1) 1
         else find_end (p + 1) ln (cl + 1)
       in
@@ -374,7 +374,7 @@ let is_item_start k =
 let prev_expects_expr cur_rev =
   let rec find_prev ts =
     match ts with
-    | { kind = Comment _ | Doc _; _ } :: r -> find_prev r
+    | { kind = Doc _; _ } :: r -> find_prev r
     | prev :: _ -> (
         match prev.kind with
         | Lident
@@ -382,12 +382,71 @@ let prev_expects_expr cur_rev =
             | "assert" | "fun" | "function" | "match" | "with" | "of" ) ->
             true
         | Binding_op _ -> true
-        | Punct (")" | "]" | "}" | ";;" | "NUM" | "'") -> false
+        | Punct (")" | "]" | "}" | "NUM" | "'") -> false
         | Punct _ -> true
         | _ -> false)
     | [] -> false
   in
   find_prev cur_rev
+
+(** Updates nested bracket/parenthesis/brace depth for token kind [k].
+    @param depth Current non-negative nesting depth.
+    @param k Token kind to inspect.
+    @return Updated non-negative nesting depth. *)
+let step_paren_depth depth k =
+  match k with
+  | Punct ("(" | "[" | "{") -> depth + 1
+  | Punct (")" | "]" | "}") -> max 0 (depth - 1)
+  | _ -> depth
+
+(** Updates nested `struct`/`sig`/`object`/`begin`..`end` block depth for [k].
+    @param depth Current non-negative block nesting depth.
+    @param k Token kind to inspect.
+    @return Updated non-negative block nesting depth. *)
+let step_block_depth depth k =
+  match k with
+  | Lident ("struct" | "sig" | "object" | "begin") -> depth + 1
+  | Lident "end" -> max 0 (depth - 1)
+  | _ -> depth
+
+(** Checks whether [k] opens a `let ... in` expression binding.
+    @param k Token kind to inspect.
+    @return [true] for `let` or monadic `let*`/`let+` binding operators. *)
+let is_let_binding_tok k =
+  match k with Lident "let" | Binding_op _ -> true | _ -> false
+
+(** Splits [toks] at the first token satisfying [pred] at parenthesis depth `0`.
+    @param pred Predicate matching the delimiter token kind.
+    @param toks Token stream to partition.
+    @return Pair `(before, after)` around the first matching delimiter (`after = []` if absent). *)
+let split_at_top_punct pred toks =
+  let rec loop ts d acc =
+    match ts with
+    | [] -> (List.rev acc, [])
+    | t :: r when d = 0 && pred t.kind -> (List.rev acc, r)
+    | t :: r -> loop r (step_paren_depth d t.kind) (t :: acc)
+  in
+  loop toks 0 []
+
+(** Collects nested block tokens up to the matching depth-`0` `end` keyword.
+    @param toks Token stream immediately after the opening `struct`/`sig`/`object`.
+    @return Pair `(body_toks, remaining_toks)` after the closing `end`. *)
+let grab_until_end toks =
+  let rec grab rs d inner =
+    match rs with
+    | [] -> (List.rev inner, [])
+    | { kind = Lident "end"; _ } :: tail when d = 0 -> (List.rev inner, tail)
+    | x :: tail -> grab tail (step_block_depth d x.kind) (x :: inner)
+  in
+  grab toks 0 []
+
+(** Checks whether [k] starts a class `object ... end` member clause.
+    @param k Token kind to inspect.
+    @return [true] for `method`, `val`, `initializer`, or `inherit`. *)
+let is_obj_member_start k =
+  match k with
+  | Lident ("method" | "val" | "initializer" | "inherit") -> true
+  | _ -> false
 
 (** Splits a flat module-level token list into [(leading_doc, item_tokens)] pairs.
     @param toks Token list inside a file or [struct]/[sig] body.
@@ -453,29 +512,22 @@ let split_items toks =
         let acc2 = flush acc in
         loop rest None pending_doc [ t ] 0 0 0 false acc2
     | t :: rest ->
-        let p_depth2 =
-          match t.kind with
-          | Punct ("(" | "[" | "{") -> p_depth + 1
-          | Punct (")" | "]" | "}") -> max 0 (p_depth - 1)
-          | _ -> p_depth
-        in
-        let b_depth2 =
-          match t.kind with
-          | Lident ("struct" | "sig" | "object" | "begin") -> b_depth + 1
-          | Lident "end" -> max 0 (b_depth - 1)
-          | _ -> b_depth
-        in
+        let p_depth2 = step_paren_depth p_depth t.kind in
+        let b_depth2 = step_block_depth b_depth t.kind in
         let in_rhs2, let_in_depth2 =
           match t.kind with
           | Punct "=" when p_depth = 0 && b_depth = 0 && not in_rhs -> (true, 0)
-          | Lident "let" | Binding_op ("let*" | "let+")
-            when (in_rhs || p_depth > 0 || b_depth > 0)
+          | k
+            when is_let_binding_tok k
+                 && (in_rhs || p_depth > 0)
+                 && b_depth = 0
                  &&
                  match rest with
                  | { kind = Punct ")"; _ } :: _ -> false
                  | _ -> true ->
               (in_rhs, let_in_depth + 1)
-          | Lident "in" when let_in_depth > 0 -> (in_rhs, let_in_depth - 1)
+          | Lident "in" when let_in_depth > 0 && b_depth = 0 ->
+              (in_rhs, let_in_depth - 1)
           | _ -> (in_rhs, let_in_depth)
         in
         loop rest pending_doc cur_doc (t :: cur_rev) p_depth2 b_depth2
@@ -494,18 +546,8 @@ let split_top_level pred toks =
     | t :: rest when p_depth = 0 && b_depth = 0 && pred t ->
         loop rest 0 0 [] (List.rev cur :: acc)
     | t :: rest ->
-        let p2 =
-          match t.kind with
-          | Punct ("(" | "[" | "{") -> p_depth + 1
-          | Punct (")" | "]" | "}") -> max 0 (p_depth - 1)
-          | _ -> p_depth
-        in
-        let b2 =
-          match t.kind with
-          | Lident ("struct" | "sig" | "object" | "begin") -> b_depth + 1
-          | Lident "end" -> max 0 (b_depth - 1)
-          | _ -> b_depth
-        in
+        let p2 = step_paren_depth p_depth t.kind in
+        let b2 = step_block_depth b_depth t.kind in
         loop rest p2 b2 (t :: cur) acc
   in
   loop toks 0 0 [] []
@@ -522,9 +564,9 @@ let check_record_fields ~file ~type_name inside_toks =
         let final = List.rev cur in
         List.rev (if final = [] then all else final :: all)
     | ({ kind = Punct ";"; t_end_line = end_line; _ } as semi)
-      :: ({ kind = Doc _; t_line = line; _ } as doc_t)
+      :: ({ kind = Doc _; t_line = line; t_col = dcol; _ } as doc_t)
       :: rest
-      when line = end_line ->
+      when line = end_line || (line = end_line + 1 && dcol >= 6) ->
         attach_trailing_docs rest [] (List.rev (doc_t :: semi :: cur) :: all)
     | ({ kind = Punct ";"; _ } as semi) :: rest ->
         attach_trailing_docs rest [] (List.rev (semi :: cur) :: all)
@@ -540,16 +582,15 @@ let check_record_fields ~file ~type_name inside_toks =
           grp
       in
       let field_tok_opt =
-        List.find_opt
+        List.find_map
           (fun t ->
             match t.kind with
-            | Lident w when w <> "mutable" -> true
-            | _ -> false)
+            | Lident w when w <> "mutable" -> Some (t, w)
+            | _ -> None)
           grp
       in
       match (field_tok_opt, has_doc) with
-      | Some ft, false ->
-          let fname = match ft.kind with Lident w -> w | _ -> "<field>" in
+      | Some (ft, fname), false ->
           Some
             {
               file;
@@ -599,7 +640,6 @@ let check_variant_ctors ~file ~type_name rhs_toks =
             :: (({ kind = Uident _ | Poly_tag _; _ } as head_rem) :: _ as rem)
             when rest <> [] && dt.t_line > head_rem.t_end_line ->
               (Some dt, rem)
-          | [ ({ kind = Doc _; _ } as dt) ] when rest <> [] -> (Some dt, [])
           | _ -> (None, rev_arm)
         in
         let full_arm =
@@ -680,17 +720,7 @@ let check_variant_ctors ~file ~type_name rhs_toks =
     @return Ordered list of parameter names requiring [@param] tags. *)
 let extract_let_params header_toks =
   let without_ret =
-    let rec drop_colon ts depth acc =
-      match ts with
-      | [] -> List.rev acc
-      | { kind = Punct ":"; _ } :: _ when depth = 0 -> List.rev acc
-      | ({ kind = Punct ("(" | "[" | "{"); _ } as t) :: r ->
-          drop_colon r (depth + 1) (t :: acc)
-      | ({ kind = Punct (")" | "]" | "}"); _ } as t) :: r ->
-          drop_colon r (max 0 (depth - 1)) (t :: acc)
-      | t :: r -> drop_colon r depth (t :: acc)
-    in
-    drop_colon header_toks 0 []
+    fst (split_at_top_punct (fun k -> k = Punct ":") header_toks)
   in
   let rec skip_paren rs d =
     match rs with
@@ -743,7 +773,7 @@ let extract_let_params header_toks =
         let inner, rem = collect_paren rest 0 [] in
         let pname =
           match inner with
-          | { kind = Punct ")"; _ } :: _ | [] -> "()"
+          | [] -> "()"
           | { kind = Lident w; _ } :: _ -> w
           | _ -> "_arg"
         in
@@ -822,17 +852,7 @@ let check_signature_callable ~file ~kind_word ~kw ~leading_doc ~vname
     ~after_colon ~force_return =
   let sig_toks =
     let before_eq =
-      let rec up_to_eq ts d acc =
-        match ts with
-        | [] -> List.rev acc
-        | { kind = Punct "="; _ } :: _ when d = 0 -> List.rev acc
-        | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: r ->
-            up_to_eq r (d + 1) (x :: acc)
-        | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: r ->
-            up_to_eq r (max 0 (d - 1)) (x :: acc)
-        | x :: r -> up_to_eq r d (x :: acc)
-      in
-      up_to_eq after_colon 0 []
+      fst (split_at_top_punct (fun k -> k = Punct "=") after_colon)
     in
     let rec drop_poly ts =
       match ts with
@@ -944,7 +964,6 @@ let rec check_items ~file toks =
     @return List of violations for the item. *)
 and check_single_item ~file (leading_doc, item_toks) =
   match item_toks with
-  | [] | [ { kind = Punct ";;"; _ } ] -> []
   | { kind = Lident ("open" | "include"); _ } :: _ -> []
   | ({ kind = Lident "exception"; _ } as kw) :: rest -> (
       let ename =
@@ -987,20 +1006,7 @@ and check_single_item ~file (leading_doc, item_toks) =
         match ts with
         | [] -> acc
         | { kind = Lident ("struct" | "sig"); _ } :: rem ->
-            let rec grab rs d inner =
-              match rs with
-              | [] -> (List.rev inner, [])
-              | { kind = Lident "end"; _ } :: tail when d = 0 ->
-                  (List.rev inner, tail)
-              | ({ kind = Lident ("struct" | "sig" | "object" | "begin"); _ }
-                 as x)
-                :: tail ->
-                  grab tail (d + 1) (x :: inner)
-              | ({ kind = Lident "end"; _ } as x) :: tail ->
-                  grab tail (d - 1) (x :: inner)
-              | x :: tail -> grab tail d (x :: inner)
-            in
-            let body, tail = grab rem 0 [] in
+            let body, tail = grab_until_end rem in
             check_nested tail (acc @ check_items ~file body)
         | _ :: rem -> check_nested rem acc
       in
@@ -1020,20 +1026,11 @@ and check_single_item ~file (leading_doc, item_toks) =
                 (fun t -> match t.kind with Doc d -> Some d | _ -> None)
                 decl
           in
-          let anchor = match decl with h :: _ -> h | [] -> kw in
+          let anchor = Option.value ~default:kw (List.nth_opt decl 0) in
           let before_eq, after_eq =
-            let rec split_eq ts d bef =
-              match ts with
-              | [] -> (List.rev bef, [])
-              | { kind = Punct ("=" | "+="); _ } :: r when d = 0 ->
-                  (List.rev bef, r)
-              | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: r ->
-                  split_eq r (d + 1) (x :: bef)
-              | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: r ->
-                  split_eq r (max 0 (d - 1)) (x :: bef)
-              | x :: r -> split_eq r d (x :: bef)
-            in
-            split_eq decl 0 []
+            split_at_top_punct
+              (function Punct ("=" | "+=") -> true | _ -> false)
+              decl
           in
           let tname =
             match
@@ -1120,10 +1117,7 @@ and check_single_item ~file (leading_doc, item_toks) =
           in
           head_err @ body_errs)
         (List.mapi (fun i d -> (i, d)) decls)
-  | ({ kind = Lident ("val" | "external"); _ } as kw) :: rest ->
-      let kind_word =
-        match kw.kind with Lident w -> w | _ -> "val"
-      in
+  | ({ kind = Lident (("val" | "external") as kind_word); _ } as kw) :: rest ->
       let vname, after_colon =
         let rec find_colon ts name_acc =
           match ts with
@@ -1158,17 +1152,7 @@ and check_single_item ~file (leading_doc, item_toks) =
         find_name rest 0
       in
       let before_eq, after_eq =
-        let rec split_delim ts d bef =
-          match ts with
-          | [] -> (List.rev bef, [])
-          | { kind = Punct "="; _ } :: r when d = 0 -> (List.rev bef, r)
-          | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: r ->
-              split_delim r (d + 1) (x :: bef)
-          | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: r ->
-              split_delim r (max 0 (d - 1)) (x :: bef)
-          | x :: r -> split_delim r d (x :: bef)
-        in
-        split_delim after_name 0 []
+        split_at_top_punct (fun k -> k = Punct "=") after_name
       in
       let cparams =
         if is_class_type || after_eq = [] then []
@@ -1224,65 +1208,35 @@ and check_single_item ~file (leading_doc, item_toks) =
       let obj_toks =
         let rec find_obj ts =
           match ts with
-          | { kind = Lident "object"; _ } :: rem ->
-              let rec grab rs d acc =
-                match rs with
-                | [] -> List.rev acc
-                | { kind = Lident "end"; _ } :: _ when d = 0 -> List.rev acc
-                | ({ kind = Lident ("object" | "struct" | "sig" | "begin"); _ }
-                   as x)
-                  :: r ->
-                    grab r (d + 1) (x :: acc)
-                | ({ kind = Lident "end"; _ } as x) :: r ->
-                    grab r (d - 1) (x :: acc)
-                | x :: r -> grab r d (x :: acc)
-              in
-              grab rem 0 []
+          | { kind = Lident "object"; _ } :: rem -> fst (grab_until_end rem)
           | _ :: r -> find_obj r
           | [] -> []
         in
         find_obj (if after_eq <> [] then after_eq else before_eq)
       in
       let check_obj_items otoks =
-        let rec collect_until_next xs d acc =
+        let rec collect_until_next xs p_d b_d acc =
           match xs with
           | [] -> (List.rev acc, [])
-          | {
-              kind = Lident ("method" | "val" | "initializer" | "inherit");
-              _;
-            }
-            :: _
-            when d = 0 ->
+          | t :: _ when p_d = 0 && b_d = 0 && is_obj_member_start t.kind ->
               (List.rev acc, xs)
-          | ({ kind = Doc _; _ } as dt)
-            :: ({
-                  kind = Lident ("method" | "val" | "initializer" | "inherit");
-                  _;
-                }
-                :: _ as rem)
-            when d = 0 ->
+          | ({ kind = Doc _; _ } as dt) :: (t :: _ as rem)
+            when p_d = 0 && b_d = 0 && is_obj_member_start t.kind ->
               (List.rev acc, dt :: rem)
-          | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: rem ->
-              collect_until_next rem (d + 1) (x :: acc)
-          | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: rem ->
-              collect_until_next rem (max 0 (d - 1)) (x :: acc)
-          | ({ kind = Lident ("object" | "struct" | "sig" | "begin"); _ } as x)
-            :: rem ->
-              collect_until_next rem (d + 1) (x :: acc)
-          | ({ kind = Lident "end"; _ } as x) :: rem ->
-              collect_until_next rem (max 0 (d - 1)) (x :: acc)
-          | x :: rem -> collect_until_next rem d (x :: acc)
+          | x :: rem ->
+              collect_until_next rem
+                (step_paren_depth p_d x.kind)
+                (step_block_depth b_d x.kind)
+                (x :: acc)
         in
         let rec scan ts cur_doc p_d b_d acc =
           match ts with
           | [] -> List.rev acc
           | { kind = Doc d; _ } :: r when p_d = 0 && b_d = 0 ->
               scan r (Some d) 0 0 acc
-          | ({ kind = Lident ("inherit" | "initializer"); _ } as it) :: r
+          | ({ kind = Lident (("inherit" | "initializer") as kw_lbl); _ } as it)
+            :: r
             when p_d = 0 && b_d = 0 ->
-              let kw_lbl =
-                match it.kind with Lident w -> w | _ -> "inherit"
-              in
               let err =
                 match cur_doc with
                 | Some d when String.trim d <> "" -> []
@@ -1298,7 +1252,7 @@ and check_single_item ~file (leading_doc, item_toks) =
                       };
                     ]
               in
-              let _, rem = collect_until_next r 0 [] in
+              let _, rem = collect_until_next r 0 0 [] in
               scan rem None 0 0 (List.rev_append err acc)
           | ({ kind = Lident "val"; _ } as vt) :: r when p_d = 0 && b_d = 0 ->
               let vname =
@@ -1325,7 +1279,7 @@ and check_single_item ~file (leading_doc, item_toks) =
                       };
                     ]
               in
-              let _, rem = collect_until_next r 0 [] in
+              let _, rem = collect_until_next r 0 0 [] in
               scan rem None 0 0 (List.rev_append err acc)
           | ({ kind = Lident "method"; _ } as mt) :: r when p_d = 0 && b_d = 0 ->
               let is_virtual_meth, mname, after_mname =
@@ -1338,35 +1292,18 @@ and check_single_item ~file (leading_doc, item_toks) =
                 in
                 skip_mods false r
               in
-              let m_clause, rem = collect_until_next after_mname 0 [] in
+              let m_clause, rem = collect_until_next after_mname 0 0 [] in
               let errs =
                 if is_class_type || is_virtual_meth || after_eq = [] then
                   let after_colon =
-                    let rec fc xs =
-                      match xs with
-                      | { kind = Punct ":"; _ } :: tail -> tail
-                      | _ :: tail -> fc tail
-                      | [] -> []
-                    in
-                    fc m_clause
+                    snd (split_at_top_punct (fun k -> k = Punct ":") m_clause)
                   in
                   check_signature_callable ~file ~kind_word:"method" ~kw:mt
                     ~leading_doc:cur_doc ~vname:(cname ^ "#" ^ mname)
                     ~after_colon ~force_return:true
                 else
                   let mheader =
-                    let rec up_to_eq xs d hacc =
-                      match xs with
-                      | [] -> List.rev hacc
-                      | { kind = Punct "="; _ } :: _ when d = 0 ->
-                          List.rev hacc
-                      | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: tail ->
-                          up_to_eq tail (d + 1) (x :: hacc)
-                      | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: tail ->
-                          up_to_eq tail (max 0 (d - 1)) (x :: hacc)
-                      | x :: tail -> up_to_eq tail d (x :: hacc)
-                    in
-                    up_to_eq m_clause 0 []
+                    fst (split_at_top_punct (fun k -> k = Punct "=") m_clause)
                   in
                   let mparams = extract_let_params mheader in
                   match cur_doc with
@@ -1399,19 +1336,10 @@ and check_single_item ~file (leading_doc, item_toks) =
               in
               scan rem None 0 0 (List.rev_append errs acc)
           | t :: r ->
-              let p2 =
-                match t.kind with
-                | Punct ("(" | "[" | "{") -> p_d + 1
-                | Punct (")" | "]" | "}") -> max 0 (p_d - 1)
-                | _ -> p_d
-              in
-              let b2 =
-                match t.kind with
-                | Lident ("struct" | "sig" | "object" | "begin") -> b_d + 1
-                | Lident "end" -> max 0 (b_d - 1)
-                | _ -> b_d
-              in
-              scan r cur_doc p2 b2 acc
+              scan r cur_doc
+                (step_paren_depth p_d t.kind)
+                (step_block_depth b_d t.kind)
+                acc
         in
         scan otoks None 0 0 []
       in
@@ -1425,29 +1353,21 @@ and check_single_item ~file (leading_doc, item_toks) =
             when p_d = 0 && b_d = 0 && li_d = 0 && in_rhs ->
               loop r 0 0 0 false [ t ] (List.rev cur :: acc)
           | t :: r ->
-              let p2 =
-                match t.kind with
-                | Punct ("(" | "[" | "{") -> p_d + 1
-                | Punct (")" | "]" | "}") -> max 0 (p_d - 1)
-                | _ -> p_d
-              in
-              let b2 =
-                match t.kind with
-                | Lident ("struct" | "sig" | "object" | "begin") -> b_d + 1
-                | Lident "end" -> max 0 (b_d - 1)
-                | _ -> b_d
-              in
+              let p2 = step_paren_depth p_d t.kind in
+              let b2 = step_block_depth b_d t.kind in
               let rhs2, li2 =
                 match t.kind with
                 | Punct "=" when p_d = 0 && b_d = 0 && not in_rhs -> (true, 0)
-                | Lident "let" | Binding_op ("let*" | "let+")
-                  when (in_rhs || p_d > 0 || b_d > 0)
+                | k
+                  when is_let_binding_tok k
+                       && (in_rhs || p_d > 0)
+                       && b_d = 0
                        &&
                        match r with
                        | { kind = Punct ")"; _ } :: _ -> false
                        | _ -> true ->
                     (in_rhs, li_d + 1)
-                | Lident "in" when li_d > 0 -> (in_rhs, li_d - 1)
+                | Lident "in" when li_d > 0 && b_d = 0 -> (in_rhs, li_d - 1)
                 | _ -> (in_rhs, li_d)
               in
               loop r p2 b2 li2 rhs2 (t :: cur) acc
@@ -1470,28 +1390,17 @@ and check_single_item ~file (leading_doc, item_toks) =
       let bindings = pair_docs leading_doc raw_bindings [] in
       List.concat_map
         (fun (bdoc, btoks) ->
-          let anchor = match btoks with h :: _ -> h | [] -> kw in
+          let anchor = Option.value ~default:kw (List.nth_opt btoks 0) in
           let before_eq, after_eq =
-            let rec split_eq ts d bef =
-              match ts with
-              | [] -> (List.rev bef, [])
-              | { kind = Punct "="; _ } :: r when d = 0 -> (List.rev bef, r)
-              | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: r ->
-                  split_eq r (d + 1) (x :: bef)
-              | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: r ->
-                  split_eq r (max 0 (d - 1)) (x :: bef)
-              | x :: r -> split_eq r d (x :: bef)
-            in
-            split_eq btoks 0 []
+            split_at_top_punct (fun k -> k = Punct "=") btoks
           in
           let strip_kw =
-            match before_eq with
-            | { kind = Lident ("let" | "and"); _ }
-              :: { kind = Lident "rec"; _ }
-              :: r ->
-                r
-            | { kind = Lident ("let" | "and"); _ } :: r -> r
-            | r -> r
+            List.filteri
+              (fun i t ->
+                not
+                  ((i = 0 && (t.kind = Lident "let" || t.kind = Lident "and"))
+                  || (i = 1 && t.kind = Lident "rec")))
+              before_eq
           in
           let is_unit_entry, fname, param_header =
             match strip_kw with
@@ -1508,17 +1417,10 @@ and check_single_item ~file (leading_doc, item_toks) =
           let rhs_fun_params, is_rhs_function =
             match after_eq with
             | { kind = Lident "fun"; _ } :: r ->
-                let rec up_to_arrow ts d acc =
-                  match ts with
-                  | [] -> List.rev acc
-                  | { kind = Punct "->"; _ } :: _ when d = 0 -> List.rev acc
-                  | ({ kind = Punct ("(" | "[" | "{"); _ } as x) :: rem ->
-                      up_to_arrow rem (d + 1) (x :: acc)
-                  | ({ kind = Punct (")" | "]" | "}"); _ } as x) :: rem ->
-                      up_to_arrow rem (max 0 (d - 1)) (x :: acc)
-                  | x :: rem -> up_to_arrow rem d (x :: acc)
+                let fun_hdr =
+                  fst (split_at_top_punct (fun k -> k = Punct "->") r)
                 in
-                (extract_let_params (up_to_arrow r 0 []), false)
+                (extract_let_params fun_hdr, false)
             | { kind = Lident "function"; _ } :: _ -> ([], true)
             | _ -> ([], false)
           in
@@ -1699,7 +1601,7 @@ let compute_stats paths =
                 /. float_of_int total_items
             in
             let percentage =
-              if violations <> [] && raw_pct >= 100.0 then 99.99 else raw_pct
+              if violations <> [] then min 99.99 raw_pct else raw_pct
             in
             Ok
               {

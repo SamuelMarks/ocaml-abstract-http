@@ -1,33 +1,29 @@
 (** Auto-generated OCaml Ctypes bindings for c_abstract_http_bundle. *)
 
-open Ctypes
-open Foreign
+open! Ctypes
+open! Foreign
 
 (** Opens the shared foreign library handle.
     @param () Unit trigger.
     @return Loaded dynamic library handle. *)
 let _open_lib () =
-  let env_stem =
-    match Sys.getenv_opt "C_ABSTRACT_HTTP_BUNDLE_LIB_PATH" with
-    | Some p when String.length p > 0 -> [ p ]
-    | _ -> []
+  let env_path k =
+    match Sys.getenv_opt k with Some p when String.length p > 0 -> [ p ] | _ -> []
   in
-  let env_orm =
-    match Sys.getenv_opt "OCAML_ORM_LIB_PATH" with
-    | Some p when String.length p > 0 -> [ p ]
-    | _ -> []
+  let candidates =
+    env_path "C_ABSTRACT_HTTP_BUNDLE_LIB_PATH"
+    @ env_path "OCAML_ORM_LIB_PATH"
+    @ [
+        "libc_abstract_http_bundle.so";
+        "libc_abstract_http_bundle.dylib";
+        "c_abstract_http_bundle.dll";
+        "libc_abstract_http_bundle.dll";
+      ]
   in
-  let candidates = env_stem @ env_orm @ [
-    "libc_abstract_http_bundle.so";
-    "libc_abstract_http_bundle.dylib";
-    "c_abstract_http_bundle.dll";
-    "libc_abstract_http_bundle.dll";
-  ] in
   let rec try_load = function
-    | [] -> Dl.dlopen ?filename:None ~flags:[Dl.RTLD_NOW; Dl.RTLD_GLOBAL]
-    | filename :: rest ->
-        (try Dl.dlopen ~filename ~flags:[Dl.RTLD_NOW]
-         with Dl.DL_error _ -> try_load rest)
+    | [] -> Dl.dlopen ?filename:None ~flags:[ Dl.RTLD_NOW; Dl.RTLD_GLOBAL ]
+    | filename :: rest -> (
+        try Dl.dlopen ~filename ~flags:[ Dl.RTLD_NOW ] with Dl.DL_error _ -> try_load rest)
   in
   try_load candidates
 
@@ -55,42 +51,43 @@ module C_abstract_http_error = struct
   let c_abstract_http_success = 0
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_inval = (-1)
+  let c_abstract_http_err_inval = -1
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_nomem = (-2)
+  let c_abstract_http_err_nomem = -2
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_io = (-3)
+  let c_abstract_http_err_io = -3
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_notsup = (-4)
+  let c_abstract_http_err_notsup = -4
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_timeout = (-5)
+  let c_abstract_http_err_timeout = -5
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_syscall = (-6)
+  let c_abstract_http_err_syscall = -6
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_ws_framing = (-1001)
+  let c_abstract_http_err_ws_framing = -1001
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_ws_handshake = (-1002)
+  let c_abstract_http_err_ws_handshake = -1002
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_sse_parse = (-1003)
+  let c_abstract_http_err_sse_parse = -1003
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_sse_oom = (-1004)
+  let c_abstract_http_err_sse_oom = -1004
 
   (** Enumerator constant. *)
-  let c_abstract_http_err_ws_closed = (-1005)
+  let c_abstract_http_err_ws_closed = -1005
 
   (** Host compile-time constant probe for c_abstract_http_err_acces.
       @param () Unit argument.
       @return Host C enumerator value. *)
-  external c_abstract_http_err_acces_const : unit -> int = "cdd_ocaml_const_c_abstract_http_err_acces"
+  external c_abstract_http_err_acces_const : unit -> int
+    = "cdd_ocaml_const_c_abstract_http_err_acces"
 
   (** Enumerator constant. *)
   let c_abstract_http_err_acces = c_abstract_http_err_acces_const ()
@@ -98,7 +95,8 @@ module C_abstract_http_error = struct
   (** Host compile-time constant probe for c_abstract_http_err_exist.
       @param () Unit argument.
       @return Host C enumerator value. *)
-  external c_abstract_http_err_exist_const : unit -> int = "cdd_ocaml_const_c_abstract_http_err_exist"
+  external c_abstract_http_err_exist_const : unit -> int
+    = "cdd_ocaml_const_c_abstract_http_err_exist"
 
   (** Enumerator constant. *)
   let c_abstract_http_err_exist = c_abstract_http_err_exist_const ()
@@ -117,7 +115,8 @@ module C_abstract_http_error = struct
   (** Host compile-time constant probe for c_abstract_http_err_connrefused.
       @param () Unit argument.
       @return Host C enumerator value. *)
-  external c_abstract_http_err_connrefused_const : unit -> int = "cdd_ocaml_const_c_abstract_http_err_connrefused"
+  external c_abstract_http_err_connrefused_const : unit -> int
+    = "cdd_ocaml_const_c_abstract_http_err_connrefused"
 
   (** Enumerator constant. *)
   let c_abstract_http_err_connrefused = c_abstract_http_err_connrefused_const ()
@@ -125,7 +124,8 @@ module C_abstract_http_error = struct
   (** Host compile-time constant probe for c_abstract_http_err_hostunreach.
       @param () Unit argument.
       @return Host C enumerator value. *)
-  external c_abstract_http_err_hostunreach_const : unit -> int = "cdd_ocaml_const_c_abstract_http_err_hostunreach"
+  external c_abstract_http_err_hostunreach_const : unit -> int
+    = "cdd_ocaml_const_c_abstract_http_err_hostunreach"
 
   (** Enumerator constant. *)
   let c_abstract_http_err_hostunreach = c_abstract_http_err_hostunreach_const ()
@@ -133,14 +133,15 @@ module C_abstract_http_error = struct
   (** Host compile-time constant probe for c_abstract_http_err_canceled.
       @param () Unit argument.
       @return Host C enumerator value. *)
-  external c_abstract_http_err_canceled_const : unit -> int = "cdd_ocaml_const_c_abstract_http_err_canceled"
+  external c_abstract_http_err_canceled_const : unit -> int
+    = "cdd_ocaml_const_c_abstract_http_err_canceled"
 
   (** Enumerator constant. *)
   let c_abstract_http_err_canceled = c_abstract_http_err_canceled_const ()
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `C_ABSTRACT_HTTP_SUCCESS  (** Enumerator tag. *)
+  type t =
+    [ `C_ABSTRACT_HTTP_SUCCESS  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_ERR_INVAL  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_ERR_NOMEM  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_ERR_IO  (** Enumerator tag. *)
@@ -159,8 +160,7 @@ module C_abstract_http_error = struct
     | `C_ABSTRACT_HTTP_ERR_CONNREFUSED  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_ERR_HOSTUNREACH  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_ERR_CANCELED  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -256,8 +256,8 @@ module HttpMethod = struct
   let http_connect = 9
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_GET  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_GET  (** Enumerator tag. *)
     | `HTTP_POST  (** Enumerator tag. *)
     | `HTTP_PUT  (** Enumerator tag. *)
     | `HTTP_DELETE  (** Enumerator tag. *)
@@ -267,8 +267,7 @@ module HttpMethod = struct
     | `HTTP_TRACE  (** Enumerator tag. *)
     | `HTTP_QUERY  (** Enumerator tag. *)
     | `HTTP_CONNECT  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -325,12 +324,11 @@ module HttpRetryPolicy = struct
   let http_retry_exponential = 2
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_RETRY_NONE  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_RETRY_NONE  (** Enumerator tag. *)
     | `HTTP_RETRY_LINEAR  (** Enumerator tag. *)
     | `HTTP_RETRY_EXPONENTIAL  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -409,7 +407,7 @@ let http_part_filename = field http_part "filename" (ptr char)
 (** < Filename (optional, implies file upload) *)
 let http_part_content_type = field http_part "content_type" (ptr char)
 
-(** < Content-Type of the part (e.g. "application/json"),                          optional *)
+(** < Content-Type of the part (e.g. "application/json"), optional *)
 let http_part_headers = field http_part "headers" http_headers
 
 (** < Optional per-part headers *)
@@ -440,10 +438,11 @@ let http_parts_capacity = field http_parts "capacity" size_t
 let () = seal http_parts
 
 (** Foreign C declaration. *)
-type http_on_chunk_fn = (unit ptr -> unit ptr -> Unsigned.size_t -> unit ptr)
+type http_on_chunk_fn = unit ptr -> unit ptr -> Unsigned.size_t -> unit ptr
 
 (** Ctypes descriptor for http_on_chunk_fn. *)
-let http_on_chunk_fn : http_on_chunk_fn typ = (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> returning (ptr void)))
+let http_on_chunk_fn : http_on_chunk_fn typ =
+  Foreign.funptr (ptr void @-> ptr void @-> size_t @-> returning (ptr void))
 
 (** Foreign C declaration. *)
 type c_abstract_http_error_t = c_abstract_http_error
@@ -452,16 +451,20 @@ type c_abstract_http_error_t = c_abstract_http_error
 let c_abstract_http_error_t : c_abstract_http_error_t typ = c_abstract_http_error
 
 (** Foreign C declaration. *)
-type http_read_chunk_fn = (unit ptr -> unit ptr -> Unsigned.size_t -> Unsigned.size_t ptr -> c_abstract_http_error_t)
+type http_read_chunk_fn =
+  unit ptr -> unit ptr -> Unsigned.size_t -> Unsigned.size_t ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for http_read_chunk_fn. *)
-let http_read_chunk_fn : http_read_chunk_fn typ = (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> (ptr size_t) @-> returning c_abstract_http_error_t))
+let http_read_chunk_fn : http_read_chunk_fn typ =
+  Foreign.funptr
+    (ptr void @-> ptr void @-> size_t @-> ptr size_t @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
-type http_on_progress_fn = (Unsigned.size_t -> Unsigned.size_t -> unit ptr -> c_abstract_http_error_t)
+type http_on_progress_fn = Unsigned.size_t -> Unsigned.size_t -> unit ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for http_on_progress_fn. *)
-let http_on_progress_fn : http_on_progress_fn typ = (Foreign.funptr (size_t @-> size_t @-> (ptr void) @-> returning c_abstract_http_error_t))
+let http_on_progress_fn : http_on_progress_fn typ =
+  Foreign.funptr (size_t @-> size_t @-> ptr void @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 type http_request
@@ -481,7 +484,7 @@ let http_request_headers = field http_request "headers" http_headers
 (** < Request headers *)
 let http_request_body = field http_request "body" (ptr void)
 
-(** < Raw body payload (mutually exclusive with parts generally,                  but flattened parts end up here) *)
+(** < Raw body payload (mutually exclusive with parts generally, but flattened parts end up here) *)
 let http_request_body_len = field http_request "body_len" size_t
 
 (** < Length of raw body *)
@@ -502,7 +505,7 @@ let http_request_read_chunk_user_data = field http_request "read_chunk_user_data
 (** < User data for the read_chunk callback *)
 let http_request_expected_body_len = field http_request "expected_body_len" size_t
 
-(** < Expected total upload size (set to 0 for                                  unknown/chunked) *)
+(** < Expected total upload size (set to 0 for unknown/chunked) *)
 let http_request_on_progress = field http_request "on_progress" http_on_progress_fn
 
 (** < Optional upload/download progress callback *)
@@ -511,7 +514,7 @@ let http_request_on_progress_user_data = field http_request "on_progress_user_da
 (** < User data passed to on_progress *)
 let http_request_cancel_token = field http_request "cancel_token" (ptr int32_t)
 
-(** < Optional cooperative cancellation flag                                        (non-zero aborts) *)
+(** < Optional cooperative cancellation flag (non-zero aborts) *)
 let http_request_ws_ctx = field http_request "ws_ctx" (ptr void)
 
 (** < Opaque WebSocket stream context *)
@@ -613,15 +616,14 @@ module ExecutionModality = struct
   let modality_message_passing = 5
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `MODALITY_SYNC  (** Enumerator tag. *)
+  type t =
+    [ `MODALITY_SYNC  (** Enumerator tag. *)
     | `MODALITY_ASYNC  (** Enumerator tag. *)
     | `MODALITY_THREAD_POOL  (** Enumerator tag. *)
     | `MODALITY_MULTIPROCESS  (** Enumerator tag. *)
     | `MODALITY_GREENTHREAD  (** Enumerator tag. *)
     | `MODALITY_MESSAGE_PASSING  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -733,15 +735,14 @@ module HttpVersion = struct
   let http_version_any = 15
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_VERSION_DEFAULT  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_VERSION_DEFAULT  (** Enumerator tag. *)
     | `HTTP_VERSION_1_0  (** Enumerator tag. *)
     | `HTTP_VERSION_1_1  (** Enumerator tag. *)
     | `HTTP_VERSION_2  (** Enumerator tag. *)
     | `HTTP_VERSION_3  (** Enumerator tag. *)
     | `HTTP_VERSION_ANY  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -799,15 +800,14 @@ module HttpTlsVersion = struct
   let http_tls_version_any = 15
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_TLS_VERSION_DEFAULT  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_TLS_VERSION_DEFAULT  (** Enumerator tag. *)
     | `HTTP_TLS_VERSION_1_0  (** Enumerator tag. *)
     | `HTTP_TLS_VERSION_1_1  (** Enumerator tag. *)
     | `HTTP_TLS_VERSION_1_2  (** Enumerator tag. *)
     | `HTTP_TLS_VERSION_1_3  (** Enumerator tag. *)
     | `HTTP_TLS_VERSION_ANY  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -856,13 +856,13 @@ let http_config_timeout_ms = field http_config "timeout_ms" (ptr void)
 (** < General timeout in milliseconds *)
 let http_config_connect_timeout_ms = field http_config "connect_timeout_ms" (ptr void)
 
-(** < Connect timeout in milliseconds (0 to use                               timeout_ms) *)
+(** < Connect timeout in milliseconds (0 to use timeout_ms) *)
 let http_config_read_timeout_ms = field http_config "read_timeout_ms" (ptr void)
 
-(** < Receive/Read timeout in milliseconds (0 to use                               timeout_ms) *)
+(** < Receive/Read timeout in milliseconds (0 to use timeout_ms) *)
 let http_config_write_timeout_ms = field http_config "write_timeout_ms" (ptr void)
 
-(** < Send/Write timeout in milliseconds (0 to use                               timeout_ms) *)
+(** < Send/Write timeout in milliseconds (0 to use timeout_ms) *)
 let http_config_verify_peer = field http_config "verify_peer" int32_t
 
 (** < 1 to verify SSL peer, 0 to ignore *)
@@ -871,7 +871,7 @@ let http_config_verify_host = field http_config "verify_host" int32_t
 (** < 1 to verify SSL host, 0 to ignore *)
 let http_config_follow_redirects = field http_config "follow_redirects" int32_t
 
-(** < 1 to automatically follow 3xx redirects, 0 to                               disable *)
+(** < 1 to automatically follow 3xx redirects, 0 to disable *)
 let http_config_user_agent = field http_config "user_agent" (ptr char)
 
 (** < Custom User-Agent string *)
@@ -892,7 +892,7 @@ let http_config_retry_policy = field http_config "retry_policy" http_retry_polic
 (** < Backoff strategy *)
 let http_config_cookie_jar = field http_config "cookie_jar" (ptr http_cookie_jar)
 
-(** < Optional shared cookie jar for                                         persistence across requests *)
+(** < Optional shared cookie jar for persistence across requests *)
 let http_config_modality = field http_config "modality" execution_modality
 
 (** < Execution paradigm *)
@@ -904,13 +904,13 @@ let http_config_max_threads = field http_config "max_threads" size_t
 (** < Max threads for thread pool modality *)
 let http_config_version_mask = field http_config "version_mask" uint32_t
 
-(** < Preferred HTTP version(s) (bitmask of enum                                     HttpVersion) *)
+(** < Preferred HTTP version(s) (bitmask of enum HttpVersion) *)
 let http_config_tls_version_mask = field http_config "tls_version_mask" uint32_t
 
-(** < Allowed TLS version(s) (bitmask of enum                                     HttpTlsVersion) *)
+(** < Allowed TLS version(s) (bitmask of enum HttpTlsVersion) *)
 let http_config_http3_fallback = field http_config "http3_fallback" int32_t
 
-(** < 1 to fallback to HTTP/1.1/2 if HTTP/3 fails, 0                                otherwise *)
+(** < 1 to fallback to HTTP/1.1/2 if HTTP/3 fails, 0 otherwise *)
 let http_config_ca_path = field http_config "ca_path" (ptr char)
 
 (** < Optional PEM/DER CA bundle file path *)
@@ -931,50 +931,69 @@ let http_config_cert_pin_sha256 = field http_config "cert_pin_sha256" (ptr char)
 (** < Optional SHA-256 SPKI pin (sha256//b64 or hex) *)
 let http_config_keep_alive_enabled = field http_config "keep_alive_enabled" int32_t
 
-(** < 1 to enable HTTP/1.1 keep-alive connection                              pooling, 0 to close per request *)
+(** < 1 to enable HTTP/1.1 keep-alive connection pooling, 0 to close per request *)
 let http_config_keep_alive_idle_ms = field http_config "keep_alive_idle_ms" (ptr void)
 
-(** < Max idle lifetime in ms for pooled connections                               (0 for backend default) *)
+(** < Max idle lifetime in ms for pooled connections (0 for backend default) *)
 let http_config_max_idle_conns = field http_config "max_idle_conns" size_t
 
 (** Seals the http_config layout. *)
 let () = seal http_config
 
-(**  Opaque structure representing the transport backend context. *)
+(** Opaque structure representing the transport backend context. *)
 type http_transport_context
 
 (** Ctypes structure descriptor for http_transport_context. *)
 let http_transport_context : http_transport_context structure typ = structure "HttpTransportContext"
 
 (** Foreign C declaration. *)
-type http_send_fn = (http_transport_context structure ptr -> http_request structure ptr -> http_response structure ptr ptr -> unit ptr)
+type http_send_fn =
+  http_transport_context structure ptr ->
+  http_request structure ptr ->
+  http_response structure ptr ptr ->
+  unit ptr
 
 (** Ctypes descriptor for http_send_fn. *)
-let http_send_fn : http_send_fn typ = (Foreign.funptr ((ptr http_transport_context) @-> (ptr http_request) @-> (ptr (ptr http_response)) @-> returning (ptr void)))
+let http_send_fn : http_send_fn typ =
+  Foreign.funptr
+    (ptr http_transport_context @-> ptr http_request
+    @-> ptr (ptr http_response)
+    @-> returning (ptr void))
 
-(**  Opaque structure representing the asynchronous event loop. *)
+(** Opaque structure representing the asynchronous event loop. *)
 type modality_event_loop
 
 (** Ctypes structure descriptor for modality_event_loop. *)
 let modality_event_loop : modality_event_loop structure typ = structure "ModalityEventLoop"
 
 (** Foreign C declaration. *)
-type http_send_multi_fn = (http_transport_context structure ptr -> modality_event_loop structure ptr -> http_multi_request structure ptr -> http_future structure ptr ptr -> c_abstract_http_error_t)
+type http_send_multi_fn =
+  http_transport_context structure ptr ->
+  modality_event_loop structure ptr ->
+  http_multi_request structure ptr ->
+  http_future structure ptr ptr ->
+  c_abstract_http_error_t
 
 (** Ctypes descriptor for http_send_multi_fn. *)
-let http_send_multi_fn : http_send_multi_fn typ = (Foreign.funptr ((ptr http_transport_context) @-> (ptr modality_event_loop) @-> (ptr http_multi_request) @-> (ptr (ptr http_future)) @-> returning c_abstract_http_error_t))
+let http_send_multi_fn : http_send_multi_fn typ =
+  Foreign.funptr
+    (ptr http_transport_context @-> ptr modality_event_loop @-> ptr http_multi_request
+    @-> ptr (ptr http_future)
+    @-> returning c_abstract_http_error_t)
 
-(**  Opaque structure representing the thread pool. *)
+(** Opaque structure representing the thread pool. *)
 type abstract_http_thread_pool
 
 (** Ctypes structure descriptor for abstract_http_thread_pool. *)
-let abstract_http_thread_pool : abstract_http_thread_pool structure typ = structure "AbstractHttpThreadPool"
+let abstract_http_thread_pool : abstract_http_thread_pool structure typ =
+  structure "AbstractHttpThreadPool"
 
-(**  Opaque structure representing the actor message bus. *)
+(** Opaque structure representing the actor message bus. *)
 type abstract_http_message_bus
 
 (** Ctypes structure descriptor for abstract_http_message_bus. *)
-let abstract_http_message_bus : abstract_http_message_bus structure typ = structure "AbstractHttpMessageBus"
+let abstract_http_message_bus : abstract_http_message_bus structure typ =
+  structure "AbstractHttpMessageBus"
 
 (** Foreign C declaration. *)
 type http_client
@@ -997,7 +1016,7 @@ let http_client_base_url = field http_client "base_url" (ptr char)
 (** < Base URL for API calls *)
 let http_client_config = field http_client "config" http_config
 
-(**  Runtime State *)
+(** Runtime State *)
 let http_client_loop = field http_client "loop" (ptr modality_event_loop)
 
 (** < Event loop for async mode *)
@@ -1013,10 +1032,12 @@ let http_client_use_multiprocess_ipc = field http_client "use_multiprocess_ipc" 
 let () = seal http_client
 
 (** Foreign C declaration. *)
-type http_multi_progress_cb = (Unsigned.size_t -> Unsigned.size_t -> unit ptr -> c_abstract_http_error_t)
+type http_multi_progress_cb =
+  Unsigned.size_t -> Unsigned.size_t -> unit ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for http_multi_progress_cb. *)
-let http_multi_progress_cb : http_multi_progress_cb typ = (Foreign.funptr (size_t @-> size_t @-> (ptr void) @-> returning c_abstract_http_error_t))
+let http_multi_progress_cb : http_multi_progress_cb typ =
+  Foreign.funptr (size_t @-> size_t @-> ptr void @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 let inline = 0
@@ -1054,33 +1075,43 @@ let abstract_http_int64_fmt = "%I64d"
 (** Foreign C declaration. *)
 let num_long_fmt = "l"
 
-(**  64-bit signed integer for legacy MSVC *)
+(** 64-bit signed integer for legacy MSVC *)
 type abstract_http_int64_t = int64
 
 (** Ctypes descriptor for abstract_http_int64_t. *)
 let abstract_http_int64_t : abstract_http_int64_t typ = int64_t
 
-(**  64-bit unsigned integer for legacy MSVC *)
+(** 64-bit unsigned integer for legacy MSVC *)
 type abstract_http_uint64_t = Unsigned.uint64
 
 (** Ctypes descriptor for abstract_http_uint64_t. *)
 let abstract_http_uint64_t : abstract_http_uint64_t typ = uint64_t
 
 (** Raw Ctypes foreign binding for c_abstract_http_strdup. *)
-let _raw_c_abstract_http_strdup = foreign ~from:_lib "c_abstract_http_strdup" (string @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+let _raw_c_abstract_http_strdup =
+  foreign ~from:_lib "c_abstract_http_strdup"
+    (string @-> ptr (ptr char) @-> returning c_abstract_http_error_t)
 
-(**  Duplicate a NUL-terminated string onto the heap.
+(** Duplicate a NUL-terminated string onto the heap.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let c_abstract_http_strdup _arg_0 =
   let _out_1 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _ret = _raw_c_abstract_http_strdup _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Raw Ctypes foreign binding for http_client_send. *)
-let _raw_http_client_send = foreign ~from:_lib ~release_runtime_lock:true "http_client_send" ((ptr http_client) @-> (ptr http_request) @-> (ptr (ptr http_response)) @-> returning c_abstract_http_error_t)
+let _raw_http_client_send =
+  foreign ~from:_lib ~release_runtime_lock:true "http_client_send"
+    (ptr http_client @-> ptr http_request
+    @-> ptr (ptr http_response)
+    @-> returning c_abstract_http_error_t)
 
-(**  Send a single HTTP request through the unified client middleware   pipeline.    Resolves relative URLs against `client->base_url`, flattens multipart parts,   injects matching cookies from `client->config.cookie_jar`, executes automatic   retries according to `client->config.retry_count` and   `client->config.retry_policy` (including `Retry-After` headers), and parses   response `Set-Cookie` headers back into `client->config.cookie_jar`.
+(** Send a single HTTP request through the unified client middleware pipeline. Resolves relative
+    URLs against `client->base_url`, flattens multipart parts, injects matching cookies from
+    `client->config.cookie_jar`, executes automatic retries according to
+    `client->config.retry_count` and `client->config.retry_policy` (including `Retry-After`
+    headers), and parses response `Set-Cookie` headers back into `client->config.cookie_jar`.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
@@ -1088,12 +1119,18 @@ let http_client_send _arg_0 _arg_1 =
   let _out_1 = Ctypes.allocate http_request _arg_1 in
   let _out_2 = Ctypes.allocate (ptr http_response) (from_voidp http_response null) in
   let _ret = _raw_http_client_send _arg_0 _out_1 _out_2 in
-  (_ret, (!@ _out_1), (!@ _out_2))
+  (_ret, !@_out_1, !@_out_2)
 
 (** Raw Ctypes foreign binding for http_client_send_multi. *)
-let _raw_http_client_send_multi = foreign ~from:_lib ~release_runtime_lock:true "http_client_send_multi" ((ptr http_client) @-> (ptr (ptr http_request)) @-> size_t @-> (ptr (ptr http_future)) @-> http_multi_progress_cb @-> (ptr void) @-> int32_t @-> returning c_abstract_http_error_t)
+let _raw_http_client_send_multi =
+  foreign ~from:_lib ~release_runtime_lock:true "http_client_send_multi"
+    (ptr http_client
+    @-> ptr (ptr http_request)
+    @-> size_t
+    @-> ptr (ptr http_future)
+    @-> http_multi_progress_cb @-> ptr void @-> int32_t @-> returning c_abstract_http_error_t)
 
-(**  Dispatch multiple requests concurrently based on the client's   modality.
+(** Dispatch multiple requests concurrently based on the client's modality.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1104,139 +1141,192 @@ let _raw_http_client_send_multi = foreign ~from:_lib ~release_runtime_lock:true 
 let http_client_send_multi _arg_0 _arg_1 _arg_2 _arg_4 _arg_5 _arg_6 =
   let _out_3 = Ctypes.allocate (ptr http_future) (from_voidp http_future null) in
   let _ret = _raw_http_client_send_multi _arg_0 _arg_1 _arg_2 _out_3 _arg_4 _arg_5 _arg_6 in
-  (_ret, (!@ _out_3))
+  (_ret, !@_out_3)
 
-(**  Executes the http_headers_init operation. *)
-let http_headers_init = foreign ~from:_lib "http_headers_init" ((ptr http_headers) @-> returning c_abstract_http_error_t)
+(** Executes the http_headers_init operation. *)
+let http_headers_init =
+  foreign ~from:_lib "http_headers_init" (ptr http_headers @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_headers_free operation. *)
-let http_headers_free = foreign ~from:_lib "http_headers_free" ((ptr http_headers) @-> returning c_abstract_http_error_t)
+(** Executes the http_headers_free operation. *)
+let http_headers_free =
+  foreign ~from:_lib "http_headers_free" (ptr http_headers @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_headers_add operation. *)
-let http_headers_add = foreign ~from:_lib "http_headers_add" ((ptr http_headers) @-> string @-> string @-> returning c_abstract_http_error_t)
+(** Executes the http_headers_add operation. *)
+let http_headers_add =
+  foreign ~from:_lib "http_headers_add"
+    (ptr http_headers @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Retrieves the value for a specific header key. *)
-let http_headers_get = foreign ~from:_lib "http_headers_get" ((ptr http_headers) @-> string @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+(** Retrieves the value for a specific header key. *)
+let http_headers_get =
+  foreign ~from:_lib "http_headers_get"
+    (ptr http_headers @-> string @-> ptr (ptr char) @-> returning c_abstract_http_error_t)
 
-(**  Removes a header by key. *)
-let http_headers_remove = foreign ~from:_lib "http_headers_remove" ((ptr http_headers) @-> string @-> returning c_abstract_http_error_t)
+(** Removes a header by key. *)
+let http_headers_remove =
+  foreign ~from:_lib "http_headers_remove"
+    (ptr http_headers @-> string @-> returning c_abstract_http_error_t)
 
-(**  Initialize a cookie jar. *)
-let http_cookie_jar_init = foreign ~from:_lib "http_cookie_jar_init" ((ptr http_cookie_jar) @-> returning c_abstract_http_error_t)
+(** Initialize a cookie jar. *)
+let http_cookie_jar_init =
+  foreign ~from:_lib "http_cookie_jar_init"
+    (ptr http_cookie_jar @-> returning c_abstract_http_error_t)
 
-(**  Free resources held by a cookie jar. *)
-let http_cookie_jar_free = foreign ~from:_lib "http_cookie_jar_free" ((ptr http_cookie_jar) @-> returning c_abstract_http_error_t)
+(** Free resources held by a cookie jar. *)
+let http_cookie_jar_free =
+  foreign ~from:_lib "http_cookie_jar_free"
+    (ptr http_cookie_jar @-> returning c_abstract_http_error_t)
 
-(**  Add or update a cookie in the jar. *)
-let http_cookie_jar_set = foreign ~from:_lib "http_cookie_jar_set" ((ptr http_cookie_jar) @-> string @-> string @-> returning c_abstract_http_error_t)
+(** Add or update a cookie in the jar. *)
+let http_cookie_jar_set =
+  foreign ~from:_lib "http_cookie_jar_set"
+    (ptr http_cookie_jar @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Get a cookie value from the jar. *)
-let http_cookie_jar_get = foreign ~from:_lib "http_cookie_jar_get" ((ptr http_cookie_jar) @-> string @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+(** Get a cookie value from the jar. *)
+let http_cookie_jar_get =
+  foreign ~from:_lib "http_cookie_jar_get"
+    (ptr http_cookie_jar @-> string @-> ptr (ptr char) @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_cookie_jar_parse_set_cookie. *)
-let _raw_http_cookie_jar_parse_set_cookie = foreign ~from:_lib "http_cookie_jar_parse_set_cookie" ((ptr http_cookie_jar) @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_cookie_jar_parse_set_cookie =
+  foreign ~from:_lib "http_cookie_jar_parse_set_cookie"
+    (ptr http_cookie_jar @-> string @-> returning c_abstract_http_error_t)
 
-(**  Parse an RFC 6265 Set-Cookie header string into the cookie jar.    Extracts cookie name, value, Domain, Path, Expires, Max-Age, Secure,   HttpOnly, and SameSite attributes and inserts or updates the matching entry.
+(** Parse an RFC 6265 Set-Cookie header string into the cookie jar. Extracts cookie name, value,
+    Domain, Path, Expires, Max-Age, Secure, HttpOnly, and SameSite attributes and inserts or updates
+    the matching entry.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let http_cookie_jar_parse_set_cookie _arg_0 _arg_1 =
   let _out_0 = Ctypes.allocate http_cookie_jar _arg_0 in
   let _ret = _raw_http_cookie_jar_parse_set_cookie _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_cookie_jar_build_header. *)
-let _raw_http_cookie_jar_build_header = foreign ~from:_lib "http_cookie_jar_build_header" ((ptr http_cookie_jar) @-> string @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+let _raw_http_cookie_jar_build_header =
+  foreign ~from:_lib "http_cookie_jar_build_header"
+    (ptr http_cookie_jar @-> string @-> ptr (ptr char) @-> returning c_abstract_http_error_t)
 
-(**  Build an outgoing RFC 6265 Cookie header value for a request URL.    Filters stored cookies by Domain, Path, Secure scheme, and expiration time.   Sets ` out_cookie_header` to NULL with C_ABSTRACT_HTTP_SUCCESS when no   cookies match.
+(** Build an outgoing RFC 6265 Cookie header value for a request URL. Filters stored cookies by
+    Domain, Path, Secure scheme, and expiration time. Sets ` out_cookie_header` to NULL with
+    C_ABSTRACT_HTTP_SUCCESS when no cookies match.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let http_cookie_jar_build_header _arg_0 _arg_1 =
   let _out_2 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _ret = _raw_http_cookie_jar_build_header _arg_0 _arg_1 _out_2 in
-  (_ret, (!@ _out_2))
+  (_ret, !@_out_2)
 
-(**  Executes the http_config_init operation. *)
-let http_config_init = foreign ~from:_lib "http_config_init" ((ptr http_config) @-> returning c_abstract_http_error_t)
+(** Executes the http_config_init operation. *)
+let http_config_init =
+  foreign ~from:_lib "http_config_init" (ptr http_config @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_config_free operation. *)
-let http_config_free = foreign ~from:_lib "http_config_free" ((ptr http_config) @-> returning c_abstract_http_error_t)
+(** Executes the http_config_free operation. *)
+let http_config_free =
+  foreign ~from:_lib "http_config_free" (ptr http_config @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_client_init operation. *)
-let http_client_init = foreign ~from:_lib "http_client_init" ((ptr http_client) @-> returning c_abstract_http_error_t)
+(** Executes the http_client_init operation. *)
+let http_client_init =
+  foreign ~from:_lib "http_client_init" (ptr http_client @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_client_free operation. *)
-let http_client_free = foreign ~from:_lib "http_client_free" ((ptr http_client) @-> returning c_abstract_http_error_t)
+(** Executes the http_client_free operation. *)
+let http_client_free =
+  foreign ~from:_lib "http_client_free" (ptr http_client @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_request_init operation. *)
-let http_request_init = foreign ~from:_lib "http_request_init" ((ptr http_request) @-> returning c_abstract_http_error_t)
+(** Executes the http_request_init operation. *)
+let http_request_init =
+  foreign ~from:_lib "http_request_init" (ptr http_request @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_request_free operation. *)
-let http_request_free = foreign ~from:_lib "http_request_free" ((ptr http_request) @-> returning c_abstract_http_error_t)
+(** Executes the http_request_free operation. *)
+let http_request_free =
+  foreign ~from:_lib "http_request_free" (ptr http_request @-> returning c_abstract_http_error_t)
 
-(**  Initialize a ModalityContext. *)
-let http_modality_context_init = foreign ~from:_lib "http_modality_context_init" ((ptr modality_context) @-> returning c_abstract_http_error_t)
+(** Initialize a ModalityContext. *)
+let http_modality_context_init =
+  foreign ~from:_lib "http_modality_context_init"
+    (ptr modality_context @-> returning c_abstract_http_error_t)
 
-(**  Free a ModalityContext. *)
-let http_modality_context_free = foreign ~from:_lib "http_modality_context_free" ((ptr modality_context) @-> returning c_abstract_http_error_t)
+(** Free a ModalityContext. *)
+let http_modality_context_free =
+  foreign ~from:_lib "http_modality_context_free"
+    (ptr modality_context @-> returning c_abstract_http_error_t)
 
-(**  Initialize a HttpFuture. *)
-let http_future_init = foreign ~from:_lib "http_future_init" ((ptr http_future) @-> returning c_abstract_http_error_t)
+(** Initialize a HttpFuture. *)
+let http_future_init =
+  foreign ~from:_lib "http_future_init" (ptr http_future @-> returning c_abstract_http_error_t)
 
-(**  Free a HttpFuture. *)
-let http_future_free = foreign ~from:_lib "http_future_free" ((ptr http_future) @-> returning c_abstract_http_error_t)
+(** Free a HttpFuture. *)
+let http_future_free =
+  foreign ~from:_lib "http_future_free" (ptr http_future @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_future_await. *)
-let _raw_http_future_await = foreign ~from:_lib ~release_runtime_lock:true "http_future_await" ((ptr http_future) @-> returning c_abstract_http_error_t)
+let _raw_http_future_await =
+  foreign ~from:_lib ~release_runtime_lock:true "http_future_await"
+    (ptr http_future @-> returning c_abstract_http_error_t)
 
-(**  Wait for a deferred HttpFuture to complete and return its status enum.
+(** Wait for a deferred HttpFuture to complete and return its status enum.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let http_future_await _arg_0 =
   let _out_0 = Ctypes.allocate http_future _arg_0 in
   let _ret = _raw_http_future_await _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_future_cancel. *)
-let _raw_http_future_cancel = foreign ~from:_lib "http_future_cancel" ((ptr http_future) @-> returning c_abstract_http_error_t)
+let _raw_http_future_cancel =
+  foreign ~from:_lib "http_future_cancel" (ptr http_future @-> returning c_abstract_http_error_t)
 
-(**  Mark an HttpFuture as cancelled and notify any waiting callers.
+(** Mark an HttpFuture as cancelled and notify any waiting callers.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let http_future_cancel _arg_0 =
   let _out_0 = Ctypes.allocate http_future _arg_0 in
   let _ret = _raw_http_future_cancel _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Initialize an HttpMultiRequest. *)
-let http_multi_request_init = foreign ~from:_lib "http_multi_request_init" ((ptr http_multi_request) @-> returning c_abstract_http_error_t)
+(** Initialize an HttpMultiRequest. *)
+let http_multi_request_init =
+  foreign ~from:_lib "http_multi_request_init"
+    (ptr http_multi_request @-> returning c_abstract_http_error_t)
 
-(**  Free an HttpMultiRequest. *)
-let http_multi_request_free = foreign ~from:_lib "http_multi_request_free" ((ptr http_multi_request) @-> returning c_abstract_http_error_t)
+(** Free an HttpMultiRequest. *)
+let http_multi_request_free =
+  foreign ~from:_lib "http_multi_request_free"
+    (ptr http_multi_request @-> returning c_abstract_http_error_t)
 
-(**  Add a request to a multi-request struct. *)
-let http_multi_request_add = foreign ~from:_lib "http_multi_request_add" ((ptr http_multi_request) @-> (ptr http_request) @-> returning c_abstract_http_error_t)
+(** Add a request to a multi-request struct. *)
+let http_multi_request_add =
+  foreign ~from:_lib "http_multi_request_add"
+    (ptr http_multi_request @-> ptr http_request @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_request_set_auth_bearer operation. *)
-let http_request_set_auth_bearer = foreign ~from:_lib "http_request_set_auth_bearer" ((ptr http_request) @-> string @-> returning c_abstract_http_error_t)
+(** Executes the http_request_set_auth_bearer operation. *)
+let http_request_set_auth_bearer =
+  foreign ~from:_lib "http_request_set_auth_bearer"
+    (ptr http_request @-> string @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_request_set_auth_basic. *)
-let _raw_http_request_set_auth_basic = foreign ~from:_lib "http_request_set_auth_basic" ((ptr http_request) @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_set_auth_basic =
+  foreign ~from:_lib "http_request_set_auth_basic"
+    (ptr http_request @-> string @-> returning c_abstract_http_error_t)
 
-(**  Set HTTP Basic Authorization header with a pre-encoded token.    The token must be the base64-encoded "username:password" string.
+(** Set HTTP Basic Authorization header with a pre-encoded token. The token must be the
+    base64-encoded "username:password" string.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let http_request_set_auth_basic _arg_0 _arg_1 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_set_auth_basic _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_set_auth_basic_userpwd. *)
-let _raw_http_request_set_auth_basic_userpwd = foreign ~from:_lib "http_request_set_auth_basic_userpwd" ((ptr http_request) @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_set_auth_basic_userpwd =
+  foreign ~from:_lib "http_request_set_auth_basic_userpwd"
+    (ptr http_request @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Set HTTP Basic Authorization header by encoding username and password.    Base64 encodes the "username:password" and applies the Authorization header.
+(** Set HTTP Basic Authorization header by encoding username and password. Base64 encodes the
+    "username:password" and applies the Authorization header.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1244,12 +1334,16 @@ let _raw_http_request_set_auth_basic_userpwd = foreign ~from:_lib "http_request_
 let http_request_set_auth_basic_userpwd _arg_0 _arg_1 _arg_2 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_set_auth_basic_userpwd _out_0 _arg_1 _arg_2 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_password_grant. *)
-let _raw_http_request_init_oauth2_password_grant = foreign ~from:_lib "http_request_init_oauth2_password_grant" ((ptr http_request) @-> string @-> string @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_password_grant =
+  foreign ~from:_lib "http_request_init_oauth2_password_grant"
+    (ptr http_request @-> string @-> string @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Password Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Password Grant Request. Configures the provided HttpRequest object for a
+    POST to the specified token endpoint with application/x-www-form-urlencoded content.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1260,13 +1354,19 @@ let _raw_http_request_init_oauth2_password_grant = foreign ~from:_lib "http_requ
     @return Wrapped call result. *)
 let http_request_init_oauth2_password_grant _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_password_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_password_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_refresh_token_grant. *)
-let _raw_http_request_init_oauth2_refresh_token_grant = foreign ~from:_lib "http_request_init_oauth2_refresh_token_grant" ((ptr http_request) @-> string @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_refresh_token_grant =
+  foreign ~from:_lib "http_request_init_oauth2_refresh_token_grant"
+    (ptr http_request @-> string @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Refresh Token Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Refresh Token Grant Request. Configures the provided HttpRequest object
+    for a POST to the specified token endpoint with application/x-www-form-urlencoded content.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1276,13 +1376,20 @@ let _raw_http_request_init_oauth2_refresh_token_grant = foreign ~from:_lib "http
     @return Wrapped call result. *)
 let http_request_init_oauth2_refresh_token_grant _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_refresh_token_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_refresh_token_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_authorization_code_grant. *)
-let _raw_http_request_init_oauth2_authorization_code_grant = foreign ~from:_lib "http_request_init_oauth2_authorization_code_grant" ((ptr http_request) @-> string @-> string @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_authorization_code_grant =
+  foreign ~from:_lib "http_request_init_oauth2_authorization_code_grant"
+    (ptr http_request @-> string @-> string @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Authorization Code Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Authorization Code Grant Request. Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1291,15 +1398,24 @@ let _raw_http_request_init_oauth2_authorization_code_grant = foreign ~from:_lib 
     @param _arg_5 Input argument.
     @param _arg_6 Input argument.
     @return Wrapped call result. *)
-let http_request_init_oauth2_authorization_code_grant _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 =
+let http_request_init_oauth2_authorization_code_grant _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5
+    _arg_6 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_authorization_code_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_authorization_code_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5
+      _arg_6
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_client_credentials_grant. *)
-let _raw_http_request_init_oauth2_client_credentials_grant = foreign ~from:_lib "http_request_init_oauth2_client_credentials_grant" ((ptr http_request) @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_client_credentials_grant =
+  foreign ~from:_lib "http_request_init_oauth2_client_credentials_grant"
+    (ptr http_request @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Client Credentials Grant Request.    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 Client Credentials Grant Request. Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1308,13 +1424,19 @@ let _raw_http_request_init_oauth2_client_credentials_grant = foreign ~from:_lib 
     @return Wrapped call result. *)
 let http_request_init_oauth2_client_credentials_grant _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_client_credentials_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_client_credentials_grant _out_0 _arg_1 _arg_2 _arg_3 _arg_4
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_jwt_bearer_grant. *)
-let _raw_http_request_init_oauth2_jwt_bearer_grant = foreign ~from:_lib "http_request_init_oauth2_jwt_bearer_grant" ((ptr http_request) @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_jwt_bearer_grant =
+  foreign ~from:_lib "http_request_init_oauth2_jwt_bearer_grant"
+    (ptr http_request @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 JWT Bearer Grant Request (RFC 7523).    Configures the provided HttpRequest object for a POST to the specified token   endpoint with application/x-www-form-urlencoded content.
+(** Construct an OAuth 2.0 JWT Bearer Grant Request (RFC 7523). Configures the provided HttpRequest
+    object for a POST to the specified token endpoint with application/x-www-form-urlencoded
+    content.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1323,12 +1445,15 @@ let _raw_http_request_init_oauth2_jwt_bearer_grant = foreign ~from:_lib "http_re
 let http_request_init_oauth2_jwt_bearer_grant _arg_0 _arg_1 _arg_2 _arg_3 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_init_oauth2_jwt_bearer_grant _out_0 _arg_1 _arg_2 _arg_3 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_device_authorization_request. *)
-let _raw_http_request_init_oauth2_device_authorization_request = foreign ~from:_lib "http_request_init_oauth2_device_authorization_request" ((ptr http_request) @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_device_authorization_request =
+  foreign ~from:_lib "http_request_init_oauth2_device_authorization_request"
+    (ptr http_request @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Device Authorization Request (RFC 8628).    Configures the provided HttpRequest object for a POST to the specified device   authorization endpoint.
+(** Construct an OAuth 2.0 Device Authorization Request (RFC 8628). Configures the provided
+    HttpRequest object for a POST to the specified device authorization endpoint.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1336,13 +1461,18 @@ let _raw_http_request_init_oauth2_device_authorization_request = foreign ~from:_
     @return Wrapped call result. *)
 let http_request_init_oauth2_device_authorization_request _arg_0 _arg_1 _arg_2 _arg_3 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_device_authorization_request _out_0 _arg_1 _arg_2 _arg_3 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_device_authorization_request _out_0 _arg_1 _arg_2 _arg_3
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_device_access_token_request. *)
-let _raw_http_request_init_oauth2_device_access_token_request = foreign ~from:_lib "http_request_init_oauth2_device_access_token_request" ((ptr http_request) @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_device_access_token_request =
+  foreign ~from:_lib "http_request_init_oauth2_device_access_token_request"
+    (ptr http_request @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Device Access Token Request (RFC 8628).    Configures the provided HttpRequest object for a POST to the token endpoint   to poll for a device code.
+(** Construct an OAuth 2.0 Device Access Token Request (RFC 8628). Configures the provided
+    HttpRequest object for a POST to the token endpoint to poll for a device code.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1350,13 +1480,19 @@ let _raw_http_request_init_oauth2_device_access_token_request = foreign ~from:_l
     @return Wrapped call result. *)
 let http_request_init_oauth2_device_access_token_request _arg_0 _arg_1 _arg_2 _arg_3 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_device_access_token_request _out_0 _arg_1 _arg_2 _arg_3 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_device_access_token_request _out_0 _arg_1 _arg_2 _arg_3
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_token_revocation. *)
-let _raw_http_request_init_oauth2_token_revocation = foreign ~from:_lib "http_request_init_oauth2_token_revocation" ((ptr http_request) @-> string @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_token_revocation =
+  foreign ~from:_lib "http_request_init_oauth2_token_revocation"
+    (ptr http_request @-> string @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Token Revocation Request (RFC 7009).    Configures the provided HttpRequest object for a POST to the token revocation   endpoint.
+(** Construct an OAuth 2.0 Token Revocation Request (RFC 7009). Configures the provided HttpRequest
+    object for a POST to the token revocation endpoint.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1366,13 +1502,19 @@ let _raw_http_request_init_oauth2_token_revocation = foreign ~from:_lib "http_re
     @return Wrapped call result. *)
 let http_request_init_oauth2_token_revocation _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_token_revocation _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_token_revocation _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_init_oauth2_token_introspection. *)
-let _raw_http_request_init_oauth2_token_introspection = foreign ~from:_lib "http_request_init_oauth2_token_introspection" ((ptr http_request) @-> string @-> string @-> string @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_init_oauth2_token_introspection =
+  foreign ~from:_lib "http_request_init_oauth2_token_introspection"
+    (ptr http_request @-> string @-> string @-> string @-> string @-> string
+   @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Token Introspection Request (RFC 7662).    Configures the provided HttpRequest object for a POST to the token   introspection endpoint.
+(** Construct an OAuth 2.0 Token Introspection Request (RFC 7662). Configures the provided
+    HttpRequest object for a POST to the token introspection endpoint.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1382,13 +1524,20 @@ let _raw_http_request_init_oauth2_token_introspection = foreign ~from:_lib "http
     @return Wrapped call result. *)
 let http_request_init_oauth2_token_introspection _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
-  let _ret = _raw_http_request_init_oauth2_token_introspection _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 in
-  (_ret, (!@ _out_0))
+  let _ret =
+    _raw_http_request_init_oauth2_token_introspection _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5
+  in
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_oauth2_build_authorization_url. *)
-let _raw_http_oauth2_build_authorization_url = foreign ~from:_lib "http_oauth2_build_authorization_url" (string @-> string @-> string @-> string @-> string @-> string @-> string @-> string @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+let _raw_http_oauth2_build_authorization_url =
+  foreign ~from:_lib "http_oauth2_build_authorization_url"
+    (string @-> string @-> string @-> string @-> string @-> string @-> string @-> string
+    @-> ptr (ptr char)
+    @-> returning c_abstract_http_error_t)
 
-(**  Construct an OAuth 2.0 Authorization Request URL.    Builds the URL to redirect the user's browser to for authorization.
+(** Construct an OAuth 2.0 Authorization Request URL. Builds the URL to redirect the user's browser
+    to for authorization.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1400,13 +1549,26 @@ let _raw_http_oauth2_build_authorization_url = foreign ~from:_lib "http_oauth2_b
     @return Wrapped call result. *)
 let http_oauth2_build_authorization_url _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 _arg_7 =
   let _out_8 = Ctypes.allocate (ptr char) (from_voidp char null) in
-  let _ret = _raw_http_oauth2_build_authorization_url _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 _arg_7 _out_8 in
-  (_ret, (!@ _out_8))
+  let _ret =
+    _raw_http_oauth2_build_authorization_url _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 _arg_6 _arg_7
+      _out_8
+  in
+  (_ret, !@_out_8)
 
 (** Raw Ctypes foreign binding for http_oauth2_localhost_intercept. *)
-let _raw_http_oauth2_localhost_intercept = foreign ~from:_lib ~release_runtime_lock:true "http_oauth2_localhost_intercept" (uint16_t @-> string @-> (ptr (ptr char)) @-> (ptr (ptr char)) @-> (ptr (ptr char)) @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+let _raw_http_oauth2_localhost_intercept =
+  foreign ~from:_lib ~release_runtime_lock:true "http_oauth2_localhost_intercept"
+    (uint16_t @-> string
+    @-> ptr (ptr char)
+    @-> ptr (ptr char)
+    @-> ptr (ptr char)
+    @-> ptr (ptr char)
+    @-> returning c_abstract_http_error_t)
 
-(**  Synchronous localhost server intercept for OAuth 2.0 loopback flow.    Starts a minimal HTTP server on 127.0.0.1 at the specified port, accepts   exactly one incoming connection, parses the HTTP GET request line for   query parameters ('code', 'state', 'error', 'error_description'), and   responds with the provided HTML success/failure message.
+(** Synchronous localhost server intercept for OAuth 2.0 loopback flow. Starts a minimal HTTP server
+    on 127.0.0.1 at the specified port, accepts exactly one incoming connection, parses the HTTP GET
+    request line for query parameters ('code', 'state', 'error', 'error_description'), and responds
+    with the provided HTML success/failure message.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
@@ -1416,35 +1578,44 @@ let http_oauth2_localhost_intercept _arg_0 _arg_1 =
   let _out_4 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _out_5 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _ret = _raw_http_oauth2_localhost_intercept _arg_0 _arg_1 _out_2 _out_3 _out_4 _out_5 in
-  (_ret, (!@ _out_2), (!@ _out_3), (!@ _out_4), (!@ _out_5))
+  (_ret, !@_out_2, !@_out_3, !@_out_4, !@_out_5)
 
-(**  Executes the http_response_init operation. *)
-let http_response_init = foreign ~from:_lib "http_response_init" ((ptr http_response) @-> returning c_abstract_http_error_t)
+(** Executes the http_response_init operation. *)
+let http_response_init =
+  foreign ~from:_lib "http_response_init" (ptr http_response @-> returning c_abstract_http_error_t)
 
-(**  Executes the http_response_free operation. *)
-let http_response_free = foreign ~from:_lib "http_response_free" ((ptr http_response) @-> returning c_abstract_http_error_t)
+(** Executes the http_response_free operation. *)
+let http_response_free =
+  foreign ~from:_lib "http_response_free" (ptr http_response @-> returning c_abstract_http_error_t)
 
-(**  Saves an HTTP response to a file. *)
-let http_response_save_to_file = foreign ~from:_lib ~release_runtime_lock:true "http_response_save_to_file" ((ptr http_response) @-> string @-> returning c_abstract_http_error_t)
+(** Saves an HTTP response to a file. *)
+let http_response_save_to_file =
+  foreign ~from:_lib ~release_runtime_lock:true "http_response_save_to_file"
+    (ptr http_response @-> string @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_parts_init. *)
-let _raw_http_parts_init = foreign ~from:_lib "http_parts_init" ((ptr http_parts) @-> returning c_abstract_http_error_t)
+let _raw_http_parts_init =
+  foreign ~from:_lib "http_parts_init" (ptr http_parts @-> returning c_abstract_http_error_t)
 
-(**  Initialize parts container.
+(** Initialize parts container.
     @param () Unit argument.
     @return Wrapped call result. *)
 let http_parts_init () =
   let _out_0 = Ctypes.allocate http_parts (make http_parts) in
   let _ret = _raw_http_parts_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Free parts container contents. *)
-let http_parts_free = foreign ~from:_lib "http_parts_free" ((ptr http_parts) @-> returning c_abstract_http_error_t)
+(** Free parts container contents. *)
+let http_parts_free =
+  foreign ~from:_lib "http_parts_free" (ptr http_parts @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_request_add_part. *)
-let _raw_http_request_add_part = foreign ~from:_lib "http_request_add_part" ((ptr http_request) @-> string @-> string @-> string @-> (ptr void) @-> size_t @-> returning c_abstract_http_error_t)
+let _raw_http_request_add_part =
+  foreign ~from:_lib "http_request_add_part"
+    (ptr http_request @-> string @-> string @-> string @-> ptr void @-> size_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Add a part to the request.
+(** Add a part to the request.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1455,12 +1626,14 @@ let _raw_http_request_add_part = foreign ~from:_lib "http_request_add_part" ((pt
 let http_request_add_part _arg_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_add_part _out_0 _arg_1 _arg_2 _arg_3 _arg_4 _arg_5 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_add_part_header_last. *)
-let _raw_http_request_add_part_header_last = foreign ~from:_lib "http_request_add_part_header_last" ((ptr http_request) @-> string @-> string @-> returning c_abstract_http_error_t)
+let _raw_http_request_add_part_header_last =
+  foreign ~from:_lib "http_request_add_part_header_last"
+    (ptr http_request @-> string @-> string @-> returning c_abstract_http_error_t)
 
-(**  Add a header to the most recently added multipart part.
+(** Add a header to the most recently added multipart part.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1468,18 +1641,22 @@ let _raw_http_request_add_part_header_last = foreign ~from:_lib "http_request_ad
 let http_request_add_part_header_last _arg_0 _arg_1 _arg_2 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_add_part_header_last _out_0 _arg_1 _arg_2 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_request_flatten_parts. *)
-let _raw_http_request_flatten_parts = foreign ~from:_lib "http_request_flatten_parts" ((ptr http_request) @-> returning c_abstract_http_error_t)
+let _raw_http_request_flatten_parts =
+  foreign ~from:_lib "http_request_flatten_parts"
+    (ptr http_request @-> returning c_abstract_http_error_t)
 
-(**  Flatten parts into a single multipart/form-data body buffer.    Generates the boundary, headers, and payload for all parts, concatenates them   into `req->body`, and sets the `Content-Type` header on `req`.   Used by transport layers that lack native multipart support or for   consistency.
+(** Flatten parts into a single multipart/form-data body buffer. Generates the boundary, headers,
+    and payload for all parts, concatenates them into `req->body`, and sets the `Content-Type`
+    header on `req`. Used by transport layers that lack native multipart support or for consistency.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let http_request_flatten_parts _arg_0 =
   let _out_0 = Ctypes.allocate http_request _arg_0 in
   let _ret = _raw_http_request_flatten_parts _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Foreign C declaration. *)
 module CmpModality = struct
@@ -1502,15 +1679,14 @@ module CmpModality = struct
   let cmp_modality_multiprocess_actor = 5
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `CMP_MODALITY_SYNC_SINGLE  (** Enumerator tag. *)
+  type t =
+    [ `CMP_MODALITY_SYNC_SINGLE  (** Enumerator tag. *)
     | `CMP_MODALITY_SYNC_MULTI  (** Enumerator tag. *)
     | `CMP_MODALITY_ASYNC_SINGLE  (** Enumerator tag. *)
     | `CMP_MODALITY_ASYNC_MULTI  (** Enumerator tag. *)
     | `CMP_MODALITY_GREENTHREADS  (** Enumerator tag. *)
     | `CMP_MODALITY_MULTIPROCESS_ACTOR  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -1575,7 +1751,9 @@ let cmp_progress_binding : cmp_progress_binding structure typ = structure "CmpPr
 let cmp_progress_binding_ui_component = field cmp_progress_binding "ui_component" (ptr void)
 
 (** < Pointer to UI component state *)
-let cmp_progress_binding_update_progress = field cmp_progress_binding "update_progress" (Foreign.funptr ((ptr void) @-> float @-> returning c_abstract_http_error_t))
+let cmp_progress_binding_update_progress =
+  field cmp_progress_binding "update_progress"
+    (Foreign.funptr (ptr void @-> float @-> returning c_abstract_http_error_t))
 
 (** < Callback for updating progress *)
 let cmp_progress_binding_cancel_requested = field cmp_progress_binding "cancel_requested" int32_t
@@ -1590,30 +1768,43 @@ let cmp_progress_binding_context = field cmp_progress_binding "context" (ptr voi
 let () = seal cmp_progress_binding
 
 (** Foreign C declaration. *)
-type cmp_framework_ui_hook_fn = (unit ptr -> unit ptr -> float -> c_abstract_http_error_t)
+type cmp_framework_ui_hook_fn = unit ptr -> unit ptr -> float -> c_abstract_http_error_t
 
 (** Ctypes descriptor for cmp_framework_ui_hook_fn. *)
-let cmp_framework_ui_hook_fn : cmp_framework_ui_hook_fn typ = (Foreign.funptr ((ptr void) @-> (ptr void) @-> float @-> returning c_abstract_http_error_t))
+let cmp_framework_ui_hook_fn : cmp_framework_ui_hook_fn typ =
+  Foreign.funptr (ptr void @-> ptr void @-> float @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for cmp_http_modality_adapter. *)
-let _raw_cmp_http_modality_adapter = foreign ~from:_lib "cmp_http_modality_adapter" (int32_t @-> (ptr execution_modality) @-> returning c_abstract_http_error_t)
+let _raw_cmp_http_modality_adapter =
+  foreign ~from:_lib "cmp_http_modality_adapter"
+    (int32_t @-> ptr execution_modality @-> returning c_abstract_http_error_t)
 
-(**  Converts a c-multiplatform modality to a c-abstract-http modality.
+(** Converts a c-multiplatform modality to a c-abstract-http modality.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let cmp_http_modality_adapter _arg_0 =
   let _out_1 = Ctypes.allocate execution_modality (ExecutionModality.of_int 0) in
   let _ret = _raw_cmp_http_modality_adapter _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
-(**  Injects c-multiplatform configuration into the HTTP configuration.    Applies the framework's modality and thread pool limits to the HTTP layer. *)
-let cmp_http_inject_config = foreign ~from:_lib "cmp_http_inject_config" ((ptr cmp_app_config) @-> (ptr http_config) @-> returning c_abstract_http_error_t)
+(** Injects c-multiplatform configuration into the HTTP configuration. Applies the framework's
+    modality and thread pool limits to the HTTP layer. *)
+let cmp_http_inject_config =
+  foreign ~from:_lib "cmp_http_inject_config"
+    (ptr cmp_app_config @-> ptr http_config @-> returning c_abstract_http_error_t)
 
-(**  Default progress callback that hooks into the CmpProgressBinding. *)
-let cmp_http_progress_adapter = foreign ~from:_lib "cmp_http_progress_adapter" (size_t @-> size_t @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Default progress callback that hooks into the CmpProgressBinding. *)
+let cmp_http_progress_adapter =
+  foreign ~from:_lib "cmp_http_progress_adapter"
+    (size_t @-> size_t @-> ptr void @-> returning c_abstract_http_error_t)
 
-(**  Bind a `CmpProgressBinding` (progress hook + cooperative cancellation   flag) onto an `HttpRequest`.    Configures `req->on_progress`, `req->on_progress_user_data`, and   `req->cancel_token` (`&binding->cancel_requested`). Passing `binding == NULL`   detaches any active CMP binding from `req`. *)
-let cmp_http_bind_request = foreign ~from:_lib "cmp_http_bind_request" ((ptr http_request) @-> (ptr cmp_progress_binding) @-> returning c_abstract_http_error_t)
+(** Bind a `CmpProgressBinding` (progress hook + cooperative cancellation flag) onto an
+    `HttpRequest`. Configures `req->on_progress`, `req->on_progress_user_data`, and
+    `req->cancel_token` (`&binding->cancel_requested`). Passing `binding == NULL` detaches any
+    active CMP binding from `req`. *)
+let cmp_http_bind_request =
+  foreign ~from:_lib "cmp_http_bind_request"
+    (ptr http_request @-> ptr cmp_progress_binding @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 module HttpLoopEvent = struct
@@ -1627,12 +1818,11 @@ module HttpLoopEvent = struct
   let http_loop_error = 4
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_LOOP_READ  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_LOOP_READ  (** Enumerator tag. *)
     | `HTTP_LOOP_WRITE  (** Enumerator tag. *)
     | `HTTP_LOOP_ERROR  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -1681,14 +1871,13 @@ module HttpLoopBackend = struct
   let http_loop_backend_iocp = 4
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `HTTP_LOOP_BACKEND_AUTO  (** Enumerator tag. *)
+  type t =
+    [ `HTTP_LOOP_BACKEND_AUTO  (** Enumerator tag. *)
     | `HTTP_LOOP_BACKEND_SELECT  (** Enumerator tag. *)
     | `HTTP_LOOP_BACKEND_EPOLL  (** Enumerator tag. *)
     | `HTTP_LOOP_BACKEND_KQUEUE  (** Enumerator tag. *)
     | `HTTP_LOOP_BACKEND_IOCP  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -1724,16 +1913,21 @@ type http_loop_backend = HttpLoopBackend.t
 let http_loop_backend : http_loop_backend typ = HttpLoopBackend.t_view
 
 (** Foreign C declaration. *)
-type http_loop_cb = (modality_event_loop structure ptr -> int32 -> int32 -> unit ptr -> c_abstract_http_error_t)
+type http_loop_cb =
+  modality_event_loop structure ptr -> int32 -> int32 -> unit ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for http_loop_cb. *)
-let http_loop_cb : http_loop_cb typ = (Foreign.funptr ((ptr modality_event_loop) @-> int32_t @-> int32_t @-> (ptr void) @-> returning c_abstract_http_error_t))
+let http_loop_cb : http_loop_cb typ =
+  Foreign.funptr
+    (ptr modality_event_loop @-> int32_t @-> int32_t @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
-type http_timer_cb = (modality_event_loop structure ptr -> int32 -> unit ptr -> unit ptr)
+type http_timer_cb = modality_event_loop structure ptr -> int32 -> unit ptr -> unit ptr
 
 (** Ctypes descriptor for http_timer_cb. *)
-let http_timer_cb : http_timer_cb typ = (Foreign.funptr ((ptr modality_event_loop) @-> int32_t @-> (ptr void) @-> returning (ptr void)))
+let http_timer_cb : http_timer_cb typ =
+  Foreign.funptr (ptr modality_event_loop @-> int32_t @-> ptr void @-> returning (ptr void))
 
 (** Foreign C declaration. *)
 type http_loop_hooks
@@ -1744,96 +1938,137 @@ let http_loop_hooks : http_loop_hooks structure typ = structure "HttpLoopHooks"
 (** Struct field descriptor. *)
 let http_loop_hooks_external_context = field http_loop_hooks "external_context" (ptr void)
 
-(**  Polling Hooks *)
-let http_loop_hooks_add_fd = field http_loop_hooks "add_fd" (Foreign.funptr ((ptr void) @-> int32_t @-> int32_t @-> http_loop_cb @-> (ptr void) @-> returning c_abstract_http_error_t))
+(** Polling Hooks *)
+let http_loop_hooks_add_fd =
+  field http_loop_hooks "add_fd"
+    (Foreign.funptr
+       (ptr void @-> int32_t @-> int32_t @-> http_loop_cb @-> ptr void
+      @-> returning c_abstract_http_error_t))
 
 (** < Register file descriptor *)
-let http_loop_hooks_mod_fd = field http_loop_hooks "mod_fd" (Foreign.funptr ((ptr void) @-> int32_t @-> int32_t @-> returning c_abstract_http_error_t))
+let http_loop_hooks_mod_fd =
+  field http_loop_hooks "mod_fd"
+    (Foreign.funptr (ptr void @-> int32_t @-> int32_t @-> returning c_abstract_http_error_t))
 
 (** < Modify file descriptor events *)
-let http_loop_hooks_remove_fd = field http_loop_hooks "remove_fd" (Foreign.funptr ((ptr void) @-> int32_t @-> returning c_abstract_http_error_t))
+let http_loop_hooks_remove_fd =
+  field http_loop_hooks "remove_fd"
+    (Foreign.funptr (ptr void @-> int32_t @-> returning c_abstract_http_error_t))
 
-(**  Timer Hooks *)
-let http_loop_hooks_add_timer = field http_loop_hooks "add_timer" (Foreign.funptr ((ptr void) @-> (ptr void) @-> http_timer_cb @-> (ptr void) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+(** Timer Hooks *)
+let http_loop_hooks_add_timer =
+  field http_loop_hooks "add_timer"
+    (Foreign.funptr
+       (ptr void @-> ptr void @-> http_timer_cb @-> ptr void @-> ptr int32_t
+      @-> returning c_abstract_http_error_t))
 
 (** < Register a timer *)
-let http_loop_hooks_cancel_timer = field http_loop_hooks "cancel_timer" (Foreign.funptr ((ptr void) @-> int32_t @-> returning c_abstract_http_error_t))
+let http_loop_hooks_cancel_timer =
+  field http_loop_hooks "cancel_timer"
+    (Foreign.funptr (ptr void @-> int32_t @-> returning c_abstract_http_error_t))
 
-(**  Wakeup Hook *)
-let http_loop_hooks_wakeup = field http_loop_hooks "wakeup" (Foreign.funptr ((ptr void) @-> returning c_abstract_http_error_t))
+(** Wakeup Hook *)
+let http_loop_hooks_wakeup =
+  field http_loop_hooks "wakeup" (Foreign.funptr (ptr void @-> returning c_abstract_http_error_t))
 
 (** Seals the http_loop_hooks layout. *)
 let () = seal http_loop_hooks
 
 (** Raw Ctypes foreign binding for http_loop_init. *)
-let _raw_http_loop_init = foreign ~from:_lib "http_loop_init" ((ptr (ptr modality_event_loop)) @-> returning c_abstract_http_error_t)
+let _raw_http_loop_init =
+  foreign ~from:_lib "http_loop_init"
+    (ptr (ptr modality_event_loop) @-> returning c_abstract_http_error_t)
 
-(**  Initialize an event loop context using the platform's optimal backend.
+(** Initialize an event loop context using the platform's optimal backend.
     @param () Unit argument.
     @return Wrapped call result. *)
 let http_loop_init () =
   let _out_0 = Ctypes.allocate (ptr modality_event_loop) (from_voidp modality_event_loop null) in
   let _ret = _raw_http_loop_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_loop_init_with_backend. *)
-let _raw_http_loop_init_with_backend = foreign ~from:_lib "http_loop_init_with_backend" ((ptr (ptr modality_event_loop)) @-> http_loop_backend @-> returning c_abstract_http_error_t)
+let _raw_http_loop_init_with_backend =
+  foreign ~from:_lib "http_loop_init_with_backend"
+    (ptr (ptr modality_event_loop) @-> http_loop_backend @-> returning c_abstract_http_error_t)
 
-(**  Initialize an event loop context with an explicit I/O backend.
+(** Initialize an event loop context with an explicit I/O backend.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let http_loop_init_with_backend _arg_1 =
   let _out_0 = Ctypes.allocate (ptr modality_event_loop) (from_voidp modality_event_loop null) in
   let _ret = _raw_http_loop_init_with_backend _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for http_loop_get_backend. *)
-let _raw_http_loop_get_backend = foreign ~from:_lib "http_loop_get_backend" ((ptr modality_event_loop) @-> (ptr http_loop_backend) @-> returning c_abstract_http_error_t)
+let _raw_http_loop_get_backend =
+  foreign ~from:_lib "http_loop_get_backend"
+    (ptr modality_event_loop @-> ptr http_loop_backend @-> returning c_abstract_http_error_t)
 
-(**  Query the active I/O multiplexing backend of an event loop.
+(** Query the active I/O multiplexing backend of an event loop.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let http_loop_get_backend _arg_0 =
   let _out_1 = Ctypes.allocate http_loop_backend (HttpLoopBackend.of_int 0) in
   let _ret = _raw_http_loop_get_backend _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Raw Ctypes foreign binding for http_loop_init_external. *)
-let _raw_http_loop_init_external = foreign ~from:_lib "http_loop_init_external" ((ptr (ptr modality_event_loop)) @-> (ptr http_loop_hooks) @-> returning c_abstract_http_error_t)
+let _raw_http_loop_init_external =
+  foreign ~from:_lib "http_loop_init_external"
+    (ptr (ptr modality_event_loop) @-> ptr http_loop_hooks @-> returning c_abstract_http_error_t)
 
-(**  Initialize an event loop context that proxies to an external reactor.
+(** Initialize an event loop context that proxies to an external reactor.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let http_loop_init_external _arg_1 =
   let _out_0 = Ctypes.allocate (ptr modality_event_loop) (from_voidp modality_event_loop null) in
   let _ret = _raw_http_loop_init_external _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Free an event loop context. *)
-let http_loop_free = foreign ~from:_lib "http_loop_free" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Free an event loop context. *)
+let http_loop_free =
+  foreign ~from:_lib "http_loop_free" (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
-(**  Run the event loop. Mimics Node's uv_run.   Blocks until no more active handles/timers exist or stop is called. *)
-let http_loop_run = foreign ~from:_lib ~release_runtime_lock:true "http_loop_run" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Run the event loop. Mimics Node's uv_run. Blocks until no more active handles/timers exist or
+    stop is called. *)
+let http_loop_run =
+  foreign ~from:_lib ~release_runtime_lock:true "http_loop_run"
+    (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
-(**  Run a single iteration of the event loop.   Non-blocking by default. Useful for hooking into a framework's idle phase   (e.g. cmp_run_loop). *)
-let http_loop_tick = foreign ~from:_lib ~release_runtime_lock:true "http_loop_tick" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Run a single iteration of the event loop. Non-blocking by default. Useful for hooking into a
+    framework's idle phase (e.g. cmp_run_loop). *)
+let http_loop_tick =
+  foreign ~from:_lib ~release_runtime_lock:true "http_loop_tick"
+    (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
-(**  Stop the event loop from running further. *)
-let http_loop_stop = foreign ~from:_lib "http_loop_stop" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Stop the event loop from running further. *)
+let http_loop_stop =
+  foreign ~from:_lib "http_loop_stop" (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
-(**  Register a file descriptor/socket for polling. *)
-let http_loop_add_fd = foreign ~from:_lib "http_loop_add_fd" ((ptr modality_event_loop) @-> int32_t @-> int32_t @-> http_loop_cb @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Register a file descriptor/socket for polling. *)
+let http_loop_add_fd =
+  foreign ~from:_lib "http_loop_add_fd"
+    (ptr modality_event_loop @-> int32_t @-> int32_t @-> http_loop_cb @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
-(**  Modify the polled events for a file descriptor. *)
-let http_loop_mod_fd = foreign ~from:_lib "http_loop_mod_fd" ((ptr modality_event_loop) @-> int32_t @-> int32_t @-> returning c_abstract_http_error_t)
+(** Modify the polled events for a file descriptor. *)
+let http_loop_mod_fd =
+  foreign ~from:_lib "http_loop_mod_fd"
+    (ptr modality_event_loop @-> int32_t @-> int32_t @-> returning c_abstract_http_error_t)
 
-(**  Remove a file descriptor from polling. *)
-let http_loop_remove_fd = foreign ~from:_lib "http_loop_remove_fd" ((ptr modality_event_loop) @-> int32_t @-> returning c_abstract_http_error_t)
+(** Remove a file descriptor from polling. *)
+let http_loop_remove_fd =
+  foreign ~from:_lib "http_loop_remove_fd"
+    (ptr modality_event_loop @-> int32_t @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for http_loop_add_timer. *)
-let _raw_http_loop_add_timer = foreign ~from:_lib "http_loop_add_timer" ((ptr modality_event_loop) @-> (ptr void) @-> http_timer_cb @-> (ptr void) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+let _raw_http_loop_add_timer =
+  foreign ~from:_lib "http_loop_add_timer"
+    (ptr modality_event_loop @-> ptr void @-> http_timer_cb @-> ptr void @-> ptr int32_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Register a timeout using the internal min-heap.
+(** Register a timeout using the internal min-heap.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -1842,237 +2077,343 @@ let _raw_http_loop_add_timer = foreign ~from:_lib "http_loop_add_timer" ((ptr mo
 let http_loop_add_timer _arg_0 _arg_1 _arg_2 _arg_3 =
   let _out_4 = Ctypes.allocate int32_t 0l in
   let _ret = _raw_http_loop_add_timer _arg_0 _arg_1 _arg_2 _arg_3 _out_4 in
-  (_ret, (!@ _out_4))
+  (_ret, !@_out_4)
 
-(**  Cancel a timer. *)
-let http_loop_cancel_timer = foreign ~from:_lib "http_loop_cancel_timer" ((ptr modality_event_loop) @-> int32_t @-> returning c_abstract_http_error_t)
+(** Cancel a timer. *)
+let http_loop_cancel_timer =
+  foreign ~from:_lib "http_loop_cancel_timer"
+    (ptr modality_event_loop @-> int32_t @-> returning c_abstract_http_error_t)
 
-(**  Signal the event loop to wake up from an external thread.   Used for connecting WinHTTP's asynchronous callbacks. *)
-let http_loop_wakeup = foreign ~from:_lib "http_loop_wakeup" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Signal the event loop to wake up from an external thread. Used for connecting WinHTTP's
+    asynchronous callbacks. *)
+let http_loop_wakeup =
+  foreign ~from:_lib "http_loop_wakeup"
+    (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for c_abstract_http_get_time_ms. *)
-let _raw_c_abstract_http_get_time_ms = foreign ~from:_lib "c_abstract_http_get_time_ms" ((ptr int64_t) @-> returning c_abstract_http_error_t)
+let _raw_c_abstract_http_get_time_ms =
+  foreign ~from:_lib "c_abstract_http_get_time_ms"
+    (ptr int64_t @-> returning c_abstract_http_error_t)
 
-(**  Retrieve the current monotonic/wall clock timestamp in milliseconds.
+(** Retrieve the current monotonic/wall clock timestamp in milliseconds.
     @param () Unit argument.
     @return Wrapped call result. *)
 let c_abstract_http_get_time_ms () =
   let _out_0 = Ctypes.allocate int64_t 0L in
   let _ret = _raw_c_abstract_http_get_time_ms _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for real_c_abstract_http_get_time_ms. *)
-let _raw_real_c_abstract_http_get_time_ms = foreign ~from:_lib "real_c_abstract_http_get_time_ms" ((ptr int64_t) @-> returning c_abstract_http_error_t)
+let _raw_real_c_abstract_http_get_time_ms =
+  foreign ~from:_lib "real_c_abstract_http_get_time_ms"
+    (ptr int64_t @-> returning c_abstract_http_error_t)
 
-(**  Unmocked implementation of `c_abstract_http_get_time_ms`.
+(** Unmocked implementation of `c_abstract_http_get_time_ms`.
     @param () Unit argument.
     @return Wrapped call result. *)
 let real_c_abstract_http_get_time_ms () =
   let _out_0 = Ctypes.allocate int64_t 0L in
   let _ret = _raw_real_c_abstract_http_get_time_ms _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Clear the stop_requested flag on an event loop for test reuse. *)
-let abstract_http_event_loop_test_unstop = foreign ~from:_lib "abstract_http_event_loop_test_unstop" ((ptr modality_event_loop) @-> returning c_abstract_http_error_t)
+(** Clear the stop_requested flag on an event loop for test reuse. *)
+let abstract_http_event_loop_test_unstop =
+  foreign ~from:_lib "abstract_http_event_loop_test_unstop"
+    (ptr modality_event_loop @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
-type abstract_http_thread_task_cb = (unit ptr -> unit ptr)
+type abstract_http_thread_task_cb = unit ptr -> unit ptr
 
 (** Ctypes descriptor for abstract_http_thread_task_cb. *)
-let abstract_http_thread_task_cb : abstract_http_thread_task_cb typ = (Foreign.funptr ((ptr void) @-> returning (ptr void)))
+let abstract_http_thread_task_cb : abstract_http_thread_task_cb typ =
+  Foreign.funptr (ptr void @-> returning (ptr void))
 
 (** Foreign C declaration. *)
 type abstract_http_thread_pool_hooks
 
 (** Ctypes structure descriptor for abstract_http_thread_pool_hooks. *)
-let abstract_http_thread_pool_hooks : abstract_http_thread_pool_hooks structure typ = structure "AbstractHttpThreadPoolHooks"
+let abstract_http_thread_pool_hooks : abstract_http_thread_pool_hooks structure typ =
+  structure "AbstractHttpThreadPoolHooks"
 
 (** Struct field descriptor. *)
-let abstract_http_thread_pool_hooks_external_context = field abstract_http_thread_pool_hooks "external_context" (ptr void)
+let abstract_http_thread_pool_hooks_external_context =
+  field abstract_http_thread_pool_hooks "external_context" (ptr void)
 
 (** < Context passed to hooks *)
-let abstract_http_thread_pool_hooks_push = field abstract_http_thread_pool_hooks "push" (Foreign.funptr ((ptr void) @-> abstract_http_thread_task_cb @-> (ptr void) @-> returning c_abstract_http_error_t))
+let abstract_http_thread_pool_hooks_push =
+  field abstract_http_thread_pool_hooks "push"
+    (Foreign.funptr
+       (ptr void @-> abstract_http_thread_task_cb @-> ptr void @-> returning c_abstract_http_error_t))
 
 (** Seals the abstract_http_thread_pool_hooks layout. *)
 let () = seal abstract_http_thread_pool_hooks
 
-(**  Opaque mutex type. *)
+(** Opaque mutex type. *)
 type abstract_http_mutex
 
 (** Ctypes structure descriptor for abstract_http_mutex. *)
 let abstract_http_mutex : abstract_http_mutex structure typ = structure "AbstractHttpMutex"
 
-(**  Opaque condition variable type. *)
+(** Opaque condition variable type. *)
 type abstract_http_cond
 
 (** Ctypes structure descriptor for abstract_http_cond. *)
 let abstract_http_cond : abstract_http_cond structure typ = structure "AbstractHttpCond"
 
 (** Raw Ctypes foreign binding for abstract_http_mutex_init. *)
-let _raw_abstract_http_mutex_init = foreign ~from:_lib "abstract_http_mutex_init" ((ptr (ptr abstract_http_mutex)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_mutex_init =
+  foreign ~from:_lib "abstract_http_mutex_init"
+    (ptr (ptr abstract_http_mutex) @-> returning c_abstract_http_error_t)
 
-(**  Initialize a mutex.
+(** Initialize a mutex.
     @param () Unit argument.
     @return Wrapped call result. *)
 let abstract_http_mutex_init () =
   let _out_0 = Ctypes.allocate (ptr abstract_http_mutex) (from_voidp abstract_http_mutex null) in
   let _ret = _raw_abstract_http_mutex_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Lock a mutex. *)
-let abstract_http_mutex_lock = foreign ~from:_lib "abstract_http_mutex_lock" ((ptr abstract_http_mutex) @-> returning c_abstract_http_error_t)
+(** Lock a mutex. *)
+let abstract_http_mutex_lock =
+  foreign ~from:_lib "abstract_http_mutex_lock"
+    (ptr abstract_http_mutex @-> returning c_abstract_http_error_t)
 
-(**  Unlock a mutex. *)
-let abstract_http_mutex_unlock = foreign ~from:_lib "abstract_http_mutex_unlock" ((ptr abstract_http_mutex) @-> returning c_abstract_http_error_t)
+(** Unlock a mutex. *)
+let abstract_http_mutex_unlock =
+  foreign ~from:_lib "abstract_http_mutex_unlock"
+    (ptr abstract_http_mutex @-> returning c_abstract_http_error_t)
 
-(**  Free a mutex wrapper. *)
-let abstract_http_mutex_free = foreign ~from:_lib "abstract_http_mutex_free" ((ptr abstract_http_mutex) @-> returning c_abstract_http_error_t)
+(** Free a mutex wrapper. *)
+let abstract_http_mutex_free =
+  foreign ~from:_lib "abstract_http_mutex_free"
+    (ptr abstract_http_mutex @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_cond_init. *)
-let _raw_abstract_http_cond_init = foreign ~from:_lib "abstract_http_cond_init" ((ptr (ptr abstract_http_cond)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_cond_init =
+  foreign ~from:_lib "abstract_http_cond_init"
+    (ptr (ptr abstract_http_cond) @-> returning c_abstract_http_error_t)
 
-(**  Initialize a condition variable.
+(** Initialize a condition variable.
     @param () Unit argument.
     @return Wrapped call result. *)
 let abstract_http_cond_init () =
   let _out_0 = Ctypes.allocate (ptr abstract_http_cond) (from_voidp abstract_http_cond null) in
   let _ret = _raw_abstract_http_cond_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Wait on a condition variable. *)
-let abstract_http_cond_wait = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_cond_wait" ((ptr abstract_http_cond) @-> (ptr abstract_http_mutex) @-> returning c_abstract_http_error_t)
+(** Wait on a condition variable. *)
+let abstract_http_cond_wait =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_cond_wait"
+    (ptr abstract_http_cond @-> ptr abstract_http_mutex @-> returning c_abstract_http_error_t)
 
-(**  Signal a condition variable (wake one). *)
-let abstract_http_cond_signal = foreign ~from:_lib "abstract_http_cond_signal" ((ptr abstract_http_cond) @-> returning c_abstract_http_error_t)
+(** Signal a condition variable (wake one). *)
+let abstract_http_cond_signal =
+  foreign ~from:_lib "abstract_http_cond_signal"
+    (ptr abstract_http_cond @-> returning c_abstract_http_error_t)
 
-(**  Broadcast a condition variable (wake all). *)
-let abstract_http_cond_broadcast = foreign ~from:_lib "abstract_http_cond_broadcast" ((ptr abstract_http_cond) @-> returning c_abstract_http_error_t)
+(** Broadcast a condition variable (wake all). *)
+let abstract_http_cond_broadcast =
+  foreign ~from:_lib "abstract_http_cond_broadcast"
+    (ptr abstract_http_cond @-> returning c_abstract_http_error_t)
 
-(**  Free a condition variable. *)
-let abstract_http_cond_free = foreign ~from:_lib "abstract_http_cond_free" ((ptr abstract_http_cond) @-> returning c_abstract_http_error_t)
+(** Free a condition variable. *)
+let abstract_http_cond_free =
+  foreign ~from:_lib "abstract_http_cond_free"
+    (ptr abstract_http_cond @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_thread_pool_init. *)
-let _raw_abstract_http_thread_pool_init = foreign ~from:_lib "abstract_http_thread_pool_init" ((ptr (ptr abstract_http_thread_pool)) @-> size_t @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_thread_pool_init =
+  foreign ~from:_lib "abstract_http_thread_pool_init"
+    (ptr (ptr abstract_http_thread_pool) @-> size_t @-> returning c_abstract_http_error_t)
 
-(**  Initialize a thread pool.
+(** Initialize a thread pool.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let abstract_http_thread_pool_init _arg_1 =
-  let _out_0 = Ctypes.allocate (ptr abstract_http_thread_pool) (from_voidp abstract_http_thread_pool null) in
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_thread_pool) (from_voidp abstract_http_thread_pool null)
+  in
   let _ret = _raw_abstract_http_thread_pool_init _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
 (** Raw Ctypes foreign binding for abstract_http_thread_pool_init_external. *)
-let _raw_abstract_http_thread_pool_init_external = foreign ~from:_lib "abstract_http_thread_pool_init_external" ((ptr (ptr abstract_http_thread_pool)) @-> (ptr abstract_http_thread_pool_hooks) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_thread_pool_init_external =
+  foreign ~from:_lib "abstract_http_thread_pool_init_external"
+    (ptr (ptr abstract_http_thread_pool)
+    @-> ptr abstract_http_thread_pool_hooks
+    @-> returning c_abstract_http_error_t)
 
-(**  Initialize a thread pool that delegates tasks to an external worker   pool.
+(** Initialize a thread pool that delegates tasks to an external worker pool.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let abstract_http_thread_pool_init_external _arg_1 =
-  let _out_0 = Ctypes.allocate (ptr abstract_http_thread_pool) (from_voidp abstract_http_thread_pool null) in
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_thread_pool) (from_voidp abstract_http_thread_pool null)
+  in
   let _ret = _raw_abstract_http_thread_pool_init_external _out_0 _arg_1 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Push a task to the thread pool queue. *)
-let abstract_http_thread_pool_push = foreign ~from:_lib "abstract_http_thread_pool_push" ((ptr abstract_http_thread_pool) @-> abstract_http_thread_task_cb @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Push a task to the thread pool queue. *)
+let abstract_http_thread_pool_push =
+  foreign ~from:_lib "abstract_http_thread_pool_push"
+    (ptr abstract_http_thread_pool @-> abstract_http_thread_task_cb @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
-(**  Destroy the thread pool, waiting for tasks to complete. *)
-let abstract_http_thread_pool_free = foreign ~from:_lib "abstract_http_thread_pool_free" ((ptr abstract_http_thread_pool) @-> returning c_abstract_http_error_t)
+(** Destroy the thread pool, waiting for tasks to complete. *)
+let abstract_http_thread_pool_free =
+  foreign ~from:_lib "abstract_http_thread_pool_free"
+    (ptr abstract_http_thread_pool @-> returning c_abstract_http_error_t)
 
-(**  Opaque structure representing a Thread Local Storage key. *)
+(** Opaque structure representing a Thread Local Storage key. *)
 type abstract_http_tls_key
 
 (** Ctypes structure descriptor for abstract_http_tls_key. *)
 let abstract_http_tls_key : abstract_http_tls_key structure typ = structure "AbstractHttpTlsKey"
 
-(**  Sets a thread-local value for the given key. *)
-let abstract_http_tls_set = foreign ~from:_lib "abstract_http_tls_set" ((ptr abstract_http_tls_key) @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Raw Ctypes foreign binding for abstract_http_tls_key_create. *)
+let _raw_abstract_http_tls_key_create =
+  foreign ~from:_lib "abstract_http_tls_key_create"
+    (ptr (ptr abstract_http_tls_key)
+    @-> Foreign.funptr (ptr void @-> returning void)
+    @-> returning c_abstract_http_error_t)
+
+(** Creates a new TLS key.
+    @param _arg_1 Input argument.
+    @return Wrapped call result. *)
+let abstract_http_tls_key_create _arg_1 =
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_tls_key) (from_voidp abstract_http_tls_key null)
+  in
+  let _ret = _raw_abstract_http_tls_key_create _out_0 _arg_1 in
+  (_ret, !@_out_0)
+
+(** Sets a thread-local value for the given key. *)
+let abstract_http_tls_set =
+  foreign ~from:_lib "abstract_http_tls_set"
+    (ptr abstract_http_tls_key @-> ptr void @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_tls_get. *)
-let _raw_abstract_http_tls_get = foreign ~from:_lib "abstract_http_tls_get" ((ptr abstract_http_tls_key) @-> (ptr (ptr void)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_tls_get =
+  foreign ~from:_lib "abstract_http_tls_get"
+    (ptr abstract_http_tls_key @-> ptr (ptr void) @-> returning c_abstract_http_error_t)
 
-(**  Gets the thread-local value for the given key.
+(** Gets the thread-local value for the given key.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_tls_get _arg_0 =
   let _out_1 = Ctypes.allocate (ptr void) null in
   let _ret = _raw_abstract_http_tls_get _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
-(**  Deletes a TLS key. *)
-let abstract_http_tls_key_delete = foreign ~from:_lib "abstract_http_tls_key_delete" ((ptr abstract_http_tls_key) @-> returning c_abstract_http_error_t)
+(** Deletes a TLS key. *)
+let abstract_http_tls_key_delete =
+  foreign ~from:_lib "abstract_http_tls_key_delete"
+    (ptr abstract_http_tls_key @-> returning c_abstract_http_error_t)
 
-(**  Opaque Coroutine state. *)
+(** Opaque Coroutine state. *)
 type abstract_http_coroutine
 
 (** Ctypes structure descriptor for abstract_http_coroutine. *)
-let abstract_http_coroutine : abstract_http_coroutine structure typ = structure "AbstractHttpCoroutine"
+let abstract_http_coroutine : abstract_http_coroutine structure typ =
+  structure "AbstractHttpCoroutine"
 
 (** Foreign C declaration. *)
-type abstract_http_coroutine_cb = (unit ptr -> unit ptr)
+type abstract_http_coroutine_cb = unit ptr -> unit ptr
 
 (** Ctypes descriptor for abstract_http_coroutine_cb. *)
-let abstract_http_coroutine_cb : abstract_http_coroutine_cb typ = (Foreign.funptr ((ptr void) @-> returning (ptr void)))
+let abstract_http_coroutine_cb : abstract_http_coroutine_cb typ =
+  Foreign.funptr (ptr void @-> returning (ptr void))
 
 (** Foreign C declaration. *)
 type abstract_http_coroutine_hooks
 
 (** Ctypes structure descriptor for abstract_http_coroutine_hooks. *)
-let abstract_http_coroutine_hooks : abstract_http_coroutine_hooks structure typ = structure "AbstractHttpCoroutineHooks"
+let abstract_http_coroutine_hooks : abstract_http_coroutine_hooks structure typ =
+  structure "AbstractHttpCoroutineHooks"
 
 (** Struct field descriptor. *)
-let abstract_http_coroutine_hooks_init = field abstract_http_coroutine_hooks "init" (Foreign.funptr ((ptr (ptr abstract_http_coroutine)) @-> size_t @-> abstract_http_coroutine_cb @-> (ptr void) @-> returning c_abstract_http_error_t))
+let abstract_http_coroutine_hooks_init =
+  field abstract_http_coroutine_hooks "init"
+    (Foreign.funptr
+       (ptr (ptr abstract_http_coroutine)
+       @-> size_t @-> abstract_http_coroutine_cb @-> ptr void @-> returning c_abstract_http_error_t
+       ))
 
 (** < Hook for coroutine initialization *)
-let abstract_http_coroutine_hooks_free = field abstract_http_coroutine_hooks "free" (Foreign.funptr ((ptr abstract_http_coroutine) @-> returning c_abstract_http_error_t))
+let abstract_http_coroutine_hooks_free =
+  field abstract_http_coroutine_hooks "free"
+    (Foreign.funptr (ptr abstract_http_coroutine @-> returning c_abstract_http_error_t))
 
 (** < Hook for coroutine destruction *)
-let abstract_http_coroutine_hooks_resume = field abstract_http_coroutine_hooks "resume" (Foreign.funptr ((ptr abstract_http_coroutine) @-> returning c_abstract_http_error_t))
+let abstract_http_coroutine_hooks_resume =
+  field abstract_http_coroutine_hooks "resume"
+    (Foreign.funptr (ptr abstract_http_coroutine @-> returning c_abstract_http_error_t))
 
 (** < Hook for resuming execution *)
-let abstract_http_coroutine_hooks_yield = field abstract_http_coroutine_hooks "yield" (Foreign.funptr (void @-> returning c_abstract_http_error_t))
+let abstract_http_coroutine_hooks_yield =
+  field abstract_http_coroutine_hooks "yield"
+    (Foreign.funptr (void @-> returning c_abstract_http_error_t))
 
 (** < Hook for yielding execution *)
-let abstract_http_coroutine_hooks_is_done = field abstract_http_coroutine_hooks "is_done" (Foreign.funptr ((ptr abstract_http_coroutine) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+let abstract_http_coroutine_hooks_is_done =
+  field abstract_http_coroutine_hooks "is_done"
+    (Foreign.funptr
+       (ptr abstract_http_coroutine @-> ptr int32_t @-> returning c_abstract_http_error_t))
 
 (** Seals the abstract_http_coroutine_hooks layout. *)
 let () = seal abstract_http_coroutine_hooks
 
-(**  Register external coroutine hooks. *)
-let abstract_http_coroutine_set_hooks = foreign ~from:_lib "abstract_http_coroutine_set_hooks" ((ptr abstract_http_coroutine_hooks) @-> returning c_abstract_http_error_t)
+(** Register external coroutine hooks. *)
+let abstract_http_coroutine_set_hooks =
+  foreign ~from:_lib "abstract_http_coroutine_set_hooks"
+    (ptr abstract_http_coroutine_hooks @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_coroutine_init. *)
-let _raw_abstract_http_coroutine_init = foreign ~from:_lib "abstract_http_coroutine_init" ((ptr (ptr abstract_http_coroutine)) @-> size_t @-> abstract_http_coroutine_cb @-> (ptr void) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_coroutine_init =
+  foreign ~from:_lib "abstract_http_coroutine_init"
+    (ptr (ptr abstract_http_coroutine)
+    @-> size_t @-> abstract_http_coroutine_cb @-> ptr void @-> returning c_abstract_http_error_t)
 
-(**  Initialize a new coroutine.
+(** Initialize a new coroutine.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
     @param _arg_3 Input argument.
     @return Wrapped call result. *)
 let abstract_http_coroutine_init _arg_1 _arg_2 _arg_3 =
-  let _out_0 = Ctypes.allocate (ptr abstract_http_coroutine) (from_voidp abstract_http_coroutine null) in
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_coroutine) (from_voidp abstract_http_coroutine null)
+  in
   let _ret = _raw_abstract_http_coroutine_init _out_0 _arg_1 _arg_2 _arg_3 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Free resources associated with a coroutine.   Must be called after the coroutine finishes. *)
-let abstract_http_coroutine_free = foreign ~from:_lib "abstract_http_coroutine_free" ((ptr abstract_http_coroutine) @-> returning c_abstract_http_error_t)
+(** Free resources associated with a coroutine. Must be called after the coroutine finishes. *)
+let abstract_http_coroutine_free =
+  foreign ~from:_lib "abstract_http_coroutine_free"
+    (ptr abstract_http_coroutine @-> returning c_abstract_http_error_t)
 
-(**  Transfer execution to the coroutine.   The caller will block until the coroutine calls   `abstract_http_coroutine_yield` or finishes. *)
-let abstract_http_coroutine_resume = foreign ~from:_lib "abstract_http_coroutine_resume" ((ptr abstract_http_coroutine) @-> returning c_abstract_http_error_t)
+(** Transfer execution to the coroutine. The caller will block until the coroutine calls
+    `abstract_http_coroutine_yield` or finishes. *)
+let abstract_http_coroutine_resume =
+  foreign ~from:_lib "abstract_http_coroutine_resume"
+    (ptr abstract_http_coroutine @-> returning c_abstract_http_error_t)
 
-(**  Yield execution back to the resumer.   MUST be called from within the currently active coroutine. *)
-let abstract_http_coroutine_yield = foreign ~from:_lib "abstract_http_coroutine_yield" (void @-> returning c_abstract_http_error_t)
+(** Yield execution back to the resumer. MUST be called from within the currently active coroutine.
+*)
+let abstract_http_coroutine_yield =
+  foreign ~from:_lib "abstract_http_coroutine_yield" (void @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_coroutine_is_done. *)
-let _raw_abstract_http_coroutine_is_done = foreign ~from:_lib "abstract_http_coroutine_is_done" ((ptr abstract_http_coroutine) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_coroutine_is_done =
+  foreign ~from:_lib "abstract_http_coroutine_is_done"
+    (ptr abstract_http_coroutine @-> ptr int32_t @-> returning c_abstract_http_error_t)
 
-(**  Check if the coroutine has finished executing.
+(** Check if the coroutine has finished executing.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_coroutine_is_done _arg_0 =
   let _out_1 = Ctypes.allocate int32_t 0l in
   let _ret = _raw_abstract_http_coroutine_is_done _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Foreign C declaration. *)
 module AbstractHttpMessageType = struct
@@ -2089,13 +2430,12 @@ module AbstractHttpMessageType = struct
   let abstract_http_msg_custom = 1000
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `ABSTRACT_HTTP_MSG_HTTP_SEND  (** Enumerator tag. *)
+  type t =
+    [ `ABSTRACT_HTTP_MSG_HTTP_SEND  (** Enumerator tag. *)
     | `ABSTRACT_HTTP_MSG_HTTP_RESPONSE  (** Enumerator tag. *)
     | `ABSTRACT_HTTP_MSG_SHUTDOWN  (** Enumerator tag. *)
     | `ABSTRACT_HTTP_MSG_CUSTOM  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -2128,7 +2468,7 @@ type abstract_http_message_type = AbstractHttpMessageType.t
 (** Ctypes view for abstract_http_message_type. *)
 let abstract_http_message_type : abstract_http_message_type typ = AbstractHttpMessageType.t_view
 
-(**  Opaque Actor type. *)
+(** Opaque Actor type. *)
 type abstract_http_actor
 
 (** Ctypes structure descriptor for abstract_http_actor. *)
@@ -2150,79 +2490,123 @@ let abstract_http_message_payload = field abstract_http_message "payload" (ptr v
 let abstract_http_message_sender = field abstract_http_message "sender" (ptr abstract_http_actor)
 
 (** < The actor that sent this message *)
-let abstract_http_message_receiver = field abstract_http_message "receiver" (ptr abstract_http_actor)
+let abstract_http_message_receiver =
+  field abstract_http_message "receiver" (ptr abstract_http_actor)
 
 (** Seals the abstract_http_message layout. *)
 let () = seal abstract_http_message
 
 (** Foreign C declaration. *)
-type abstract_http_actor_handler_cb = (abstract_http_actor structure ptr -> abstract_http_message structure ptr -> c_abstract_http_error_t)
+type abstract_http_actor_handler_cb =
+  abstract_http_actor structure ptr ->
+  abstract_http_message structure ptr ->
+  c_abstract_http_error_t
 
 (** Ctypes descriptor for abstract_http_actor_handler_cb. *)
-let abstract_http_actor_handler_cb : abstract_http_actor_handler_cb typ = (Foreign.funptr ((ptr abstract_http_actor) @-> (ptr abstract_http_message) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_handler_cb : abstract_http_actor_handler_cb typ =
+  Foreign.funptr
+    (ptr abstract_http_actor @-> ptr abstract_http_message @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 type abstract_http_actor_hooks
 
 (** Ctypes structure descriptor for abstract_http_actor_hooks. *)
-let abstract_http_actor_hooks : abstract_http_actor_hooks structure typ = structure "AbstractHttpActorHooks"
+let abstract_http_actor_hooks : abstract_http_actor_hooks structure typ =
+  structure "AbstractHttpActorHooks"
 
 (** Struct field descriptor. *)
-let abstract_http_actor_hooks_bus_init = field abstract_http_actor_hooks "bus_init" (Foreign.funptr ((ptr (ptr abstract_http_message_bus)) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_bus_init =
+  field abstract_http_actor_hooks "bus_init"
+    (Foreign.funptr (ptr (ptr abstract_http_message_bus) @-> returning c_abstract_http_error_t))
 
 (** < Hook for bus initialization *)
-let abstract_http_actor_hooks_bus_free = field abstract_http_actor_hooks "bus_free" (Foreign.funptr ((ptr abstract_http_message_bus) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_bus_free =
+  field abstract_http_actor_hooks "bus_free"
+    (Foreign.funptr (ptr abstract_http_message_bus @-> returning c_abstract_http_error_t))
 
 (** < Hook for bus destruction *)
-let abstract_http_actor_hooks_bus_process = field abstract_http_actor_hooks "bus_process" (Foreign.funptr ((ptr abstract_http_message_bus) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_bus_process =
+  field abstract_http_actor_hooks "bus_process"
+    (Foreign.funptr
+       (ptr abstract_http_message_bus @-> ptr int32_t @-> returning c_abstract_http_error_t))
 
 (** < Hook to process messages *)
-let abstract_http_actor_hooks_actor_spawn = field abstract_http_actor_hooks "actor_spawn" (Foreign.funptr ((ptr abstract_http_message_bus) @-> string @-> abstract_http_actor_handler_cb @-> (ptr void) @-> (ptr (ptr abstract_http_actor)) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_actor_spawn =
+  field abstract_http_actor_hooks "actor_spawn"
+    (Foreign.funptr
+       (ptr abstract_http_message_bus @-> string @-> abstract_http_actor_handler_cb @-> ptr void
+       @-> ptr (ptr abstract_http_actor)
+       @-> returning c_abstract_http_error_t))
 
 (** < Hook for spawning actors *)
-let abstract_http_actor_hooks_actor_send = field abstract_http_actor_hooks "actor_send" (Foreign.funptr ((ptr abstract_http_message_bus) @-> (ptr abstract_http_message) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_actor_send =
+  field abstract_http_actor_hooks "actor_send"
+    (Foreign.funptr
+       (ptr abstract_http_message_bus @-> ptr abstract_http_message
+      @-> returning c_abstract_http_error_t))
 
 (** < Hook for sending messages *)
-let abstract_http_actor_hooks_actor_get_state = field abstract_http_actor_hooks "actor_get_state" (Foreign.funptr ((ptr abstract_http_actor) @-> (ptr (ptr void)) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_actor_get_state =
+  field abstract_http_actor_hooks "actor_get_state"
+    (Foreign.funptr
+       (ptr abstract_http_actor @-> ptr (ptr void) @-> returning c_abstract_http_error_t))
 
 (** < Hook for retrieving state *)
-let abstract_http_actor_hooks_actor_get_name = field abstract_http_actor_hooks "actor_get_name" (Foreign.funptr ((ptr abstract_http_actor) @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t))
+let abstract_http_actor_hooks_actor_get_name =
+  field abstract_http_actor_hooks "actor_get_name"
+    (Foreign.funptr
+       (ptr abstract_http_actor @-> ptr (ptr char) @-> returning c_abstract_http_error_t))
 
 (** Seals the abstract_http_actor_hooks layout. *)
 let () = seal abstract_http_actor_hooks
 
-(**  Register external actor hooks. *)
-let abstract_http_actor_set_hooks = foreign ~from:_lib "abstract_http_actor_set_hooks" ((ptr abstract_http_actor_hooks) @-> returning c_abstract_http_error_t)
+(** Register external actor hooks. *)
+let abstract_http_actor_set_hooks =
+  foreign ~from:_lib "abstract_http_actor_set_hooks"
+    (ptr abstract_http_actor_hooks @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_message_bus_init. *)
-let _raw_abstract_http_message_bus_init = foreign ~from:_lib "abstract_http_message_bus_init" ((ptr (ptr abstract_http_message_bus)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_message_bus_init =
+  foreign ~from:_lib "abstract_http_message_bus_init"
+    (ptr (ptr abstract_http_message_bus) @-> returning c_abstract_http_error_t)
 
-(**  Initialize a new global message bus.
+(** Initialize a new global message bus.
     @param () Unit argument.
     @return Wrapped call result. *)
 let abstract_http_message_bus_init () =
-  let _out_0 = Ctypes.allocate (ptr abstract_http_message_bus) (from_voidp abstract_http_message_bus null) in
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_message_bus) (from_voidp abstract_http_message_bus null)
+  in
   let _ret = _raw_abstract_http_message_bus_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Free a message bus. *)
-let abstract_http_message_bus_free = foreign ~from:_lib "abstract_http_message_bus_free" ((ptr abstract_http_message_bus) @-> returning c_abstract_http_error_t)
+(** Free a message bus. *)
+let abstract_http_message_bus_free =
+  foreign ~from:_lib "abstract_http_message_bus_free"
+    (ptr abstract_http_message_bus @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_message_bus_process. *)
-let _raw_abstract_http_message_bus_process = foreign ~from:_lib "abstract_http_message_bus_process" ((ptr abstract_http_message_bus) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_message_bus_process =
+  foreign ~from:_lib "abstract_http_message_bus_process"
+    (ptr abstract_http_message_bus @-> ptr int32_t @-> returning c_abstract_http_error_t)
 
-(**  Process all pending messages in the bus queue (run the event loop).   Non-blocking if the queue is empty unless blocked explicitly by the   implementation.
+(** Process all pending messages in the bus queue (run the event loop). Non-blocking if the queue is
+    empty unless blocked explicitly by the implementation.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_message_bus_process _arg_0 =
   let _out_1 = Ctypes.allocate int32_t 0l in
   let _ret = _raw_abstract_http_message_bus_process _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Raw Ctypes foreign binding for abstract_http_actor_spawn. *)
-let _raw_abstract_http_actor_spawn = foreign ~from:_lib "abstract_http_actor_spawn" ((ptr abstract_http_message_bus) @-> string @-> abstract_http_actor_handler_cb @-> (ptr void) @-> (ptr (ptr abstract_http_actor)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_actor_spawn =
+  foreign ~from:_lib "abstract_http_actor_spawn"
+    (ptr abstract_http_message_bus @-> string @-> abstract_http_actor_handler_cb @-> ptr void
+    @-> ptr (ptr abstract_http_actor)
+    @-> returning c_abstract_http_error_t)
 
-(**  Spawn a new Actor and register it to the bus.
+(** Spawn a new Actor and register it to the bus.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @param _arg_2 Input argument.
@@ -2231,32 +2615,39 @@ let _raw_abstract_http_actor_spawn = foreign ~from:_lib "abstract_http_actor_spa
 let abstract_http_actor_spawn _arg_0 _arg_1 _arg_2 _arg_3 =
   let _out_4 = Ctypes.allocate (ptr abstract_http_actor) (from_voidp abstract_http_actor null) in
   let _ret = _raw_abstract_http_actor_spawn _arg_0 _arg_1 _arg_2 _arg_3 _out_4 in
-  (_ret, (!@ _out_4))
+  (_ret, !@_out_4)
 
-(**  Send a message directly to a target Actor asynchronously. *)
-let abstract_http_actor_send = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_actor_send" ((ptr abstract_http_message_bus) @-> (ptr abstract_http_message) @-> returning c_abstract_http_error_t)
+(** Send a message directly to a target Actor asynchronously. *)
+let abstract_http_actor_send =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_actor_send"
+    (ptr abstract_http_message_bus @-> ptr abstract_http_message
+   @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_actor_get_state. *)
-let _raw_abstract_http_actor_get_state = foreign ~from:_lib "abstract_http_actor_get_state" ((ptr abstract_http_actor) @-> (ptr (ptr void)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_actor_get_state =
+  foreign ~from:_lib "abstract_http_actor_get_state"
+    (ptr abstract_http_actor @-> ptr (ptr void) @-> returning c_abstract_http_error_t)
 
-(**  Retrieve the state of an actor.
+(** Retrieve the state of an actor.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_actor_get_state _arg_0 =
   let _out_1 = Ctypes.allocate (ptr void) null in
   let _ret = _raw_abstract_http_actor_get_state _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Raw Ctypes foreign binding for abstract_http_actor_get_name. *)
-let _raw_abstract_http_actor_get_name = foreign ~from:_lib "abstract_http_actor_get_name" ((ptr abstract_http_actor) @-> (ptr (ptr char)) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_actor_get_name =
+  foreign ~from:_lib "abstract_http_actor_get_name"
+    (ptr abstract_http_actor @-> ptr (ptr char) @-> returning c_abstract_http_error_t)
 
-(**  Retrieve the name of an actor.
+(** Retrieve the name of an actor.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_actor_get_name _arg_0 =
   let _out_1 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _ret = _raw_abstract_http_actor_get_name _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Foreign C declaration. *)
 type abstract_http_ipc_pipe
@@ -2273,7 +2664,7 @@ let abstract_http_ipc_pipe_write_handle = field abstract_http_ipc_pipe "write_ha
 (** Seals the abstract_http_ipc_pipe layout. *)
 let () = seal abstract_http_ipc_pipe
 
-(**  Opaque process handle. *)
+(** Opaque process handle. *)
 type abstract_http_process
 
 (** Ctypes structure descriptor for abstract_http_process. *)
@@ -2283,137 +2674,182 @@ let abstract_http_process : abstract_http_process structure typ = structure "Abs
 type abstract_http_process_hooks
 
 (** Ctypes structure descriptor for abstract_http_process_hooks. *)
-let abstract_http_process_hooks : abstract_http_process_hooks structure typ = structure "AbstractHttpProcessHooks"
+let abstract_http_process_hooks : abstract_http_process_hooks structure typ =
+  structure "AbstractHttpProcessHooks"
 
-(**  Hook for spawning a process *)
-let abstract_http_process_hooks_spawn = field abstract_http_process_hooks "spawn" (Foreign.funptr ((ptr (ptr abstract_http_process)) @-> (ptr abstract_http_ipc_pipe) @-> (ptr abstract_http_ipc_pipe) @-> returning (ptr void)))
+(** Hook for spawning a process *)
+let abstract_http_process_hooks_spawn =
+  field abstract_http_process_hooks "spawn"
+    (Foreign.funptr
+       (ptr (ptr abstract_http_process)
+       @-> ptr abstract_http_ipc_pipe @-> ptr abstract_http_ipc_pipe
+       @-> returning (ptr void)))
 
-(**  Hook for waiting and freeing a process *)
-let abstract_http_process_hooks_wait_and_free = field abstract_http_process_hooks "wait_and_free" (Foreign.funptr ((ptr abstract_http_process) @-> (ptr int32_t) @-> returning (ptr void)))
+(** Hook for waiting and freeing a process *)
+let abstract_http_process_hooks_wait_and_free =
+  field abstract_http_process_hooks "wait_and_free"
+    (Foreign.funptr (ptr abstract_http_process @-> ptr int32_t @-> returning (ptr void)))
 
-(**  Hook for IPC write *)
-let abstract_http_process_hooks_ipc_write = field abstract_http_process_hooks "ipc_write" (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> returning c_abstract_http_error_t))
+(** Hook for IPC write *)
+let abstract_http_process_hooks_ipc_write =
+  field abstract_http_process_hooks "ipc_write"
+    (Foreign.funptr (ptr void @-> ptr void @-> size_t @-> returning c_abstract_http_error_t))
 
-(**  Hook for IPC read *)
-let abstract_http_process_hooks_ipc_read = field abstract_http_process_hooks "ipc_read" (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> returning c_abstract_http_error_t))
+(** Hook for IPC read *)
+let abstract_http_process_hooks_ipc_read =
+  field abstract_http_process_hooks "ipc_read"
+    (Foreign.funptr (ptr void @-> ptr void @-> size_t @-> returning c_abstract_http_error_t))
 
 (** Seals the abstract_http_process_hooks layout. *)
 let () = seal abstract_http_process_hooks
 
-(**  Register external process hooks. *)
-let abstract_http_process_set_hooks = foreign ~from:_lib "abstract_http_process_set_hooks" ((ptr abstract_http_process_hooks) @-> returning c_abstract_http_error_t)
+(** Register external process hooks. *)
+let abstract_http_process_set_hooks =
+  foreign ~from:_lib "abstract_http_process_set_hooks"
+    (ptr abstract_http_process_hooks @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_ipc_pipe_init. *)
-let _raw_abstract_http_ipc_pipe_init = foreign ~from:_lib "abstract_http_ipc_pipe_init" ((ptr abstract_http_ipc_pipe) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_ipc_pipe_init =
+  foreign ~from:_lib "abstract_http_ipc_pipe_init"
+    (ptr abstract_http_ipc_pipe @-> returning c_abstract_http_error_t)
 
-(**  Initialize an IPC pipe pair.
+(** Initialize an IPC pipe pair.
     @param () Unit argument.
     @return Wrapped call result. *)
 let abstract_http_ipc_pipe_init () =
   let _out_0 = Ctypes.allocate abstract_http_ipc_pipe (make abstract_http_ipc_pipe) in
   let _ret = _raw_abstract_http_ipc_pipe_init _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Close an IPC pipe. *)
-let abstract_http_ipc_pipe_free = foreign ~from:_lib "abstract_http_ipc_pipe_free" ((ptr abstract_http_ipc_pipe) @-> returning c_abstract_http_error_t)
+(** Close an IPC pipe. *)
+let abstract_http_ipc_pipe_free =
+  foreign ~from:_lib "abstract_http_ipc_pipe_free"
+    (ptr abstract_http_ipc_pipe @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for abstract_http_process_spawn. *)
-let _raw_abstract_http_process_spawn = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_process_spawn" ((ptr (ptr abstract_http_process)) @-> (ptr abstract_http_ipc_pipe) @-> (ptr abstract_http_ipc_pipe) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_process_spawn =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_process_spawn"
+    (ptr (ptr abstract_http_process)
+    @-> ptr abstract_http_ipc_pipe @-> ptr abstract_http_ipc_pipe
+    @-> returning c_abstract_http_error_t)
 
-(**  Spawn a child process.   The child process will execute the current executable but with a specific   internal argument flag that routes it to the worker main.
+(** Spawn a child process. The child process will execute the current executable but with a specific
+    internal argument flag that routes it to the worker main.
     @param () Unit argument.
     @return Wrapped call result. *)
 let abstract_http_process_spawn () =
-  let _out_0 = Ctypes.allocate (ptr abstract_http_process) (from_voidp abstract_http_process null) in
+  let _out_0 =
+    Ctypes.allocate (ptr abstract_http_process) (from_voidp abstract_http_process null)
+  in
   let _out_1 = Ctypes.allocate abstract_http_ipc_pipe (make abstract_http_ipc_pipe) in
   let _out_2 = Ctypes.allocate abstract_http_ipc_pipe (make abstract_http_ipc_pipe) in
   let _ret = _raw_abstract_http_process_spawn _out_0 _out_1 _out_2 in
-  (_ret, (!@ _out_0), (!@ _out_1), (!@ _out_2))
+  (_ret, !@_out_0, !@_out_1, !@_out_2)
 
 (** Raw Ctypes foreign binding for abstract_http_process_wait_and_free. *)
-let _raw_abstract_http_process_wait_and_free = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_process_wait_and_free" ((ptr abstract_http_process) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_process_wait_and_free =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_process_wait_and_free"
+    (ptr abstract_http_process @-> ptr int32_t @-> returning c_abstract_http_error_t)
 
-(**  Wait for a process to exit and free its handle.
+(** Wait for a process to exit and free its handle.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_process_wait_and_free _arg_0 =
   let _out_1 = Ctypes.allocate int32_t 0l in
   let _ret = _raw_abstract_http_process_wait_and_free _arg_0 _out_1 in
-  (_ret, (!@ _out_1))
+  (_ret, !@_out_1)
 
 (** Raw Ctypes foreign binding for abstract_http_ipc_serialize_request. *)
-let _raw_abstract_http_ipc_serialize_request = foreign ~from:_lib "abstract_http_ipc_serialize_request" ((ptr http_request) @-> (ptr (ptr char)) @-> (ptr size_t) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_ipc_serialize_request =
+  foreign ~from:_lib "abstract_http_ipc_serialize_request"
+    (ptr http_request @-> ptr (ptr char) @-> ptr size_t @-> returning c_abstract_http_error_t)
 
-(**  Serialize an HttpRequest into a buffer.
+(** Serialize an HttpRequest into a buffer.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_ipc_serialize_request _arg_0 =
   let _out_1 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _out_2 = Ctypes.allocate size_t Unsigned.Size_t.zero in
   let _ret = _raw_abstract_http_ipc_serialize_request _arg_0 _out_1 _out_2 in
-  (_ret, (!@ _out_1), (!@ _out_2))
+  (_ret, !@_out_1, !@_out_2)
 
 (** Raw Ctypes foreign binding for abstract_http_ipc_deserialize_request. *)
-let _raw_abstract_http_ipc_deserialize_request = foreign ~from:_lib "abstract_http_ipc_deserialize_request" (string @-> size_t @-> (ptr http_request) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_ipc_deserialize_request =
+  foreign ~from:_lib "abstract_http_ipc_deserialize_request"
+    (string @-> size_t @-> ptr http_request @-> returning c_abstract_http_error_t)
 
-(**  Deserialize a buffer into an HttpRequest.
+(** Deserialize a buffer into an HttpRequest.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let abstract_http_ipc_deserialize_request _arg_0 _arg_1 =
   let _out_2 = Ctypes.allocate http_request (make http_request) in
   let _ret = _raw_abstract_http_ipc_deserialize_request _arg_0 _arg_1 _out_2 in
-  (_ret, (!@ _out_2))
+  (_ret, !@_out_2)
 
 (** Raw Ctypes foreign binding for abstract_http_ipc_serialize_response. *)
-let _raw_abstract_http_ipc_serialize_response = foreign ~from:_lib "abstract_http_ipc_serialize_response" ((ptr http_response) @-> (ptr (ptr char)) @-> (ptr size_t) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_ipc_serialize_response =
+  foreign ~from:_lib "abstract_http_ipc_serialize_response"
+    (ptr http_response @-> ptr (ptr char) @-> ptr size_t @-> returning c_abstract_http_error_t)
 
-(**  Serialize an HttpResponse into a buffer.
+(** Serialize an HttpResponse into a buffer.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let abstract_http_ipc_serialize_response _arg_0 =
   let _out_1 = Ctypes.allocate (ptr char) (from_voidp char null) in
   let _out_2 = Ctypes.allocate size_t Unsigned.Size_t.zero in
   let _ret = _raw_abstract_http_ipc_serialize_response _arg_0 _out_1 _out_2 in
-  (_ret, (!@ _out_1), (!@ _out_2))
+  (_ret, !@_out_1, !@_out_2)
 
 (** Raw Ctypes foreign binding for abstract_http_ipc_deserialize_response. *)
-let _raw_abstract_http_ipc_deserialize_response = foreign ~from:_lib "abstract_http_ipc_deserialize_response" (string @-> size_t @-> (ptr http_response) @-> returning c_abstract_http_error_t)
+let _raw_abstract_http_ipc_deserialize_response =
+  foreign ~from:_lib "abstract_http_ipc_deserialize_response"
+    (string @-> size_t @-> ptr http_response @-> returning c_abstract_http_error_t)
 
-(**  Deserialize a buffer into an HttpResponse.
+(** Deserialize a buffer into an HttpResponse.
     @param _arg_0 Input argument.
     @param _arg_1 Input argument.
     @return Wrapped call result. *)
 let abstract_http_ipc_deserialize_response _arg_0 _arg_1 =
   let _out_2 = Ctypes.allocate http_response (make http_response) in
   let _ret = _raw_abstract_http_ipc_deserialize_response _arg_0 _arg_1 _out_2 in
-  (_ret, (!@ _out_2))
+  (_ret, !@_out_2)
 
-(**  Write data to an IPC pipe endpoint securely. *)
-let abstract_http_ipc_write = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_ipc_write" ((ptr void) @-> (ptr void) @-> size_t @-> returning c_abstract_http_error_t)
+(** Write data to an IPC pipe endpoint securely. *)
+let abstract_http_ipc_write =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_ipc_write"
+    (ptr void @-> ptr void @-> size_t @-> returning c_abstract_http_error_t)
 
-(**  Read data from an IPC pipe endpoint securely. *)
-let abstract_http_ipc_read = foreign ~from:_lib ~release_runtime_lock:true "abstract_http_ipc_read" ((ptr void) @-> (ptr void) @-> size_t @-> returning c_abstract_http_error_t)
+(** Read data from an IPC pipe endpoint securely. *)
+let abstract_http_ipc_read =
+  foreign ~from:_lib ~release_runtime_lock:true "abstract_http_ipc_read"
+    (ptr void @-> ptr void @-> size_t @-> returning c_abstract_http_error_t)
 
-(**  Initialize the global transport layer. *)
-let transport_global_init = foreign ~from:_lib "transport_global_init" (void @-> returning c_abstract_http_error_t)
+(** Initialize the global transport layer. *)
+let transport_global_init =
+  foreign ~from:_lib "transport_global_init" (void @-> returning c_abstract_http_error_t)
 
-(**  Clean up the global transport layer. *)
-let transport_global_cleanup = foreign ~from:_lib "transport_global_cleanup" (void @-> returning c_abstract_http_error_t)
+(** Clean up the global transport layer. *)
+let transport_global_cleanup =
+  foreign ~from:_lib "transport_global_cleanup" (void @-> returning c_abstract_http_error_t)
 
 (** Raw Ctypes foreign binding for transport_factory_init_client. *)
-let _raw_transport_factory_init_client = foreign ~from:_lib "transport_factory_init_client" ((ptr http_client) @-> returning c_abstract_http_error_t)
+let _raw_transport_factory_init_client =
+  foreign ~from:_lib "transport_factory_init_client"
+    (ptr http_client @-> returning c_abstract_http_error_t)
 
-(**  Initialize a new HTTP client transport.
+(** Initialize a new HTTP client transport.
     @param _arg_0 Input argument.
     @return Wrapped call result. *)
 let transport_factory_init_client _arg_0 =
   let _out_0 = Ctypes.allocate http_client _arg_0 in
   let _ret = _raw_transport_factory_init_client _out_0 in
-  (_ret, (!@ _out_0))
+  (_ret, !@_out_0)
 
-(**  Clean up an HTTP client transport. *)
-let transport_factory_cleanup_client = foreign ~from:_lib "transport_factory_cleanup_client" ((ptr http_client) @-> returning c_abstract_http_error_t)
+(** Clean up an HTTP client transport. *)
+let transport_factory_cleanup_client =
+  foreign ~from:_lib "transport_factory_cleanup_client"
+    (ptr http_client @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 type http_raw_tls_hooks
@@ -2421,50 +2857,84 @@ type http_raw_tls_hooks
 (** Ctypes structure descriptor for http_raw_tls_hooks. *)
 let http_raw_tls_hooks : http_raw_tls_hooks structure typ = structure "HttpRawTlsHooks"
 
-(**  Opaque provider context passed to `open` *)
+(** Opaque provider context passed to `open` *)
 let http_raw_tls_hooks_provider_data = field http_raw_tls_hooks "provider_data" (ptr void)
 
-(**  Allocate and attach a TLS session to connected `sock_fd` *)
-let http_raw_tls_hooks_open_ = field http_raw_tls_hooks "open" (Foreign.funptr ((ptr void) @-> int32_t @-> string @-> (ptr http_config) @-> (ptr (ptr void)) @-> returning c_abstract_http_error_t))
+(** Allocate and attach a TLS session to connected `sock_fd` *)
+let http_raw_tls_hooks_open_ =
+  field http_raw_tls_hooks "open"
+    (Foreign.funptr
+       (ptr void @-> int32_t @-> string @-> ptr http_config
+       @-> ptr (ptr void)
+       @-> returning c_abstract_http_error_t))
 
-(**  Drive TLS client handshake (` out_want`: 0=done, 1=read, 2=write) *)
-let http_raw_tls_hooks_handshake = field http_raw_tls_hooks "handshake" (Foreign.funptr ((ptr void) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+(** Drive TLS client handshake (` out_want`: 0=done, 1=read, 2=write) *)
+let http_raw_tls_hooks_handshake =
+  field http_raw_tls_hooks "handshake"
+    (Foreign.funptr (ptr void @-> ptr int32_t @-> returning c_abstract_http_error_t))
 
-(**  Read decrypted bytes (` out_want`: 0=ok/eof, 1=read, 2=write) *)
-let http_raw_tls_hooks_read = field http_raw_tls_hooks "read" (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> (ptr size_t) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+(** Read decrypted bytes (` out_want`: 0=ok/eof, 1=read, 2=write) *)
+let http_raw_tls_hooks_read =
+  field http_raw_tls_hooks "read"
+    (Foreign.funptr
+       (ptr void @-> ptr void @-> size_t @-> ptr size_t @-> ptr int32_t
+      @-> returning c_abstract_http_error_t))
 
-(**  Write plaintext bytes (` out_want`: 0=ok, 1=read, 2=write) *)
-let http_raw_tls_hooks_write = field http_raw_tls_hooks "write" (Foreign.funptr ((ptr void) @-> (ptr void) @-> size_t @-> (ptr size_t) @-> (ptr int32_t) @-> returning c_abstract_http_error_t))
+(** Write plaintext bytes (` out_want`: 0=ok, 1=read, 2=write) *)
+let http_raw_tls_hooks_write =
+  field http_raw_tls_hooks "write"
+    (Foreign.funptr
+       (ptr void @-> ptr void @-> size_t @-> ptr size_t @-> ptr int32_t
+      @-> returning c_abstract_http_error_t))
 
-(**  Shut down and free a TLS session *)
-let http_raw_tls_hooks_close = field http_raw_tls_hooks "close" (Foreign.funptr ((ptr void) @-> returning c_abstract_http_error_t))
+(** Shut down and free a TLS session *)
+let http_raw_tls_hooks_close =
+  field http_raw_tls_hooks "close" (Foreign.funptr (ptr void @-> returning c_abstract_http_error_t))
 
 (** Seals the http_raw_tls_hooks layout. *)
 let () = seal http_raw_tls_hooks
 
-(**  Initialize the global raw socket environment. *)
-let http_raw_global_init = foreign ~from:_lib "http_raw_global_init" (void @-> returning c_abstract_http_error_t)
+(** Initialize the global raw socket environment. *)
+let http_raw_global_init =
+  foreign ~from:_lib "http_raw_global_init" (void @-> returning c_abstract_http_error_t)
 
-(**  Cleanup the global raw socket environment. *)
-let http_raw_global_cleanup = foreign ~from:_lib "http_raw_global_cleanup" (void @-> returning c_abstract_http_error_t)
+(** Cleanup the global raw socket environment. *)
+let http_raw_global_cleanup =
+  foreign ~from:_lib "http_raw_global_cleanup" (void @-> returning c_abstract_http_error_t)
 
-(**  Initialize a new raw socket transport context. *)
-let http_raw_context_init = foreign ~from:_lib "http_raw_context_init" ((ptr (ptr http_transport_context)) @-> returning c_abstract_http_error_t)
+(** Initialize a new raw socket transport context. *)
+let http_raw_context_init =
+  foreign ~from:_lib "http_raw_context_init"
+    (ptr (ptr http_transport_context) @-> returning c_abstract_http_error_t)
 
-(**  Free a raw socket transport context. *)
-let http_raw_context_free = foreign ~from:_lib "http_raw_context_free" ((ptr http_transport_context) @-> returning c_abstract_http_error_t)
+(** Free a raw socket transport context. *)
+let http_raw_context_free =
+  foreign ~from:_lib "http_raw_context_free"
+    (ptr http_transport_context @-> returning c_abstract_http_error_t)
 
-(**  Apply configuration to a raw socket transport context. *)
-let http_raw_config_apply = foreign ~from:_lib "http_raw_config_apply" ((ptr http_transport_context) @-> (ptr http_config) @-> returning c_abstract_http_error_t)
+(** Apply configuration to a raw socket transport context. *)
+let http_raw_config_apply =
+  foreign ~from:_lib "http_raw_config_apply"
+    (ptr http_transport_context @-> ptr http_config @-> returning c_abstract_http_error_t)
 
-(**  Register or clear custom TLS hooks on a raw socket transport context. *)
-let http_raw_set_tls_hooks = foreign ~from:_lib "http_raw_set_tls_hooks" ((ptr http_transport_context) @-> (ptr http_raw_tls_hooks) @-> returning c_abstract_http_error_t)
+(** Register or clear custom TLS hooks on a raw socket transport context. *)
+let http_raw_set_tls_hooks =
+  foreign ~from:_lib "http_raw_set_tls_hooks"
+    (ptr http_transport_context @-> ptr http_raw_tls_hooks @-> returning c_abstract_http_error_t)
 
-(**  Send an HTTP request synchronously using raw sockets. *)
-let http_raw_send = foreign ~from:_lib ~release_runtime_lock:true "http_raw_send" ((ptr http_transport_context) @-> (ptr http_request) @-> (ptr (ptr http_response)) @-> returning c_abstract_http_error_t)
+(** Send an HTTP request synchronously using raw sockets. *)
+let http_raw_send =
+  foreign ~from:_lib ~release_runtime_lock:true "http_raw_send"
+    (ptr http_transport_context @-> ptr http_request
+    @-> ptr (ptr http_response)
+    @-> returning c_abstract_http_error_t)
 
-(**  Send multiple HTTP requests asynchronously using raw sockets. *)
-let http_raw_send_multi = foreign ~from:_lib ~release_runtime_lock:true "http_raw_send_multi" ((ptr http_transport_context) @-> (ptr modality_event_loop) @-> (ptr http_multi_request) @-> (ptr (ptr http_future)) @-> returning c_abstract_http_error_t)
+(** Send multiple HTTP requests asynchronously using raw sockets. *)
+let http_raw_send_multi =
+  foreign ~from:_lib ~release_runtime_lock:true "http_raw_send_multi"
+    (ptr http_transport_context @-> ptr modality_event_loop @-> ptr http_multi_request
+    @-> ptr (ptr http_future)
+    @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 module C_abstract_http_ws_opcode = struct
@@ -2487,15 +2957,14 @@ module C_abstract_http_ws_opcode = struct
   let c_abstract_http_ws_opcode_pong = 10
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `C_ABSTRACT_HTTP_WS_OPCODE_CONTINUATION  (** Enumerator tag. *)
+  type t =
+    [ `C_ABSTRACT_HTTP_WS_OPCODE_CONTINUATION  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_OPCODE_TEXT  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_OPCODE_BINARY  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_OPCODE_CLOSE  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_OPCODE_PING  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_OPCODE_PONG  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -2547,13 +3016,12 @@ module C_abstract_http_ws_state = struct
   let c_abstract_http_ws_state_closed = 3
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `C_ABSTRACT_HTTP_WS_STATE_CONNECTING  (** Enumerator tag. *)
+  type t =
+    [ `C_ABSTRACT_HTTP_WS_STATE_CONNECTING  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_STATE_OPEN  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_STATE_CLOSING  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_WS_STATE_CLOSED  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -2590,10 +3058,12 @@ let c_abstract_http_ws_state : c_abstract_http_ws_state typ = C_abstract_http_ws
 type c_abstract_http_ws_event
 
 (** Ctypes structure descriptor for c_abstract_http_ws_event. *)
-let c_abstract_http_ws_event : c_abstract_http_ws_event structure typ = structure "c_abstract_http_ws_event"
+let c_abstract_http_ws_event : c_abstract_http_ws_event structure typ =
+  structure "c_abstract_http_ws_event"
 
 (** Struct field descriptor. *)
-let c_abstract_http_ws_event_opcode = field c_abstract_http_ws_event "opcode" c_abstract_http_ws_opcode
+let c_abstract_http_ws_event_opcode =
+  field c_abstract_http_ws_event "opcode" c_abstract_http_ws_opcode
 
 (** < Frame opcode *)
 let c_abstract_http_ws_event_payload = field c_abstract_http_ws_event "payload" string
@@ -2611,64 +3081,102 @@ let () = seal c_abstract_http_ws_event
 type c_abstract_http_ws_config
 
 (** Ctypes structure descriptor for c_abstract_http_ws_config. *)
-let c_abstract_http_ws_config : c_abstract_http_ws_config structure typ = structure "c_abstract_http_ws_config"
+let c_abstract_http_ws_config : c_abstract_http_ws_config structure typ =
+  structure "c_abstract_http_ws_config"
 
 (** Struct field descriptor. *)
-let c_abstract_http_ws_config_custom_headers = field c_abstract_http_ws_config "custom_headers" (ptr (ptr char))
+let c_abstract_http_ws_config_custom_headers =
+  field c_abstract_http_ws_config "custom_headers" (ptr (ptr char))
 
 (** < Null-terminated array of custom headers *)
 let c_abstract_http_ws_config_subprotocols = field c_abstract_http_ws_config "subprotocols" string
 
 (** < Comma-separated list of subprotocols *)
-let c_abstract_http_ws_config_masking_preference = field c_abstract_http_ws_config "masking_preference" int32_t
+let c_abstract_http_ws_config_masking_preference =
+  field c_abstract_http_ws_config "masking_preference" int32_t
 
 (** Seals the c_abstract_http_ws_config layout. *)
 let () = seal c_abstract_http_ws_config
 
 (** Foreign C declaration. *)
-type c_abstract_http_ws_on_message = (c_abstract_http_ws_event structure ptr -> unit ptr -> c_abstract_http_error_t)
+type c_abstract_http_ws_on_message =
+  c_abstract_http_ws_event structure ptr -> unit ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for c_abstract_http_ws_on_message. *)
-let c_abstract_http_ws_on_message : c_abstract_http_ws_on_message typ = (Foreign.funptr ((ptr c_abstract_http_ws_event) @-> (ptr void) @-> returning c_abstract_http_error_t))
+let c_abstract_http_ws_on_message : c_abstract_http_ws_on_message typ =
+  Foreign.funptr (ptr c_abstract_http_ws_event @-> ptr void @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
-type c_abstract_http_ws_on_error = (int32 -> unit ptr -> unit ptr)
+type c_abstract_http_ws_on_error = int32 -> unit ptr -> unit ptr
 
 (** Ctypes descriptor for c_abstract_http_ws_on_error. *)
-let c_abstract_http_ws_on_error : c_abstract_http_ws_on_error typ = (Foreign.funptr (int32_t @-> (ptr void) @-> returning (ptr void)))
+let c_abstract_http_ws_on_error : c_abstract_http_ws_on_error typ =
+  Foreign.funptr (int32_t @-> ptr void @-> returning (ptr void))
 
 (** Foreign C declaration. *)
-type c_abstract_http_ws_on_close = (int32 -> unit ptr -> unit ptr)
+type c_abstract_http_ws_on_close = int32 -> unit ptr -> unit ptr
 
 (** Ctypes descriptor for c_abstract_http_ws_on_close. *)
-let c_abstract_http_ws_on_close : c_abstract_http_ws_on_close typ = (Foreign.funptr (int32_t @-> (ptr void) @-> returning (ptr void)))
+let c_abstract_http_ws_on_close : c_abstract_http_ws_on_close typ =
+  Foreign.funptr (int32_t @-> ptr void @-> returning (ptr void))
 
-(**  Initialize a WebSocket request. *)
-let c_abstract_http_ws_init = foreign ~from:_lib "c_abstract_http_ws_init" ((ptr http_request) @-> (ptr c_abstract_http_ws_config) @-> returning c_abstract_http_error_t)
+(** Initialize a WebSocket request. *)
+let c_abstract_http_ws_init =
+  foreign ~from:_lib "c_abstract_http_ws_init"
+    (ptr http_request @-> ptr c_abstract_http_ws_config @-> returning c_abstract_http_error_t)
 
-(**  Run a blocking loop to read WebSocket frames for the given connection. *)
-let c_abstract_http_ws_sync_read_loop = foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_sync_read_loop" ((ptr http_client) @-> (ptr http_request) @-> c_abstract_http_ws_on_message @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> (ptr void) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+(** Run a blocking loop to read WebSocket frames for the given connection. *)
+let c_abstract_http_ws_sync_read_loop =
+  foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_sync_read_loop"
+    (ptr http_client @-> ptr http_request @-> c_abstract_http_ws_on_message
+   @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> ptr void @-> ptr int32_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Perform an HTTP/1.1 `101 Switching Protocols` WebSocket handshake,   detach persistent ownership of the upgraded non-blocking socket, and   register full-duplex frame read/write handlers on `client->loop`. *)
-let c_abstract_http_ws_async_connect = foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_async_connect" ((ptr http_client) @-> (ptr http_request) @-> c_abstract_http_ws_on_message @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Perform an HTTP/1.1 `101 Switching Protocols` WebSocket handshake, detach persistent ownership
+    of the upgraded non-blocking socket, and register full-duplex frame read/write handlers on
+    `client->loop`. *)
+let c_abstract_http_ws_async_connect =
+  foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_async_connect"
+    (ptr http_client @-> ptr http_request @-> c_abstract_http_ws_on_message
+   @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
-(**  Register a WebSocket connection with the underlying transport's   asynchronous event loop (or thread pool fallback). *)
-let c_abstract_http_ws_async_register = foreign ~from:_lib "c_abstract_http_ws_async_register" ((ptr http_client) @-> (ptr http_request) @-> c_abstract_http_ws_on_message @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Register a WebSocket connection with the underlying transport's asynchronous event loop (or
+    thread pool fallback). *)
+let c_abstract_http_ws_async_register =
+  foreign ~from:_lib "c_abstract_http_ws_async_register"
+    (ptr http_client @-> ptr http_request @-> c_abstract_http_ws_on_message
+   @-> c_abstract_http_ws_on_error @-> c_abstract_http_ws_on_close @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
-(**  Queue a WebSocket frame to be sent asynchronously or from a thread   pool. *)
-let c_abstract_http_ws_send_async = foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_send_async" ((ptr http_request) @-> c_abstract_http_ws_opcode @-> string @-> size_t @-> returning c_abstract_http_error_t)
+(** Queue a WebSocket frame to be sent asynchronously or from a thread pool. *)
+let c_abstract_http_ws_send_async =
+  foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_send_async"
+    (ptr http_request @-> c_abstract_http_ws_opcode @-> string @-> size_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Send a WebSocket frame. *)
-let c_abstract_http_ws_send = foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_send" ((ptr http_request) @-> c_abstract_http_ws_opcode @-> string @-> size_t @-> returning c_abstract_http_error_t)
+(** Send a WebSocket frame. *)
+let c_abstract_http_ws_send =
+  foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_ws_send"
+    (ptr http_request @-> c_abstract_http_ws_opcode @-> string @-> size_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Close a WebSocket connection. *)
-let c_abstract_http_ws_close = foreign ~from:_lib "c_abstract_http_ws_close" ((ptr http_request) @-> int32_t @-> returning c_abstract_http_error_t)
+(** Close a WebSocket connection. *)
+let c_abstract_http_ws_close =
+  foreign ~from:_lib "c_abstract_http_ws_close"
+    (ptr http_request @-> int32_t @-> returning c_abstract_http_error_t)
 
-(**  Register or clear custom TLS hooks on a WebSocket request for `wss://`   connections.    When (@)p hooks is NULL, `wss://` connections fall back to the library's   default TLS provider (`c_abstract_http_get_default_tls_hooks`). *)
-let c_abstract_http_ws_set_tls_hooks = foreign ~from:_lib "c_abstract_http_ws_set_tls_hooks" ((ptr http_request) @-> (ptr http_raw_tls_hooks) @-> returning c_abstract_http_error_t)
+(** Register or clear custom TLS hooks on a WebSocket request for `wss://` connections. When \@p
+    hooks is NULL, `wss://` connections fall back to the library's default TLS provider
+    (`c_abstract_http_get_default_tls_hooks`). *)
+let c_abstract_http_ws_set_tls_hooks =
+  foreign ~from:_lib "c_abstract_http_ws_set_tls_hooks"
+    (ptr http_request @-> ptr http_raw_tls_hooks @-> returning c_abstract_http_error_t)
 
-(**  Free WebSocket stream resources attached to an HTTP request. *)
-let c_abstract_http_ws_free = foreign ~from:_lib "c_abstract_http_ws_free" ((ptr http_request) @-> returning c_abstract_http_error_t)
+(** Free WebSocket stream resources attached to an HTTP request. *)
+let c_abstract_http_ws_free =
+  foreign ~from:_lib "c_abstract_http_ws_free"
+    (ptr http_request @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
 let snprintf = 0
@@ -2691,13 +3199,12 @@ module C_abstract_http_sse_state = struct
   let c_abstract_http_sse_state_closed = 3
 
   (** Polymorphic variant representation. *)
-  type t = [
-    | `C_ABSTRACT_HTTP_SSE_STATE_CONNECTING  (** Enumerator tag. *)
+  type t =
+    [ `C_ABSTRACT_HTTP_SSE_STATE_CONNECTING  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_SSE_STATE_CONNECTED  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_SSE_STATE_RECONNECTING  (** Enumerator tag. *)
     | `C_ABSTRACT_HTTP_SSE_STATE_CLOSED  (** Enumerator tag. *)
-    | `Unknown of int  (** Unrecognized integer code. *)
-  ]
+    | `Unknown of int  (** Unrecognized integer code. *) ]
 
   (** Converts integer code to variant.
       @param v Integer code.
@@ -2734,7 +3241,8 @@ let c_abstract_http_sse_state : c_abstract_http_sse_state typ = C_abstract_http_
 type c_abstract_http_sse_event
 
 (** Ctypes structure descriptor for c_abstract_http_sse_event. *)
-let c_abstract_http_sse_event : c_abstract_http_sse_event structure typ = structure "c_abstract_http_sse_event"
+let c_abstract_http_sse_event : c_abstract_http_sse_event structure typ =
+  structure "c_abstract_http_sse_event"
 
 (** Struct field descriptor. *)
 let c_abstract_http_sse_event_id = field c_abstract_http_sse_event "id" string
@@ -2755,97 +3263,65 @@ let () = seal c_abstract_http_sse_event
 type c_abstract_http_sse_config
 
 (** Ctypes structure descriptor for c_abstract_http_sse_config. *)
-let c_abstract_http_sse_config : c_abstract_http_sse_config structure typ = structure "c_abstract_http_sse_config"
+let c_abstract_http_sse_config : c_abstract_http_sse_config structure typ =
+  structure "c_abstract_http_sse_config"
 
 (** Struct field descriptor. *)
-let c_abstract_http_sse_config_last_event_id = field c_abstract_http_sse_config "last_event_id" string
+let c_abstract_http_sse_config_last_event_id =
+  field c_abstract_http_sse_config "last_event_id" string
 
 (** < Optional Last-Event-ID for resuming streams *)
-let c_abstract_http_sse_config_retry_timeout_ms = field c_abstract_http_sse_config "retry_timeout_ms" int32_t
+let c_abstract_http_sse_config_retry_timeout_ms =
+  field c_abstract_http_sse_config "retry_timeout_ms" int32_t
 
 (** Seals the c_abstract_http_sse_config layout. *)
 let () = seal c_abstract_http_sse_config
 
 (** Foreign C declaration. *)
-type c_abstract_http_sse_on_event = (c_abstract_http_sse_event structure ptr -> unit ptr -> c_abstract_http_error_t)
+type c_abstract_http_sse_on_event =
+  c_abstract_http_sse_event structure ptr -> unit ptr -> c_abstract_http_error_t
 
 (** Ctypes descriptor for c_abstract_http_sse_on_event. *)
-let c_abstract_http_sse_on_event : c_abstract_http_sse_on_event typ = (Foreign.funptr ((ptr c_abstract_http_sse_event) @-> (ptr void) @-> returning c_abstract_http_error_t))
+let c_abstract_http_sse_on_event : c_abstract_http_sse_on_event typ =
+  Foreign.funptr (ptr c_abstract_http_sse_event @-> ptr void @-> returning c_abstract_http_error_t)
 
 (** Foreign C declaration. *)
-type c_abstract_http_sse_on_error = (int32 -> unit ptr -> unit ptr)
+type c_abstract_http_sse_on_error = int32 -> unit ptr -> unit ptr
 
 (** Ctypes descriptor for c_abstract_http_sse_on_error. *)
-let c_abstract_http_sse_on_error : c_abstract_http_sse_on_error typ = (Foreign.funptr (int32_t @-> (ptr void) @-> returning (ptr void)))
+let c_abstract_http_sse_on_error : c_abstract_http_sse_on_error typ =
+  Foreign.funptr (int32_t @-> ptr void @-> returning (ptr void))
 
 (** Foreign C declaration. *)
-type c_abstract_http_sse_on_close = (unit ptr -> unit ptr)
+type c_abstract_http_sse_on_close = unit ptr -> unit ptr
 
 (** Ctypes descriptor for c_abstract_http_sse_on_close. *)
-let c_abstract_http_sse_on_close : c_abstract_http_sse_on_close typ = (Foreign.funptr ((ptr void) @-> returning (ptr void)))
+let c_abstract_http_sse_on_close : c_abstract_http_sse_on_close typ =
+  Foreign.funptr (ptr void @-> returning (ptr void))
 
-(**  Initialize an SSE stream request. *)
-let c_abstract_http_sse_init = foreign ~from:_lib "c_abstract_http_sse_init" ((ptr http_request) @-> (ptr c_abstract_http_sse_config) @-> returning c_abstract_http_error_t)
+(** Initialize an SSE stream request. *)
+let c_abstract_http_sse_init =
+  foreign ~from:_lib "c_abstract_http_sse_init"
+    (ptr http_request @-> ptr c_abstract_http_sse_config @-> returning c_abstract_http_error_t)
 
-(**  Run a blocking loop to read SSE events for the given connection. *)
-let c_abstract_http_sse_sync_read_loop = foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_sse_sync_read_loop" ((ptr http_client) @-> (ptr http_request) @-> c_abstract_http_sse_on_event @-> c_abstract_http_sse_on_error @-> c_abstract_http_sse_on_close @-> (ptr void) @-> (ptr int32_t) @-> returning c_abstract_http_error_t)
+(** Run a blocking loop to read SSE events for the given connection. *)
+let c_abstract_http_sse_sync_read_loop =
+  foreign ~from:_lib ~release_runtime_lock:true "c_abstract_http_sse_sync_read_loop"
+    (ptr http_client @-> ptr http_request @-> c_abstract_http_sse_on_event
+   @-> c_abstract_http_sse_on_error @-> c_abstract_http_sse_on_close @-> ptr void @-> ptr int32_t
+   @-> returning c_abstract_http_error_t)
 
-(**  Register an SSE connection with the underlying transport's   asynchronous event loop. *)
-let c_abstract_http_sse_async_register = foreign ~from:_lib "c_abstract_http_sse_async_register" ((ptr http_client) @-> (ptr http_request) @-> c_abstract_http_sse_on_event @-> c_abstract_http_sse_on_error @-> c_abstract_http_sse_on_close @-> (ptr void) @-> returning c_abstract_http_error_t)
+(** Register an SSE connection with the underlying transport's asynchronous event loop. *)
+let c_abstract_http_sse_async_register =
+  foreign ~from:_lib "c_abstract_http_sse_async_register"
+    (ptr http_client @-> ptr http_request @-> c_abstract_http_sse_on_event
+   @-> c_abstract_http_sse_on_error @-> c_abstract_http_sse_on_close @-> ptr void
+   @-> returning c_abstract_http_error_t)
 
-(**  Clean up internal SSE resources attached to an HttpRequest. *)
-let c_abstract_http_sse_free = foreign ~from:_lib "c_abstract_http_sse_free" ((ptr http_request) @-> returning c_abstract_http_error_t)
-
-(**  Initialize global Apple networking environment. *)
-let http_apple_global_init = foreign ~from:_lib "http_apple_global_init" (void @-> returning c_abstract_http_error_t)
-
-(**  Cleanup global Apple networking environment. *)
-let http_apple_global_cleanup = foreign ~from:_lib "http_apple_global_cleanup" (void @-> returning c_abstract_http_error_t)
-
-(** Raw Ctypes foreign binding for http_apple_context_init. *)
-let _raw_http_apple_context_init = foreign ~from:_lib "http_apple_context_init" ((ptr (ptr http_transport_context)) @-> returning c_abstract_http_error_t)
-
-(**  Create a new Apple-backed transport context.
-    @param () Unit argument.
-    @return Wrapped call result. *)
-let http_apple_context_init () =
-  let _out_0 = Ctypes.allocate (ptr http_transport_context) (from_voidp http_transport_context null) in
-  let _ret = _raw_http_apple_context_init _out_0 in
-  (_ret, (!@ _out_0))
-
-(**  Free the transport context. *)
-let http_apple_context_free = foreign ~from:_lib "http_apple_context_free" ((ptr http_transport_context) @-> returning c_abstract_http_error_t)
-
-(**  Apply configuration settings to the Apple session. *)
-let http_apple_config_apply = foreign ~from:_lib "http_apple_config_apply" ((ptr http_transport_context) @-> (ptr http_config) @-> returning c_abstract_http_error_t)
-
-(**  Select between the modern NSURLSession C-bridge and legacy CFStream.    When compiled with `MACOSX_DEPLOYMENT_TARGET >= 10.11`, deprecated   `CFReadStreamCreateForHTTPRequest` APIs are omitted at compile time and   attempting to disable `NSURLSession` returns `C_ABSTRACT_HTTP_ERR_NOTSUP`. *)
-let http_apple_set_use_nsurlsession = foreign ~from:_lib "http_apple_set_use_nsurlsession" ((ptr http_transport_context) @-> int32_t @-> returning c_abstract_http_error_t)
-
-(** Raw Ctypes foreign binding for http_apple_send. *)
-let _raw_http_apple_send = foreign ~from:_lib ~release_runtime_lock:true "http_apple_send" ((ptr http_transport_context) @-> (ptr http_request) @-> (ptr (ptr http_response)) @-> returning c_abstract_http_error_t)
-
-(**  The send implementation for Apple.
-    @param _arg_0 Input argument.
-    @param _arg_1 Input argument.
-    @return Wrapped call result. *)
-let http_apple_send _arg_0 _arg_1 =
-  let _out_2 = Ctypes.allocate (ptr http_response) (from_voidp http_response null) in
-  let _ret = _raw_http_apple_send _arg_0 _arg_1 _out_2 in
-  (_ret, (!@ _out_2))
-
-(** Raw Ctypes foreign binding for http_apple_send_multi. *)
-let _raw_http_apple_send_multi = foreign ~from:_lib ~release_runtime_lock:true "http_apple_send_multi" ((ptr http_transport_context) @-> (ptr modality_event_loop) @-> (ptr http_multi_request) @-> (ptr (ptr http_future)) @-> returning c_abstract_http_error_t)
-
-(**  The send_multi implementation for Apple.   Matches `http_send_multi_fn` signature.
-    @param _arg_0 Input argument.
-    @param _arg_1 Input argument.
-    @param _arg_2 Input argument.
-    @return Wrapped call result. *)
-let http_apple_send_multi _arg_0 _arg_1 _arg_2 =
-  let _out_3 = Ctypes.allocate (ptr http_future) (from_voidp http_future null) in
-  let _ret = _raw_http_apple_send_multi _arg_0 _arg_1 _arg_2 _out_3 in
-  (_ret, (!@ _out_3))
+(** Clean up internal SSE resources attached to an HttpRequest. *)
+let c_abstract_http_sse_free =
+  foreign ~from:_lib "c_abstract_http_sse_free"
+    (ptr http_request @-> returning c_abstract_http_error_t)
 
 (** Lifts a Ctypes [c_abstract_http_error_t] status value into the unified
     [Ocaml_abstract_http.Error.t] result algebra.
@@ -2854,5 +3330,4 @@ let http_apple_send_multi _arg_0 _arg_1 _arg_2 =
     @param rc Decoded Ctypes [c_abstract_http_error_t] status variant.
     @return [Ok ()] when [`C_abstract_http_success], or [Error err] mapped to host OS `errno`. *)
 let check_rc ?detail ~operation rc =
-  Ocaml_abstract_http.Error.check_c_rc ?detail ~operation
-    (C_abstract_http_error.to_int rc)
+  Ocaml_abstract_http.Error.check_c_rc ?detail ~operation (C_abstract_http_error.to_int rc)

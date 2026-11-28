@@ -7,14 +7,11 @@ import pathlib
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Mapping, Optional, Sequence
 
 from ocah_precommit.errors import Err, HookError, HookErrorKind, Ok, Result
 from ocah_precommit.hygiene import HYGIENE_HOOKS, run_hygiene_hook
-
-CommandRunner = Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int]
-WhichFn = Callable[[str, Optional[str]], Optional[str]]
 
 
 @dataclass(frozen=True)
@@ -22,11 +19,11 @@ class Toolchain:
     """Resolved Dune, OPAM, CMake, and C tooling commands for a repository."""
 
     repo_root: pathlib.Path
-    dune_prefix: List[str]
-    env: Dict[str, str]
+    dune_prefix: list[str]
+    env: dict[str, str]
 
 
-def default_which(cmd: str, search_path: Optional[str] = None) -> Optional[str]:
+def default_which(cmd: str, search_path: str | None = None) -> str | None:
     """Locate `cmd` on `search_path` using `shutil.which` keyword `path=`.
 
     Args:
@@ -66,7 +63,9 @@ def default_command_runner(
         return 127
 
 
-def resolve_repo_root(explicit_root: Optional[pathlib.Path] = None) -> Result[pathlib.Path]:
+def resolve_repo_root(
+    explicit_root: pathlib.Path | None = None,
+) -> Result[pathlib.Path]:
     """Locate the repository root containing `dune-project` and `CMakeLists.txt`.
 
     Args:
@@ -75,10 +74,14 @@ def resolve_repo_root(explicit_root: Optional[pathlib.Path] = None) -> Result[pa
     Returns:
         `Ok(repo_root)` when valid, or `Err(HookError)` when markers are missing.
     """
-    start = (explicit_root if explicit_root is not None else pathlib.Path.cwd()).resolve()
+    start = (
+        explicit_root if explicit_root is not None else pathlib.Path.cwd()
+    ).resolve()
     candidates = [start, *start.parents]
     for candidate in candidates:
-        if (candidate / "dune-project").is_file() and (candidate / "CMakeLists.txt").is_file():
+        if (candidate / "dune-project").is_file() and (
+            candidate / "CMakeLists.txt"
+        ).is_file():
             return Ok(candidate)
     return Err(
         HookError(
@@ -90,7 +93,7 @@ def resolve_repo_root(explicit_root: Optional[pathlib.Path] = None) -> Result[pa
     )
 
 
-def build_augmented_env(base_env: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
+def build_augmented_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
     """Augment `PATH` with standard Homebrew and user-local binary directories.
 
     Args:
@@ -99,7 +102,7 @@ def build_augmented_env(base_env: Optional[Mapping[str, str]] = None) -> Dict[st
     Returns:
         Copied environment dictionary with augmented `PATH`.
     """
-    env: Dict[str, str] = dict(os.environ if base_env is None else base_env)
+    env: dict[str, str] = dict(os.environ if base_env is None else base_env)
     extra_paths = [
         "/opt/homebrew/bin",
         "/usr/local/bin",
@@ -116,8 +119,8 @@ def build_augmented_env(base_env: Optional[Mapping[str, str]] = None) -> Dict[st
 
 def resolve_toolchain(
     repo_root: pathlib.Path,
-    base_env: Optional[Mapping[str, str]] = None,
-    which_fn: WhichFn = default_which,
+    base_env: Mapping[str, str] | None = None,
+    which_fn: Callable[[str, str | None], str | None] = default_which,
 ) -> Result[Toolchain]:
     """Resolve `dune` via active PATH/OPAM switch or repo-local `_opam/opam-root`.
 
@@ -135,7 +138,9 @@ def resolve_toolchain(
     c_bundle_dir = str(repo_root / "build-dune-c" / "src")
     dyld_prev = env.get("DYLD_LIBRARY_PATH", "")
     ld_prev = env.get("LD_LIBRARY_PATH", "")
-    env["DYLD_LIBRARY_PATH"] = f"{c_bundle_dir}:{dyld_prev}" if dyld_prev else c_bundle_dir
+    env["DYLD_LIBRARY_PATH"] = (
+        f"{c_bundle_dir}:{dyld_prev}" if dyld_prev else c_bundle_dir
+    )
     env["LD_LIBRARY_PATH"] = f"{c_bundle_dir}:{ld_prev}" if ld_prev else c_bundle_dir
 
     if which_fn("cmake", merged_path) is None:
@@ -180,7 +185,7 @@ def resolve_toolchain(
     )
 
 
-def collect_c_sources(repo_root: pathlib.Path) -> List[str]:
+def collect_c_sources(repo_root: pathlib.Path) -> list[str]:
     """Collect handwritten and generated ISO C89 `.c` and `.h` files for formatting checks.
 
     Args:
@@ -194,7 +199,7 @@ def collect_c_sources(repo_root: pathlib.Path) -> List[str]:
         pathlib.Path("src/ffi/generated"),
         pathlib.Path("tests/c"),
     ]
-    collected: List[str] = []
+    collected: list[str] = []
     for rel_dir in rel_dirs:
         abs_dir = repo_root / rel_dir
         if abs_dir.is_dir():
@@ -206,8 +211,10 @@ def collect_c_sources(repo_root: pathlib.Path) -> List[str]:
 
 def check_format(
     tc: Toolchain,
-    runner: CommandRunner = default_command_runner,
-    which_fn: WhichFn = default_which,
+    runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int] = (
+        default_command_runner
+    ),
+    which_fn: Callable[[str, str | None], str | None] = default_which,
 ) -> Result[None]:
     """Check OCaml, Dune, OPAM manifest, and ISO C89 formatting without mutating files.
 
@@ -301,8 +308,10 @@ def check_format(
 
 def check_lint(
     tc: Toolchain,
-    runner: CommandRunner = default_command_runner,
-    which_fn: WhichFn = default_which,
+    runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int] = (
+        default_command_runner
+    ),
+    which_fn: Callable[[str, str | None], str | None] = default_which,
 ) -> Result[None]:
     """Run static strong-typing lint, 100% doc coverage, and shield drift checks.
 
@@ -412,7 +421,9 @@ def check_lint(
 
 def check_build(
     tc: Toolchain,
-    runner: CommandRunner = default_command_runner,
+    runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int] = (
+        default_command_runner
+    ),
 ) -> Result[None]:
     """Build CMake C89 foreign archives and all OCaml 5.5 libraries and install targets.
 
@@ -423,7 +434,9 @@ def check_build(
     Returns:
         `Ok(None)` when `@all` and `@install` build cleanly, else `Err(HookError)`.
     """
-    rc_build = runner([*tc.dune_prefix, "build", "@all", "@install"], tc.repo_root, tc.env)
+    rc_build = runner(
+        [*tc.dune_prefix, "build", "@all", "@install"], tc.repo_root, tc.env
+    )
     if rc_build != 0:
         return Err(
             HookError(
@@ -437,8 +450,10 @@ def check_build(
 
 def check_test(
     tc: Toolchain,
-    runner: CommandRunner = default_command_runner,
-    which_fn: WhichFn = default_which,
+    runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int] = (
+        default_command_runner
+    ),
+    which_fn: Callable[[str, str | None], str | None] = default_which,
     include_c_tests: bool = False,
 ) -> Result[None]:
     """Execute Dune OCaml 5.5 tests and optional standalone ISO C89 CTest targets.
@@ -550,9 +565,11 @@ def check_test(
 
 def run_subcommand(
     subcommand: str,
-    repo_root: Optional[pathlib.Path] = None,
-    runner: CommandRunner = default_command_runner,
-    which_fn: WhichFn = default_which,
+    repo_root: pathlib.Path | None = None,
+    runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int] = (
+        default_command_runner
+    ),
+    which_fn: Callable[[str, str | None], str | None] = default_which,
     include_c_tests: bool = False,
 ) -> Result[None]:
     """Dispatch one of `format`, `lint`, `build`, `test`, or `all`.
@@ -597,14 +614,15 @@ def run_subcommand(
             tc, runner=runner, which_fn=which_fn, include_c_tests=include_c_tests
         )
 
-    for step_fn in (
+    steps: tuple[Callable[[], Result[None]], ...] = (
         lambda: check_format(tc, runner=runner, which_fn=which_fn),
         lambda: check_build(tc, runner=runner),
         lambda: check_lint(tc, runner=runner, which_fn=which_fn),
         lambda: check_test(
             tc, runner=runner, which_fn=which_fn, include_c_tests=include_c_tests
         ),
-    ):
+    )
+    for step_fn in steps:
         res = step_fn()
         if isinstance(res, Err):
             return res
@@ -628,7 +646,7 @@ def emit_and_exit(result: Result[None], label: str) -> int:
     return result.error.exit_code
 
 
-def main_format(argv: Optional[Sequence[str]] = None) -> int:
+def main_format(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for `ocah-precommit-format` (ignores filename positional args).
 
     Args:
@@ -641,7 +659,7 @@ def main_format(argv: Optional[Sequence[str]] = None) -> int:
     return emit_and_exit(run_subcommand("format"), "format")
 
 
-def main_lint(argv: Optional[Sequence[str]] = None) -> int:
+def main_lint(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for `ocah-precommit-lint`.
 
     Args:
@@ -654,7 +672,7 @@ def main_lint(argv: Optional[Sequence[str]] = None) -> int:
     return emit_and_exit(run_subcommand("lint"), "lint")
 
 
-def main_build(argv: Optional[Sequence[str]] = None) -> int:
+def main_build(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for `ocah-precommit-build`.
 
     Args:
@@ -667,7 +685,7 @@ def main_build(argv: Optional[Sequence[str]] = None) -> int:
     return emit_and_exit(run_subcommand("build"), "build")
 
 
-def main_test(argv: Optional[Sequence[str]] = None) -> int:
+def main_test(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for `ocah-precommit-test`.
 
     Args:
@@ -681,7 +699,7 @@ def main_test(argv: Optional[Sequence[str]] = None) -> int:
     return emit_and_exit(run_subcommand("test", include_c_tests=with_c), "test")
 
 
-def main_hygiene(argv: Optional[Sequence[str]] = None) -> int:
+def main_hygiene(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for `ocah-precommit-hygiene <hook-id> [files...]`.
 
     Args:
@@ -713,7 +731,7 @@ def main_hygiene(argv: Optional[Sequence[str]] = None) -> int:
     return emit_and_exit(res, hook_id)
 
 
-def main_cli(argv: Optional[Sequence[str]] = None) -> int:
+def main_cli(argv: Sequence[str] | None = None) -> int:
     """Unified CLI dispatcher (`ocah-precommit <subcommand|hygiene-hook> [args...]`).
 
     Args:

@@ -67,6 +67,12 @@ module Timeout_ms = struct
   (** Default zero timeout (`0L`). *)
   let default = 0L
 
+  (** Standard 3,000ms reconnect timeout (`3_000L`). *)
+  let seconds_3 = 3_000L
+
+  (** Standard 30,000ms request timeout (`30_000L`). *)
+  let seconds_30 = 30_000L
+
   (** Validates a 64-bit millisecond count (`>= 0L`).
       @param ms Candidate duration in milliseconds.
       @return [Ok t] when non-negative, else [Error Invalid_value]. *)

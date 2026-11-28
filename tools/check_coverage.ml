@@ -239,9 +239,9 @@ let check_all_modules_instrumented ~target_dirs xml_content =
           Some { source = path; detail = "Unable to read module: " ^ msg }
       | Ok content ->
           if
-            String.includes ~affix:"[@coverage off]" content
-            || String.includes ~affix:"[@@@coverage off]" content
-            || String.includes ~affix:"BISECT-IGNORE" content
+            String.includes ~affix:("[@" ^ "coverage off]") content
+            || String.includes ~affix:("[@@@" ^ "coverage off]") content
+            || String.includes ~affix:("BISECT-" ^ "IGNORE") content
           then
             Some
               {

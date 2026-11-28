@@ -27,11 +27,19 @@ set(C_ABSTRACT_HTTP_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../c-abstract-http"
 option(OCAH_BUILD_C_TESTS "Build standalone C89 ABI and OOM fault-injection tests" OFF)
 option(OCAH_ENABLE_C_COVERAGE "Enable gcov/llvm-cov coverage flags on src/ffi" OFF)
 
-# Reuse local FetchContent cache when available to avoid redundant clones.
-if(NOT FETCHCONTENT_BASE_DIR AND EXISTS "/Volumes/UserCache/deps/c-abstract-http_build-strict")
-  set(FETCHCONTENT_BASE_DIR "/Volumes/UserCache/deps/c-abstract-http_build-strict"
-      CACHE PATH "Shared FetchContent cache directory")
-  set(FETCHCONTENT_UPDATES_DISCONNECTED ON CACHE BOOL "Use cached FetchContent checkouts")
+# Reuse local FetchContent source checkouts when available while keeping
+# per-build-tree binary directories isolated across CMake build folders.
+set(_OCAH_CACHE_ROOT "/Volumes/UserCache/deps/c-abstract-http_build-strict")
+if(EXISTS "${_OCAH_CACHE_ROOT}")
+  foreach(_ocah_dep IN ITEMS c_str_span c89stringutils cfs parson)
+    string(TOUPPER "${_ocah_dep}" _ocah_dep_upper)
+    if(NOT FETCHCONTENT_SOURCE_DIR_${_ocah_dep_upper}
+       AND EXISTS "${_OCAH_CACHE_ROOT}/${_ocah_dep}-src/CMakeLists.txt")
+      set(FETCHCONTENT_SOURCE_DIR_${_ocah_dep_upper}
+          "${_OCAH_CACHE_ROOT}/${_ocah_dep}-src"
+          CACHE PATH "Cached ${_ocah_dep} source checkout")
+    endif()
+  endforeach()
 endif()
 
 set(C_ABSTRACT_HTTP_BUILD_TESTING OFF CACHE BOOL "Disable upstream c-abstract-http tests" FORCE)

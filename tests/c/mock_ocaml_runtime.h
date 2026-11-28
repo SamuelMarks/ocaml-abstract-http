@@ -262,12 +262,8 @@ void *mock_data_custom_val(value v);
   value d = Val_unit
 /** @brief Frame drop macro. */
 #define CAMLdrop (void)_mock_caml_frame
-/** @brief Value return macro popping mock GC frame. */
-#define CAMLreturn(x)                                                          \
-  do {                                                                         \
-    (void)_mock_caml_frame;                                                    \
-    return (x);                                                                \
-  } while (0)
+/** @brief Value return macro popping mock GC frame without trailing loop. */
+#define CAMLreturn(x) return ((void)_mock_caml_frame, (x))
 
 /** @brief Mock Bigarray `char` element flag. */
 #define CAML_BA_CHAR 0x02
@@ -456,30 +452,30 @@ value mock_make_exception_result(value exn);
 
 /**
  * @brief Invokes a 1-argument mock OCaml closure.
- * @param clos Closure created via `mock_ocaml_make_closure1`.
+ * @param closure Closure created via `mock_ocaml_make_closure1`.
  * @param a1 Argument 1.
  * @return Closure result or exception result.
  */
-value caml_callback_exn(value clos, value a1);
+value caml_callback_exn(value closure, value a1);
 
 /**
  * @brief Invokes a 2-argument mock OCaml closure.
- * @param clos Closure created via `mock_ocaml_make_closure2`.
+ * @param closure Closure created via `mock_ocaml_make_closure2`.
  * @param a1 Argument 1.
  * @param a2 Argument 2.
  * @return Closure result or exception result.
  */
-value caml_callback2_exn(value clos, value a1, value a2);
+value caml_callback2_exn(value closure, value a1, value a2);
 
 /**
  * @brief Invokes a 3-argument mock OCaml closure.
- * @param clos Closure created via `mock_ocaml_make_closure3`.
+ * @param closure Closure created via `mock_ocaml_make_closure3`.
  * @param a1 Argument 1.
  * @param a2 Argument 2.
  * @param a3 Argument 3.
  * @return Closure result or exception result.
  */
-value caml_callback3_exn(value clos, value a1, value a2, value a3);
+value caml_callback3_exn(value closure, value a1, value a2, value a3);
 
 /* --- Test Harness Helpers for `tests/c/` --- */
 

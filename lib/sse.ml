@@ -84,10 +84,7 @@ module Config = struct
   }
 
   (** Default 3,000ms WHATWG reconnect delay. *)
-  let default_retry =
-    match Types.Timeout_ms.of_int 3_000 with
-    | Ok t -> t
-    | Error _ -> Types.Timeout_ms.default
+  let default_retry = Types.Timeout_ms.seconds_3
 
   (** Default SSE configuration. *)
   let default = { last_event_id = None; retry_timeout = default_retry }

@@ -166,14 +166,24 @@ let cookies jar =
     if i < 0 then Ok acc
     else
       let _rc, item = Ffi_bridge.cookie_jar_nth jar i in
-      match item with
-      | Some (name, value, domain, path, same_site, expires, secure, http_only)
-        ->
-          let c : Cookie.t =
-            { name; value; domain; path; same_site; expires; secure; http_only }
-          in
-          loop (i - 1) (c :: acc)
-      | None -> loop (i - 1) acc
+      let cur =
+        Option.map
+          (fun (name, value, domain, path, same_site, expires, secure, http_only)
+             ->
+            {
+              Cookie.name;
+              value;
+              domain;
+              path;
+              same_site;
+              expires;
+              secure;
+              http_only;
+            })
+          item
+        |> Option.to_list
+      in
+      loop (i - 1) (cur @ acc)
   in
   loop (n - 1) []
 

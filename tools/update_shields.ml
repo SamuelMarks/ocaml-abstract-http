@@ -172,9 +172,7 @@ let insert_new_shield lines new_line =
           | "" :: rev_prefix -> List.rev rev_prefix
           | _ -> intro
         in
-        let sep_after =
-          match remainder with "" :: _ | [] -> [] | _ -> [ "" ]
-        in
+        let sep_after = match remainder with [] -> [] | _ -> [ "" ] in
         trimmed_intro @ [ ""; new_line ] @ sep_after @ remainder
     | _ -> new_line :: "" :: lines
 

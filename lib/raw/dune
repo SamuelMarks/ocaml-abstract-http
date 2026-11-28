@@ -10,6 +10,8 @@
   (backend bisect_ppx_ng)))
 
 (rule
+ (enabled_if
+  (= %{ext_dll} ".so"))
  (targets
   libc_abstract_http_bundle.a
   dllc_abstract_http_bundle.so
@@ -20,4 +22,38 @@
   ../../scripts/build-c-bundle.sh)
  (action
   (no-infer
-   (run ../../scripts/build-c-bundle.sh %{project_root} .))))
+   (run sh ../../scripts/build-c-bundle.sh %{project_root} . .a .so))))
+
+(rule
+ (enabled_if
+  (and
+   (= %{ext_dll} ".dll")
+   (= %{ext_lib} ".a")))
+ (targets
+  libc_abstract_http_bundle.a
+  dllc_abstract_http_bundle.dll
+  c_library_flags.sexp)
+ (deps
+  (source_tree ../../src)
+  ../../CMakeLists.txt
+  ../../scripts/build-c-bundle.sh)
+ (action
+  (no-infer
+   (run sh ../../scripts/build-c-bundle.sh %{project_root} . .a .dll))))
+
+(rule
+ (enabled_if
+  (and
+   (= %{ext_dll} ".dll")
+   (= %{ext_lib} ".lib")))
+ (targets
+  libc_abstract_http_bundle.lib
+  dllc_abstract_http_bundle.dll
+  c_library_flags.sexp)
+ (deps
+  (source_tree ../../src)
+  ../../CMakeLists.txt
+  ../../scripts/build-c-bundle.sh)
+ (action
+  (no-infer
+   (run sh ../../scripts/build-c-bundle.sh %{project_root} . .lib .dll))))

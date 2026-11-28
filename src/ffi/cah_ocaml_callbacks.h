@@ -358,6 +358,16 @@ value cah_ocaml_cmp_binding_set_cancel(value v_cmp, value v_cancel);
 value cah_ocaml_cmp_progress_adapter(value v_cmp_opt, value v_cur, value v_tot);
 
 /**
+ * @brief Populates a `struct HttpRawTlsHooks` vtable from 5 rooted callback
+ * slots.
+ * @param slots Caller-owned 5-element `CahOcamlCallbackSlot` array.
+ * @param v_tup 5-tuple `(open, handshake, read, write, close)` of closures.
+ * @param c_hooks Output `HttpRawTlsHooks` descriptor.
+ */
+void cah_fill_tls_hooks(struct CahOcamlCallbackSlot *slots, value v_tup,
+                        struct HttpRawTlsHooks *c_hooks);
+
+/**
  * @brief Binds or detaches a `CmpProgressBinding` on `HttpRequest` via
  * `cmp_http_bind_request`.
  * @param v_req Boxed `HttpRequest`.

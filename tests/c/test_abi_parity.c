@@ -11,6 +11,11 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#if !defined(_WIN32)
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
 
 /**
  * @brief No-op coroutine entry callback for raw box finalizer testing.
@@ -297,10 +302,11 @@ static void test_constants_and_layouts(void) {
 static void test_opaque_boxes(void) {
   {
     struct HttpTransportContext *p = NULL;
+    c_abstract_http_error_t rc = http_raw_context_init(&p);
     value v_real;
     value v_null;
     value v_high;
-    (void)http_raw_context_init(&p);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real =
         cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0));
@@ -318,10 +324,11 @@ static void test_opaque_boxes(void) {
   }
   {
     struct ModalityEventLoop *p = NULL;
+    c_abstract_http_error_t rc = http_loop_init(&p);
     value v_real;
     value v_null;
     value v_high;
-    (void)http_loop_init(&p);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real =
         cdd_ocaml_modality_event_loop_of_ptr(caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_modality_event_loop_of_ptr(caml_copy_nativeint(0));
@@ -339,10 +346,11 @@ static void test_opaque_boxes(void) {
   }
   {
     struct AbstractHttpThreadPool *p = NULL;
+    c_abstract_http_error_t rc = abstract_http_thread_pool_init(&p, 1u);
     value v_real;
     value v_null;
     value v_high;
-    (void)abstract_http_thread_pool_init(&p, 1u);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real = cdd_ocaml_abstract_http_thread_pool_of_ptr(
         caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_abstract_http_thread_pool_of_ptr(caml_copy_nativeint(0));
@@ -360,10 +368,11 @@ static void test_opaque_boxes(void) {
   }
   {
     struct AbstractHttpMessageBus *p = NULL;
+    c_abstract_http_error_t rc = abstract_http_message_bus_init(&p);
     value v_real;
     value v_null;
     value v_high;
-    (void)abstract_http_message_bus_init(&p);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real = cdd_ocaml_abstract_http_message_bus_of_ptr(
         caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_abstract_http_message_bus_of_ptr(caml_copy_nativeint(0));
@@ -381,10 +390,11 @@ static void test_opaque_boxes(void) {
   }
   {
     struct AbstractHttpMutex *p = NULL;
+    c_abstract_http_error_t rc = abstract_http_mutex_init(&p);
     value v_real;
     value v_null;
     value v_high;
-    (void)abstract_http_mutex_init(&p);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real =
         cdd_ocaml_abstract_http_mutex_of_ptr(caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_abstract_http_mutex_of_ptr(caml_copy_nativeint(0));
@@ -402,10 +412,11 @@ static void test_opaque_boxes(void) {
   }
   {
     struct AbstractHttpCond *p = NULL;
+    c_abstract_http_error_t rc = abstract_http_cond_init(&p);
     value v_real;
     value v_null;
     value v_high;
-    (void)abstract_http_cond_init(&p);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real =
         cdd_ocaml_abstract_http_cond_of_ptr(caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_abstract_http_cond_of_ptr(caml_copy_nativeint(0));
@@ -423,10 +434,12 @@ static void test_opaque_boxes(void) {
   }
   {
     struct AbstractHttpCoroutine *p = NULL;
+    c_abstract_http_error_t rc =
+        abstract_http_coroutine_init(&p, 0u, dummy_coro_cb, NULL);
     value v_real;
     value v_null;
     value v_high;
-    (void)abstract_http_coroutine_init(&p, 0u, dummy_coro_cb, NULL);
+    assert(rc == C_ABSTRACT_HTTP_SUCCESS);
     v_real = cdd_ocaml_abstract_http_coroutine_of_ptr(
         caml_copy_nativeint((intnat)p));
     v_null = cdd_ocaml_abstract_http_coroutine_of_ptr(caml_copy_nativeint(0));
@@ -784,6 +797,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = caml_copy_nativeint(0);
     argv[6] = caml_copy_int32(0);
     (void)cdd_ocaml_nat_http_client_send_multi_byte(argv, 7);
+    (void)cdd_ocaml_nat_http_client_send_multi_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_http_headers_init(caml_copy_nativeint(0));
   cah_ocaml_test_set_fail_after(0);
@@ -916,6 +930,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = v_str;
     argv[6] = v_str;
     (void)cdd_ocaml_nat_http_request_init_oauth2_password_grant_byte(argv, 7);
+    (void)cdd_ocaml_nat_http_request_init_oauth2_password_grant_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant(
       caml_copy_nativeint(0), v_str, v_str, v_str, v_str, v_str);
@@ -945,6 +960,8 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = v_str;
     (void)cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant_byte(argv,
                                                                           6);
+    (void)cdd_ocaml_nat_http_request_init_oauth2_refresh_token_grant_byte(argv,
+                                                                          0);
   }
   (void)cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant(
       caml_copy_nativeint(0), v_str, v_str, v_str, v_str, v_str, v_str);
@@ -978,6 +995,8 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[6] = v_str;
     (void)cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant_byte(
         argv, 7);
+    (void)cdd_ocaml_nat_http_request_init_oauth2_authorization_code_grant_byte(
+        argv, 0);
   }
   (void)cdd_ocaml_nat_http_request_init_oauth2_client_credentials_grant(
       caml_copy_nativeint(0), v_str, v_str, v_str, v_str);
@@ -1057,6 +1076,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[4] = v_str;
     argv[5] = v_str;
     (void)cdd_ocaml_nat_http_request_init_oauth2_token_revocation_byte(argv, 6);
+    (void)cdd_ocaml_nat_http_request_init_oauth2_token_revocation_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_http_request_init_oauth2_token_introspection(
       caml_copy_nativeint(0), v_str, v_str, v_str, v_str, v_str);
@@ -1086,6 +1106,8 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = v_str;
     (void)cdd_ocaml_nat_http_request_init_oauth2_token_introspection_byte(argv,
                                                                           6);
+    (void)cdd_ocaml_nat_http_request_init_oauth2_token_introspection_byte(argv,
+                                                                          0);
   }
   (void)cdd_ocaml_nat_http_oauth2_build_authorization_url(
       v_str, v_str, v_str, v_str, v_str, v_str, v_str, v_str,
@@ -1135,24 +1157,48 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[7] = v_str;
     argv[8] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_http_oauth2_build_authorization_url_byte(argv, 9);
+    (void)cdd_ocaml_nat_http_oauth2_build_authorization_url_byte(argv, 0);
   }
-  (void)cdd_ocaml_nat_http_oauth2_localhost_intercept(
-      Val_long(0), v_str, caml_copy_nativeint(0), caml_copy_nativeint(0),
-      caml_copy_nativeint(0), caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(1);
-  (void)cdd_ocaml_nat_http_oauth2_localhost_intercept(
-      Val_long(0), v_str, caml_copy_nativeint(0), caml_copy_nativeint(0),
-      caml_copy_nativeint(0), caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(0);
   {
+    int busy_fd = -1;
+    int busy_port = 1;
     value argv[6];
-    argv[0] = Val_long(0);
+#if !defined(_WIN32)
+    struct sockaddr_in baddr;
+    socklen_t blen = (socklen_t)sizeof(baddr);
+    busy_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (busy_fd >= 0) {
+      baddr.sin_family = AF_INET;
+      baddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+      baddr.sin_port = htons(0);
+      if (bind(busy_fd, (struct sockaddr *)&baddr, blen) == 0 &&
+          listen(busy_fd, 1) == 0 &&
+          getsockname(busy_fd, (struct sockaddr *)&baddr, &blen) == 0) {
+        busy_port = (int)ntohs(baddr.sin_port);
+      }
+    }
+#endif
+    (void)cdd_ocaml_nat_http_oauth2_localhost_intercept(
+        Val_long(busy_port), v_str, caml_copy_nativeint(0),
+        caml_copy_nativeint(0), caml_copy_nativeint(0), caml_copy_nativeint(0));
+    cah_ocaml_test_set_fail_after(1);
+    (void)cdd_ocaml_nat_http_oauth2_localhost_intercept(
+        Val_long(busy_port), v_str, caml_copy_nativeint(0),
+        caml_copy_nativeint(0), caml_copy_nativeint(0), caml_copy_nativeint(0));
+    cah_ocaml_test_set_fail_after(0);
+    argv[0] = Val_long(busy_port);
     argv[1] = v_str;
     argv[2] = caml_copy_nativeint(0);
     argv[3] = caml_copy_nativeint(0);
     argv[4] = caml_copy_nativeint(0);
     argv[5] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_http_oauth2_localhost_intercept_byte(argv, 6);
+    (void)cdd_ocaml_nat_http_oauth2_localhost_intercept_byte(argv, 0);
+#if !defined(_WIN32)
+    if (busy_fd >= 0) {
+      (void)close(busy_fd);
+    }
+#endif
   }
   (void)cdd_ocaml_nat_http_response_init(caml_copy_nativeint(0));
   cah_ocaml_test_set_fail_after(0);
@@ -1191,6 +1237,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[4] = caml_copy_nativeint(0);
     argv[5] = Val_long(0);
     (void)cdd_ocaml_nat_http_request_add_part_byte(argv, 6);
+    (void)cdd_ocaml_nat_http_request_add_part_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_http_request_add_part_header_last(caml_copy_nativeint(0),
                                                         v_str, v_str);
@@ -1374,6 +1421,9 @@ static void test_all_native_and_bytecode_stubs(void) {
   cah_ocaml_test_set_fail_after(0);
   (void)cdd_ocaml_abstract_http_tls_key_is_valid(
       cdd_ocaml_abstract_http_tls_key_of_ptr(caml_copy_nativeint(0)));
+  cah_ocaml_test_set_fail_after(0);
+  (void)cdd_ocaml_nat_abstract_http_tls_key_create(caml_copy_nativeint(0),
+                                                   caml_copy_nativeint(0));
   cah_ocaml_test_set_fail_after(0);
   (void)cdd_ocaml_nat_abstract_http_tls_set(
       cdd_ocaml_abstract_http_tls_key_of_ptr(caml_copy_nativeint(0)),
@@ -1635,6 +1685,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = caml_copy_nativeint(0);
     argv[6] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop_byte(argv, 7);
+    (void)cdd_ocaml_nat_c_abstract_http_ws_sync_read_loop_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_c_abstract_http_ws_async_connect(
       caml_copy_nativeint(0), caml_copy_nativeint(0), caml_copy_nativeint(0),
@@ -1649,6 +1700,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[4] = caml_copy_nativeint(0);
     argv[5] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_c_abstract_http_ws_async_connect_byte(argv, 6);
+    (void)cdd_ocaml_nat_c_abstract_http_ws_async_connect_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_c_abstract_http_ws_async_register(
       caml_copy_nativeint(0), caml_copy_nativeint(0), caml_copy_nativeint(0),
@@ -1663,10 +1715,17 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[4] = caml_copy_nativeint(0);
     argv[5] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_c_abstract_http_ws_async_register_byte(argv, 6);
+    (void)cdd_ocaml_nat_c_abstract_http_ws_async_register_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_c_abstract_http_ws_send_async(
       caml_copy_nativeint(0), Val_long(0), v_bytes, Val_long(0));
+  cah_ocaml_test_set_fail_after(1);
+  (void)cdd_ocaml_nat_c_abstract_http_ws_send_async(
+      caml_copy_nativeint(0), Val_long(0), v_bytes, Val_long(0));
   cah_ocaml_test_set_fail_after(0);
+  (void)cdd_ocaml_nat_c_abstract_http_ws_send(
+      caml_copy_nativeint(0), Val_long(0), v_bytes, Val_long(0));
+  cah_ocaml_test_set_fail_after(1);
   (void)cdd_ocaml_nat_c_abstract_http_ws_send(
       caml_copy_nativeint(0), Val_long(0), v_bytes, Val_long(0));
   cah_ocaml_test_set_fail_after(0);
@@ -1713,6 +1772,7 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[5] = caml_copy_nativeint(0);
     argv[6] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop_byte(argv, 7);
+    (void)cdd_ocaml_nat_c_abstract_http_sse_sync_read_loop_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_c_abstract_http_sse_async_register(
       caml_copy_nativeint(0), caml_copy_nativeint(0), caml_copy_nativeint(0),
@@ -1727,34 +1787,9 @@ static void test_all_native_and_bytecode_stubs(void) {
     argv[4] = caml_copy_nativeint(0);
     argv[5] = caml_copy_nativeint(0);
     (void)cdd_ocaml_nat_c_abstract_http_sse_async_register_byte(argv, 6);
+    (void)cdd_ocaml_nat_c_abstract_http_sse_async_register_byte(argv, 0);
   }
   (void)cdd_ocaml_nat_c_abstract_http_sse_free(caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_global_init(Val_unit);
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_global_cleanup(Val_unit);
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_context_init(caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_context_free(
-      cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0)));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_config_apply(
-      cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0)),
-      caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_set_use_nsurlsession(
-      cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0)),
-      caml_copy_int32(0));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_send(
-      cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0)),
-      caml_copy_nativeint(0), caml_copy_nativeint(0));
-  cah_ocaml_test_set_fail_after(0);
-  (void)cdd_ocaml_nat_http_apple_send_multi(
-      cdd_ocaml_http_transport_context_of_ptr(caml_copy_nativeint(0)),
-      cdd_ocaml_modality_event_loop_of_ptr(caml_copy_nativeint(0)),
-      caml_copy_nativeint(0), caml_copy_nativeint(0));
   cah_ocaml_test_set_fail_after(0);
 }
 

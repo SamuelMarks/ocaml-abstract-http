@@ -1,7 +1,5 @@
 """Unified closed error enum and typed Result algebra for ocah_precommit."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from enum import Enum
 from typing import Generic, TypeVar, Union

@@ -36,10 +36,7 @@ type spec = {
 }
 
 (** Default 30,000ms timeout matching [http_config_init]. *)
-let default_30s =
-  match Types.Timeout_ms.of_int 30_000 with
-  | Ok t -> t
-  | Error _ -> Types.Timeout_ms.default
+let default_30s = Types.Timeout_ms.seconds_30
 
 (** Canonical secure default configuration matching [http_config_init]. *)
 let default =
@@ -233,12 +230,11 @@ let of_spec s =
       rc_max_idle_conns = s.max_idle_conns;
     }
   in
-  let rc = Ffi_bridge.config_apply_raw box raw in
-  match Error.check_c_rc ~operation:"Config.of_spec" rc with
-  | Ok () -> Ok { box; jar_ref = s.cookie_jar }
-  | Error e ->
-      let _ = Ffi_bridge.box_close box in
-      Error e
+  let+ () =
+    Error.check_c_rc ~operation:"Config.of_spec"
+      (Ffi_bridge.config_apply_raw box raw)
+  in
+  { box; jar_ref = s.cookie_jar }
 
 (** Reads all fields from an open [Config.t] back into an immutable [spec].
     @param cfg Open [Config.t] handle.

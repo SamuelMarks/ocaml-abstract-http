@@ -256,18 +256,18 @@ value mock_make_exception_result(value exn) {
   return (value)2;
 }
 
-value caml_callback_exn(value clos, value a1) {
-  const struct MockClosure *c = (const struct MockClosure *)clos;
+value caml_callback_exn(value closure, value a1) {
+  const struct MockClosure *c = (const struct MockClosure *)closure;
   return c->fn1(c->env, a1);
 }
 
-value caml_callback2_exn(value clos, value a1, value a2) {
-  const struct MockClosure *c = (const struct MockClosure *)clos;
+value caml_callback2_exn(value closure, value a1, value a2) {
+  const struct MockClosure *c = (const struct MockClosure *)closure;
   return c->fn2(c->env, a1, a2);
 }
 
-value caml_callback3_exn(value clos, value a1, value a2, value a3) {
-  const struct MockClosure *c = (const struct MockClosure *)clos;
+value caml_callback3_exn(value closure, value a1, value a2, value a3) {
+  const struct MockClosure *c = (const struct MockClosure *)closure;
   return c->fn3(c->env, a1, a2, a3);
 }
 

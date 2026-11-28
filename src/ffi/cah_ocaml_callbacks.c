@@ -79,9 +79,10 @@ static pthread_key_t g_cah_foreign_key;
  * @param marker Non-null marker pointer set on registration.
  */
 static void cah_foreign_thread_dtor(void *marker) {
-  if (marker != NULL) {
-    (void)caml_c_thread_unregister();
-  }
+  (void)marker;
+  (void)pthread_setspecific(g_cah_lock_key,
+                            (const void *)(size_t)CAH_LOCK_UNREGISTERED);
+  (void)caml_c_thread_unregister();
 }
 
 /**
@@ -245,6 +246,144 @@ cah_cb_eval_result(struct CahOcamlCallbackSlot *slot, value v_res,
   }
   *out_ok = Field(v_res, 0);
   return C_ABSTRACT_HTTP_SUCCESS;
+}
+
+/**
+ * @brief Enters OCaml, invokes `slot->closure ()`, optionally extracts `int`,
+ * and restores the runtime lock.
+ * @param slot Callback slot.
+ * @param out_int Optional output receiving `Int_val(v_ok)` on `Ok`.
+ * @return C status code.
+ */
+static c_abstract_http_error_t
+cah_cb_invoke_unit(struct CahOcamlCallbackSlot *slot, int *out_int) {
+  int prev = 0;
+  c_abstract_http_error_t rc;
+  if (!cah_cb_enter_ocaml(&prev)) {
+    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  }
+  {
+    CAMLparam0();
+    CAMLlocal1(v_res);
+    value v_ok = Val_int(0);
+    v_res = caml_callback_exn(slot->closure, Val_unit);
+    rc = cah_cb_eval_result(slot, v_res, &v_ok);
+    if (rc == C_ABSTRACT_HTTP_SUCCESS && out_int != NULL) {
+      *out_int = Int_val(v_ok);
+    }
+    CAMLdrop;
+  }
+  cah_cb_leave_ocaml(prev);
+  return rc;
+}
+
+/**
+ * @brief Enters OCaml, invokes `slot->closure (Val_int(arg1))`, optionally
+ * extracts `int`, and restores the runtime lock.
+ * @param slot Callback slot.
+ * @param arg1 Integer argument 1.
+ * @param out_int Optional output receiving `Int_val(v_ok)` on `Ok`.
+ * @return C status code.
+ */
+static c_abstract_http_error_t
+cah_cb_invoke_int1(struct CahOcamlCallbackSlot *slot, int arg1, int *out_int) {
+  int prev = 0;
+  c_abstract_http_error_t rc;
+  if (!cah_cb_enter_ocaml(&prev)) {
+    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  }
+  {
+    CAMLparam0();
+    CAMLlocal1(v_res);
+    value v_ok = Val_int(0);
+    v_res = caml_callback_exn(slot->closure, Val_int(arg1));
+    rc = cah_cb_eval_result(slot, v_res, &v_ok);
+    if (rc == C_ABSTRACT_HTTP_SUCCESS && out_int != NULL) {
+      *out_int = Int_val(v_ok);
+    }
+    CAMLdrop;
+  }
+  cah_cb_leave_ocaml(prev);
+  return rc;
+}
+
+/**
+ * @brief Enters OCaml, invokes `slot->closure (Val_int(a1)) (Val_int(a2))`,
+ * and restores the runtime lock.
+ * @param slot Callback slot.
+ * @param a1 Integer argument 1.
+ * @param a2 Integer argument 2.
+ * @return C status code.
+ */
+static c_abstract_http_error_t
+cah_cb_invoke_int2(struct CahOcamlCallbackSlot *slot, int a1, int a2) {
+  int prev = 0;
+  c_abstract_http_error_t rc;
+  if (!cah_cb_enter_ocaml(&prev)) {
+    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  }
+  {
+    CAMLparam0();
+    CAMLlocal1(v_res);
+    value v_ok = Val_int(0);
+    v_res = caml_callback2_exn(slot->closure, Val_int(a1), Val_int(a2));
+    rc = cah_cb_eval_result(slot, v_res, &v_ok);
+    CAMLdrop;
+  }
+  cah_cb_leave_ocaml(prev);
+  return rc;
+}
+
+/**
+ * @brief Enters OCaml, invokes 3-int `slot->closure`, and restores lock.
+ * @param slot Callback slot.
+ * @param a1 Integer argument 1.
+ * @param a2 Integer argument 2.
+ * @param a3 Integer argument 3.
+ * @return C status code.
+ */
+static c_abstract_http_error_t
+cah_cb_invoke_int3(struct CahOcamlCallbackSlot *slot, int a1, int a2, int a3) {
+  int prev = 0;
+  c_abstract_http_error_t rc;
+  if (!cah_cb_enter_ocaml(&prev)) {
+    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  }
+  {
+    CAMLparam0();
+    CAMLlocal1(v_res);
+    value v_ok = Val_int(0);
+    v_res = caml_callback3_exn(slot->closure, Val_int(a1), Val_int(a2),
+                               Val_int(a3));
+    rc = cah_cb_eval_result(slot, v_res, &v_ok);
+    CAMLdrop;
+  }
+  cah_cb_leave_ocaml(prev);
+  return rc;
+}
+
+/**
+ * @brief Wraps `(rc, ptr, aux, aux_free)` into `(0, Some box)` or frees `aux`
+ * on failure.
+ * @param rc C initialization status code.
+ * @param kind Handle discriminant.
+ * @param v_dom Owning domain ID.
+ * @param ptr Underlying C handle pointer.
+ * @param aux Auxiliary root structure.
+ * @param aux_free Destructor for `aux`.
+ * @return `(rc, box option)`.
+ */
+static value cah_finish_aux_handle(c_abstract_http_error_t rc,
+                                   unsigned int kind, value v_dom, void *ptr,
+                                   void *aux, void (*aux_free)(void *)) {
+  CAMLparam1(v_dom);
+  CAMLlocal1(v_box);
+  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
+    aux_free(aux);
+    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
+  }
+  v_box = cah_box_alloc_handle(kind, Int_val(v_dom), ptr, 0, aux, aux_free);
+  CAMLreturn(cah_pair_rc_opt(0, v_box));
 }
 
 /**
@@ -594,14 +733,16 @@ value cah_ocaml_client_send_multi(value v_dom, value v_cli, value v_reqs,
       if (futs[i] == NULL) {
         rc = C_ABSTRACT_HTTP_ERR_NOMEM;
       } else {
-        (void)http_future_init(futs[i]);
+        c_abstract_http_error_t ign = http_future_init(futs[i]);
+        (void)ign;
       }
     }
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       size_t j;
       for (j = 0u; j <= i; j++) {
         if (futs[j] != NULL) {
-          (void)http_future_free(futs[j]);
+          c_abstract_http_error_t ign = http_future_free(futs[j]);
+          (void)ign;
           CAH_OCAML_FREE(futs[j]);
         }
       }
@@ -625,12 +766,15 @@ value cah_ocaml_client_send_multi(value v_dom, value v_cli, value v_reqs,
   cah_cb_slot_clear(&prog_slot);
   if (rc != C_ABSTRACT_HTTP_SUCCESS && Is_long(v_err_opt)) {
     for (i = 0u; i < n; i++) {
+      c_abstract_http_error_t ign_fut;
       if (futs[i]->response != NULL) {
-        (void)http_response_free(futs[i]->response);
+        c_abstract_http_error_t ign_res = http_response_free(futs[i]->response);
+        (void)ign_res;
         free(futs[i]->response);
         futs[i]->response = NULL;
       }
-      (void)http_future_free(futs[i]);
+      ign_fut = http_future_free(futs[i]);
+      (void)ign_fut;
       CAH_OCAML_FREE(futs[i]);
     }
     CAH_OCAML_FREE(futs);
@@ -673,7 +817,7 @@ cah_tramp_ws_msg(const struct c_abstract_http_ws_event *ev, void *user_data) {
     CAMLlocal2(v_bytes, v_res);
     value v_ok = Val_unit;
     v_bytes = caml_alloc_string(ev->payload_len);
-    if (ev->payload != NULL && ev->payload_len > 0u) {
+    if (ev->payload_len > 0u) {
       memcpy(Bytes_val(v_bytes), ev->payload, ev->payload_len);
     }
     v_res = caml_callback3_exn(slots[0].closure, Val_int((int)ev->opcode),
@@ -695,21 +839,7 @@ cah_tramp_ws_msg(const struct c_abstract_http_ws_event *ev, void *user_data) {
 static c_abstract_http_error_t cah_tramp_stream_err(int error_code,
                                                     void *user_data) {
   struct CahOcamlCallbackSlot *slots = (struct CahOcamlCallbackSlot *)user_data;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_unit;
-    v_res = caml_callback_exn(slots[1].closure, Val_int(error_code));
-    rc = cah_cb_eval_result(&slots[1], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&slots[1], error_code, NULL);
 }
 
 /**
@@ -721,21 +851,7 @@ static c_abstract_http_error_t cah_tramp_stream_err(int error_code,
 static c_abstract_http_error_t cah_tramp_ws_close(int status_code,
                                                   void *user_data) {
   struct CahOcamlCallbackSlot *slots = (struct CahOcamlCallbackSlot *)user_data;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_unit;
-    v_res = caml_callback_exn(slots[2].closure, Val_int(status_code));
-    rc = cah_cb_eval_result(&slots[2], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&slots[2], status_code, NULL);
 }
 
 value cah_ocaml_ws_sync_read_loop(value v_cli, value v_req, value v_on_msg,
@@ -848,8 +964,8 @@ cah_tramp_sse_evt(const struct c_abstract_http_sse_event *ev, void *user_data) {
     } else {
       v_id_opt = Val_int(0);
     }
-    v_ev_type = caml_copy_string(ev->event != NULL ? ev->event : "message");
-    if (ev->data != NULL && ev->data_len > 0u) {
+    v_ev_type = caml_copy_string(ev->event);
+    if (ev->data_len > 0u) {
       v_data = caml_alloc_initialized_string(ev->data_len, ev->data);
     } else {
       v_data = caml_alloc_string(0);
@@ -869,21 +985,7 @@ cah_tramp_sse_evt(const struct c_abstract_http_sse_event *ev, void *user_data) {
  */
 static c_abstract_http_error_t cah_tramp_sse_close(void *user_data) {
   struct CahOcamlCallbackSlot *slots = (struct CahOcamlCallbackSlot *)user_data;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_unit;
-    v_res = caml_callback_exn(slots[2].closure, Val_unit);
-    rc = cah_cb_eval_result(&slots[2], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_unit(&slots[2], NULL);
 }
 
 value cah_ocaml_sse_sync_read_loop(value v_cli, value v_req, value v_on_evt,
@@ -1026,23 +1128,9 @@ static struct CahLoopAux *cah_ensure_loop_aux(value v_loop) {
 static c_abstract_http_error_t cah_tramp_loop_fd(struct ModalityEventLoop *loop,
                                                  int fd, int events,
                                                  void *user_data) {
-  struct CahOcamlCallbackSlot *slot = (struct CahOcamlCallbackSlot *)user_data;
-  int prev = 0;
-  c_abstract_http_error_t rc;
   (void)loop;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_unit;
-    v_res = caml_callback2_exn(slot->closure, Val_int(fd), Val_int(events));
-    rc = cah_cb_eval_result(slot, v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int2((struct CahOcamlCallbackSlot *)user_data, fd,
+                            events);
 }
 
 /**
@@ -1055,23 +1143,9 @@ static c_abstract_http_error_t cah_tramp_loop_fd(struct ModalityEventLoop *loop,
 static c_abstract_http_error_t
 cah_tramp_loop_timer(struct ModalityEventLoop *loop, int timer_id,
                      void *user_data) {
-  struct CahOcamlCallbackSlot *slot = (struct CahOcamlCallbackSlot *)user_data;
-  int prev = 0;
-  c_abstract_http_error_t rc;
   (void)loop;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_unit;
-    v_res = caml_callback_exn(slot->closure, Val_int(timer_id));
-    rc = cah_cb_eval_result(slot, v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1((struct CahOcamlCallbackSlot *)user_data, timer_id,
+                            NULL);
 }
 
 value cah_ocaml_loop_add_fd(value v_loop, value v_fd, value v_events,
@@ -1143,24 +1217,9 @@ static c_abstract_http_error_t cah_ext_loop_add_fd(void *ctx, int fd,
                                                    int events, http_loop_cb cb,
                                                    void *user_data) {
   struct CahLoopAux *aux = (struct CahLoopAux *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
   (void)cb;
   (void)user_data;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res =
-        caml_callback2_exn(aux->hooks[0].closure, Val_int(fd), Val_int(events));
-    rc = cah_cb_eval_result(&aux->hooks[0], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int2(&aux->hooks[0], fd, events);
 }
 
 /**
@@ -1173,22 +1232,7 @@ static c_abstract_http_error_t cah_ext_loop_add_fd(void *ctx, int fd,
 static c_abstract_http_error_t cah_ext_loop_mod_fd(void *ctx, int fd,
                                                    int events) {
   struct CahLoopAux *aux = (struct CahLoopAux *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res =
-        caml_callback2_exn(aux->hooks[1].closure, Val_int(fd), Val_int(events));
-    rc = cah_cb_eval_result(&aux->hooks[1], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int2(&aux->hooks[1], fd, events);
 }
 
 /**
@@ -1199,21 +1243,7 @@ static c_abstract_http_error_t cah_ext_loop_mod_fd(void *ctx, int fd,
  */
 static c_abstract_http_error_t cah_ext_loop_remove_fd(void *ctx, int fd) {
   struct CahLoopAux *aux = (struct CahLoopAux *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(aux->hooks[2].closure, Val_int(fd));
-    rc = cah_cb_eval_result(&aux->hooks[2], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&aux->hooks[2], fd, NULL);
 }
 
 /**
@@ -1243,7 +1273,7 @@ cah_ext_loop_add_timer(void *ctx, long timeout_ms, http_timer_cb cb,
     v_ms = caml_copy_int64((int64_t)timeout_ms);
     v_res = caml_callback_exn(aux->hooks[3].closure, v_ms);
     rc = cah_cb_eval_result(&aux->hooks[3], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS && out_timer_id != NULL) {
+    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
       *out_timer_id = Int_val(v_ok);
     }
     CAMLdrop;
@@ -1261,21 +1291,7 @@ cah_ext_loop_add_timer(void *ctx, long timeout_ms, http_timer_cb cb,
 static c_abstract_http_error_t cah_ext_loop_cancel_timer(void *ctx,
                                                          int timer_id) {
   struct CahLoopAux *aux = (struct CahLoopAux *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(aux->hooks[4].closure, Val_int(timer_id));
-    rc = cah_cb_eval_result(&aux->hooks[4], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&aux->hooks[4], timer_id, NULL);
 }
 
 /**
@@ -1285,26 +1301,11 @@ static c_abstract_http_error_t cah_ext_loop_cancel_timer(void *ctx,
  */
 static c_abstract_http_error_t cah_ext_loop_wakeup(void *ctx) {
   struct CahLoopAux *aux = (struct CahLoopAux *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(aux->hooks[5].closure, Val_unit);
-    rc = cah_cb_eval_result(&aux->hooks[5], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_unit(&aux->hooks[5], NULL);
 }
 
 value cah_ocaml_loop_create_external(value v_dom, value v_hooks) {
   CAMLparam2(v_dom, v_hooks);
-  CAMLlocal1(v_box);
   struct CahLoopAux *aux =
       (struct CahLoopAux *)CAH_OCAML_CALLOC(1u, sizeof(struct CahLoopAux));
   struct HttpLoopHooks c_hooks;
@@ -1328,13 +1329,8 @@ value cah_ocaml_loop_create_external(value v_dom, value v_hooks) {
   c_hooks.cancel_timer = cah_ext_loop_cancel_timer;
   c_hooks.wakeup = cah_ext_loop_wakeup;
   rc = http_loop_init_external(&loop, &c_hooks);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    cah_loop_aux_free(aux);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_EVENT_LOOP, Int_val(v_dom), loop, 0, aux,
-                               cah_loop_aux_free);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  CAMLreturn(cah_finish_aux_handle(rc, CAH_HDL_EVENT_LOOP, v_dom, loop, aux,
+                                   cah_loop_aux_free));
 }
 
 /* =========================================================================
@@ -1343,15 +1339,59 @@ value cah_ocaml_loop_create_external(value v_dom, value v_hooks) {
  * ========================================================================= */
 
 /**
- * @brief Self-releasing heap node for one queued `ThreadPool` task.
+ * @brief Linked callback node owned by an `AbstractHttpThreadPool`'s
+ * `aux_root`.
  */
 struct CahThreadTaskNode {
   struct CahOcamlCallbackSlot slot; /**< Rooted task closure. */
+  struct CahThreadTaskNode *next;   /**< Next node in pool-owned list. */
 };
 
 /**
- * @brief Trampoline for `abstract_http_thread_task_cb` (frees `node` after
- * run).
+ * @brief Auxiliary state attached to `CAH_HDL_THREAD_POOL` handles.
+ */
+struct CahPoolAux {
+  struct CahThreadTaskNode *nodes;     /**< Owned task callback nodes. */
+  struct CahOcamlCallbackSlot push_cb; /**< Optional external push hook. */
+};
+
+/**
+ * @brief Releases all task nodes and external push hook roots after worker
+ * threads have joined on pool close.
+ * @param ptr Pointer to `struct CahPoolAux`.
+ */
+static void cah_pool_aux_free(void *ptr) {
+  struct CahPoolAux *aux = (struct CahPoolAux *)ptr;
+  struct CahThreadTaskNode *cur = aux->nodes;
+  while (cur != NULL) {
+    struct CahThreadTaskNode *nxt = cur->next;
+    cah_cb_slot_clear(&cur->slot);
+    CAH_OCAML_FREE(cur);
+    cur = nxt;
+  }
+  cah_cb_slot_clear(&aux->push_cb);
+  CAH_OCAML_FREE(aux);
+}
+
+/**
+ * @brief Returns or allocates `CahPoolAux` on `v_pool`.
+ * @param v_pool Boxed `AbstractHttpThreadPool`.
+ * @return Pointer to `CahPoolAux`, or `NULL` on OOM.
+ */
+static struct CahPoolAux *cah_ensure_pool_aux(value v_pool) {
+  struct CahPoolAux *aux = (struct CahPoolAux *)cah_box_get_aux(v_pool);
+  if (aux == NULL) {
+    aux = (struct CahPoolAux *)CAH_OCAML_CALLOC(1u, sizeof(struct CahPoolAux));
+    if (aux != NULL) {
+      cah_box_set_aux(v_pool, aux, cah_pool_aux_free);
+    }
+  }
+  return aux;
+}
+
+/**
+ * @brief Trampoline for `abstract_http_thread_task_cb` (clears closure root
+ * immediately on completion; node shell is freed by `cah_pool_aux_free`).
  * @param arg Pointer to `struct CahThreadTaskNode`.
  * @return Task C status code.
  */
@@ -1369,7 +1409,6 @@ static c_abstract_http_error_t cah_tramp_thread_task(void *arg) {
     v_res = caml_callback_exn(node->slot.closure, Val_unit);
     rc = cah_cb_eval_result(&node->slot, v_res, &v_ok);
     cah_cb_slot_clear(&node->slot);
-    CAH_OCAML_FREE(node);
     CAMLdrop;
   }
   cah_cb_leave_ocaml(prev);
@@ -1378,11 +1417,16 @@ static c_abstract_http_error_t cah_tramp_thread_task(void *arg) {
 
 value cah_ocaml_thread_pool_push(value v_pool, value v_cb) {
   void *pp = NULL;
+  struct CahPoolAux *aux;
   struct CahThreadTaskNode *node;
   c_abstract_http_error_t rc = cah_box_unwrap(v_pool, CAH_HDL_THREAD_POOL, &pp);
   cah_runtime_mark_held();
   if (rc != C_ABSTRACT_HTTP_SUCCESS) {
     return Val_int((int)rc);
+  }
+  aux = cah_ensure_pool_aux(v_pool);
+  if (aux == NULL) {
+    return Val_int((int)C_ABSTRACT_HTTP_ERR_NOMEM);
   }
   node = (struct CahThreadTaskNode *)CAH_OCAML_CALLOC(
       1u, sizeof(struct CahThreadTaskNode));
@@ -1390,12 +1434,10 @@ value cah_ocaml_thread_pool_push(value v_pool, value v_cb) {
     return Val_int((int)C_ABSTRACT_HTTP_ERR_NOMEM);
   }
   cah_cb_slot_init(&node->slot, v_cb, "thread_pool_task");
+  node->next = aux->nodes;
+  aux->nodes = node;
   rc = abstract_http_thread_pool_push((struct AbstractHttpThreadPool *)pp,
                                       cah_tramp_thread_task, node);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    cah_cb_slot_clear(&node->slot);
-    CAH_OCAML_FREE(node);
-  }
   return Val_int((int)rc);
 }
 
@@ -1419,22 +1461,9 @@ static void cah_single_slot_free(void *ptr) {
  */
 static c_abstract_http_error_t
 cah_ext_pool_push(void *ctx, abstract_http_thread_task_cb cb, void *arg) {
-  struct CahOcamlCallbackSlot *slot = (struct CahOcamlCallbackSlot *)ctx;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(slot->closure, Val_unit);
-    rc = cah_cb_eval_result(slot, v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  if (rc == C_ABSTRACT_HTTP_SUCCESS && cb != NULL) {
+  c_abstract_http_error_t rc =
+      cah_cb_invoke_unit((struct CahOcamlCallbackSlot *)ctx, NULL);
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
     rc = cb(arg);
   }
   return rc;
@@ -1442,28 +1471,21 @@ cah_ext_pool_push(void *ctx, abstract_http_thread_task_cb cb, void *arg) {
 
 value cah_ocaml_thread_pool_create_external(value v_dom, value v_push_cb) {
   CAMLparam2(v_dom, v_push_cb);
-  CAMLlocal1(v_box);
-  struct CahOcamlCallbackSlot *slot =
-      (struct CahOcamlCallbackSlot *)CAH_OCAML_CALLOC(
-          1u, sizeof(struct CahOcamlCallbackSlot));
+  struct CahPoolAux *aux =
+      (struct CahPoolAux *)CAH_OCAML_CALLOC(1u, sizeof(struct CahPoolAux));
   struct AbstractHttpThreadPoolHooks hooks;
   struct AbstractHttpThreadPool *pool = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
-  if (slot == NULL) {
+  if (aux == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  cah_cb_slot_init(slot, v_push_cb, "thread_pool_ext_push");
-  hooks.external_context = slot;
+  cah_cb_slot_init(&aux->push_cb, v_push_cb, "thread_pool_ext_push");
+  hooks.external_context = &aux->push_cb;
   hooks.push = cah_ext_pool_push;
   rc = abstract_http_thread_pool_init_external(&pool, &hooks);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    cah_single_slot_free(slot);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_THREAD_POOL, Int_val(v_dom), pool, 0,
-                               slot, cah_single_slot_free);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  CAMLreturn(cah_finish_aux_handle(rc, CAH_HDL_THREAD_POOL, v_dom, pool, aux,
+                                   cah_pool_aux_free));
 }
 
 /* =========================================================================
@@ -1476,6 +1498,15 @@ static struct CahOcamlCallbackSlot g_tls_dtor_slots[64];
 static size_t g_tls_dtor_count = 0u;
 
 /**
+ * @brief Releases a `g_tls_dtor_slots` root when its `CAH_HDL_TLS_KEY` closes.
+ * @param ptr Non-zero `dtor_tag` (`idx + 1u`) encoded as `void *`.
+ */
+static void cah_tls_dtor_aux_free(void *ptr) {
+  size_t dtor_tag = (size_t)ptr;
+  cah_cb_slot_clear(&g_tls_dtor_slots[dtor_tag - 1u]);
+}
+
+/**
  * @brief Trampoline for `abstract_http_tls_key_create` destructor receiving
  * encoded `(slot_idx << 20) | value_slot_id`.
  * @param encoded Packed `(dtor_idx, value_slot_id)` word.
@@ -1485,9 +1516,6 @@ static void cah_tramp_tls_dtor(void *encoded) {
   size_t dtor_idx = (raw >> 20u) & 0x3Fu;
   int val_slot = (int)(raw & 0xFFFFFu);
   int prev = 0;
-  if (val_slot == 0 || !g_tls_dtor_slots[dtor_idx].has_root) {
-    return;
-  }
   if (!cah_cb_enter_ocaml(&prev)) {
     return;
   }
@@ -1507,25 +1535,19 @@ value cah_ocaml_tls_key_create(value v_dom, value v_dtor_opt) {
   CAMLlocal1(v_box);
   struct AbstractHttpTlsKey *key = NULL;
   size_t dtor_tag = 0u;
-  void (*dtor_fn)(void *) = NULL;
-  c_abstract_http_error_t rc;
+  void (*dtor_fn)(void *) = Is_long(v_dtor_opt) ? NULL : cah_tramp_tls_dtor;
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
+  ign = abstract_http_tls_key_create(&key, dtor_fn);
+  (void)ign;
   if (!Is_long(v_dtor_opt)) {
     size_t idx = g_tls_dtor_count % 64u;
     g_tls_dtor_count++;
     cah_cb_slot_init(&g_tls_dtor_slots[idx], Field(v_dtor_opt, 0), "tls_dtor");
     dtor_tag = idx + 1u;
-    dtor_fn = cah_tramp_tls_dtor;
-  }
-  rc = abstract_http_tls_key_create(&key, dtor_fn);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    if (dtor_tag > 0u) {
-      cah_cb_slot_clear(&g_tls_dtor_slots[dtor_tag - 1u]);
-    }
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
   }
   v_box = cah_box_alloc_handle(CAH_HDL_TLS_KEY, Int_val(v_dom), key, 0,
-                               (void *)dtor_tag, NULL);
+                               (void *)dtor_tag, cah_tls_dtor_aux_free);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
 }
 
@@ -1570,27 +1592,11 @@ value cah_ocaml_tls_get(value v_key) {
  * @return Coroutine C status code.
  */
 static c_abstract_http_error_t cah_tramp_coroutine_entry(void *arg) {
-  struct CahOcamlCallbackSlot *slot = (struct CahOcamlCallbackSlot *)arg;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(slot->closure, Val_unit);
-    rc = cah_cb_eval_result(slot, v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_unit((struct CahOcamlCallbackSlot *)arg, NULL);
 }
 
 value cah_ocaml_coroutine_create(value v_dom, value v_stack_size, value v_cb) {
   CAMLparam3(v_dom, v_stack_size, v_cb);
-  CAMLlocal1(v_box);
   struct CahOcamlCallbackSlot *slot =
       (struct CahOcamlCallbackSlot *)CAH_OCAML_CALLOC(
           1u, sizeof(struct CahOcamlCallbackSlot));
@@ -1603,13 +1609,8 @@ value cah_ocaml_coroutine_create(value v_dom, value v_stack_size, value v_cb) {
   cah_cb_slot_init(slot, v_cb, "coroutine_entry");
   rc = abstract_http_coroutine_init(&co, (size_t)Int_val(v_stack_size),
                                     cah_tramp_coroutine_entry, slot);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    cah_single_slot_free(slot);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_COROUTINE, Int_val(v_dom), co, 0, slot,
-                               cah_single_slot_free);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  CAMLreturn(cah_finish_aux_handle(rc, CAH_HDL_COROUTINE, v_dom, co, slot,
+                                   cah_single_slot_free));
 }
 
 /** @brief Synthetic handle allocated by custom `AbstractHttpCoroutineHooks`. */
@@ -1636,33 +1637,20 @@ cah_ext_coro_init(struct AbstractHttpCoroutine **co, size_t stack_size,
                   abstract_http_coroutine_cb cb, void *arg) {
   struct CahExtCoro *ec =
       (struct CahExtCoro *)CAH_OCAML_CALLOC(1u, sizeof(struct CahExtCoro));
-  int prev = 0;
+  int id = 0;
   c_abstract_http_error_t rc;
   if (ec == NULL) {
     return C_ABSTRACT_HTTP_ERR_NOMEM;
   }
-  if (!cah_cb_enter_ocaml(&prev)) {
+  rc = cah_cb_invoke_int1(&g_coro_hook_slots[0], (int)stack_size, &id);
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
+    ec->id = id;
+    ec->cb = cb;
+    ec->arg = arg;
+    *co = (struct AbstractHttpCoroutine *)ec;
+  } else {
     CAH_OCAML_FREE(ec);
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
   }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_coro_hook_slots[0].closure,
-                              Val_int((int)stack_size));
-    rc = cah_cb_eval_result(&g_coro_hook_slots[0], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      ec->id = Int_val(v_ok);
-      ec->cb = cb;
-      ec->arg = arg;
-      *co = (struct AbstractHttpCoroutine *)ec;
-    } else {
-      CAH_OCAML_FREE(ec);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
   return rc;
 }
 
@@ -1674,21 +1662,8 @@ cah_ext_coro_init(struct AbstractHttpCoroutine **co, size_t stack_size,
 static c_abstract_http_error_t
 cah_ext_coro_free(struct AbstractHttpCoroutine *co) {
   struct CahExtCoro *ec = (struct CahExtCoro *)co;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    CAH_OCAML_FREE(ec);
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_coro_hook_slots[1].closure, Val_int(ec->id));
-    rc = cah_cb_eval_result(&g_coro_hook_slots[1], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
+  c_abstract_http_error_t rc =
+      cah_cb_invoke_int1(&g_coro_hook_slots[1], ec->id, NULL);
   CAH_OCAML_FREE(ec);
   return rc;
 }
@@ -1701,24 +1676,9 @@ cah_ext_coro_free(struct AbstractHttpCoroutine *co) {
 static c_abstract_http_error_t
 cah_ext_coro_resume(struct AbstractHttpCoroutine *co) {
   struct CahExtCoro *ec = (struct CahExtCoro *)co;
-  int prev = 0;
   int run_body = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_coro_hook_slots[2].closure, Val_int(ec->id));
-    rc = cah_cb_eval_result(&g_coro_hook_slots[2], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      run_body = Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
+  c_abstract_http_error_t rc =
+      cah_cb_invoke_int1(&g_coro_hook_slots[2], ec->id, &run_body);
   if (rc == C_ABSTRACT_HTTP_SUCCESS && run_body != 0 && !ec->executed) {
     ec->executed = 1;
     rc = ec->cb(ec->arg);
@@ -1731,21 +1691,7 @@ cah_ext_coro_resume(struct AbstractHttpCoroutine *co) {
  * @return C status code.
  */
 static c_abstract_http_error_t cah_ext_coro_yield(void) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_coro_hook_slots[3].closure, Val_unit);
-    rc = cah_cb_eval_result(&g_coro_hook_slots[3], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_unit(&g_coro_hook_slots[3], NULL);
 }
 
 /**
@@ -1757,24 +1703,7 @@ static c_abstract_http_error_t cah_ext_coro_yield(void) {
 static c_abstract_http_error_t
 cah_ext_coro_is_done(const struct AbstractHttpCoroutine *co, int *out_is_done) {
   const struct CahExtCoro *ec = (const struct CahExtCoro *)co;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_coro_hook_slots[4].closure, Val_int(ec->id));
-    rc = cah_cb_eval_result(&g_coro_hook_slots[4], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      *out_is_done = Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&g_coro_hook_slots[4], ec->id, out_is_done);
 }
 
 value cah_ocaml_coroutine_set_hooks(value v_hooks_opt) {
@@ -1834,39 +1763,18 @@ static c_abstract_http_error_t
 cah_tramp_actor_handler(struct AbstractHttpActor *actor,
                         struct AbstractHttpMessage *msg) {
   size_t i;
-  struct CahOcamlCallbackSlot *slot = NULL;
-  int prev = 0;
-  c_abstract_http_error_t rc;
   for (i = 0u; i < 64u; i++) {
-    if (g_actor_entries[i].actor == actor && g_actor_entries[i].slot.has_root) {
-      slot = &g_actor_entries[i].slot;
-      break;
+    if (g_actor_entries[i].actor == actor) {
+      return cah_cb_invoke_int2(&g_actor_entries[i].slot, msg->type,
+                                (int)(size_t)msg->payload);
     }
   }
-  if (slot == NULL) {
-    return C_ABSTRACT_HTTP_ERR_INVAL;
-  }
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    int payload_slot = (int)(size_t)msg->payload;
-    v_res = caml_callback2_exn(slot->closure, Val_int(msg->type),
-                               Val_int(payload_slot));
-    rc = cah_cb_eval_result(slot, v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return C_ABSTRACT_HTTP_ERR_INVAL;
 }
 
 value cah_ocaml_actor_spawn(value v_dom, value v_bus, value v_name,
                             value v_state_slot, value v_handler) {
   CAMLparam5(v_dom, v_bus, v_name, v_state_slot, v_handler);
-  CAMLlocal1(v_box);
   void *bp = NULL;
   struct AbstractHttpActor *actor = NULL;
   size_t idx;
@@ -1881,14 +1789,10 @@ value cah_ocaml_actor_spawn(value v_dom, value v_bus, value v_name,
   rc = abstract_http_actor_spawn((struct AbstractHttpMessageBus *)bp,
                                  String_val(v_name), cah_tramp_actor_handler,
                                  (void *)(size_t)Int_val(v_state_slot), &actor);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    cah_cb_slot_clear(&g_actor_entries[idx].slot);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
   g_actor_entries[idx].actor = actor;
-  v_box = cah_box_alloc_handle(CAH_HDL_ACTOR, Int_val(v_dom), actor, 0,
-                               &g_actor_entries[idx], cah_actor_entry_free);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  CAMLreturn(cah_finish_aux_handle(rc, CAH_HDL_ACTOR, v_dom, actor,
+                                   &g_actor_entries[idx],
+                                   cah_actor_entry_free));
 }
 
 /** @brief Global rooted slots for custom `AbstractHttpActorHooks`. */
@@ -1904,23 +1808,11 @@ static char g_actor_hook_name_buf[128];
  */
 static c_abstract_http_error_t
 cah_ext_actor_bus_init(struct AbstractHttpMessageBus **bus) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  int id = 0;
+  c_abstract_http_error_t rc = cah_cb_invoke_unit(&g_actor_hook_slots[0], &id);
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
+    *bus = (struct AbstractHttpMessageBus *)(size_t)(id + 1);
   }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_actor_hook_slots[0].closure, Val_unit);
-    rc = cah_cb_eval_result(&g_actor_hook_slots[0], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      *bus = (struct AbstractHttpMessageBus *)(size_t)(Int_val(v_ok) + 1);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
   return rc;
 }
 
@@ -1931,22 +1823,8 @@ cah_ext_actor_bus_init(struct AbstractHttpMessageBus **bus) {
  */
 static c_abstract_http_error_t
 cah_ext_actor_bus_free(struct AbstractHttpMessageBus *bus) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
   int id = (int)((size_t)bus) - 1;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_actor_hook_slots[1].closure, Val_int(id));
-    rc = cah_cb_eval_result(&g_actor_hook_slots[1], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&g_actor_hook_slots[1], id, NULL);
 }
 
 /**
@@ -1958,25 +1836,8 @@ cah_ext_actor_bus_free(struct AbstractHttpMessageBus *bus) {
 static c_abstract_http_error_t
 cah_ext_actor_bus_process(struct AbstractHttpMessageBus *bus,
                           int *out_processed) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
   int id = (int)((size_t)bus) - 1;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_actor_hook_slots[2].closure, Val_int(id));
-    rc = cah_cb_eval_result(&g_actor_hook_slots[2], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS && out_processed != NULL) {
-      *out_processed = Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&g_actor_hook_slots[2], id, out_processed);
 }
 
 /**
@@ -2003,7 +1864,7 @@ cah_ext_actor_spawn(struct AbstractHttpMessageBus *bus, const char *name,
     CAMLparam0();
     CAMLlocal2(v_name, v_res);
     value v_ok = Val_int(0);
-    v_name = caml_copy_string(name != NULL ? name : "");
+    v_name = caml_copy_string(name);
     v_res = caml_callback3_exn(g_actor_hook_slots[3].closure, Val_int(bus_id),
                                v_name, Val_int((int)(size_t)state));
     rc = cah_cb_eval_result(&g_actor_hook_slots[3], v_res, &v_ok);
@@ -2025,25 +1886,10 @@ cah_ext_actor_spawn(struct AbstractHttpMessageBus *bus, const char *name,
 static c_abstract_http_error_t
 cah_ext_actor_send(struct AbstractHttpMessageBus *bus,
                    const struct AbstractHttpMessage *msg) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
   int recv_id = (int)((size_t)msg->receiver) - 1;
   (void)bus;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback3_exn(g_actor_hook_slots[4].closure, Val_int(recv_id),
-                               Val_int(msg->type),
-                               Val_int((int)(size_t)msg->payload));
-    rc = cah_cb_eval_result(&g_actor_hook_slots[4], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int3(&g_actor_hook_slots[4], recv_id, msg->type,
+                            (int)(size_t)msg->payload);
 }
 
 /**
@@ -2054,24 +1900,13 @@ cah_ext_actor_send(struct AbstractHttpMessageBus *bus,
  */
 static c_abstract_http_error_t
 cah_ext_actor_get_state(struct AbstractHttpActor *actor, void **state) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
   int id = (int)((size_t)actor) - 1;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
+  int st_int = 0;
+  c_abstract_http_error_t rc =
+      cah_cb_invoke_int1(&g_actor_hook_slots[5], id, &st_int);
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
+    *state = (void *)(size_t)st_int;
   }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_actor_hook_slots[5].closure, Val_int(id));
-    rc = cah_cb_eval_result(&g_actor_hook_slots[5], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      *state = (void *)(size_t)Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
   return rc;
 }
 
@@ -2184,25 +2019,8 @@ cah_ext_proc_spawn(struct AbstractHttpProcess **proc,
  */
 static c_abstract_http_error_t
 cah_ext_proc_wait(struct AbstractHttpProcess *proc, int *exit_code) {
-  int prev = 0;
-  c_abstract_http_error_t rc;
   int pid = (int)((size_t)proc) - 1;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res = caml_callback_exn(g_proc_hook_slots[1].closure, Val_int(pid));
-    rc = cah_cb_eval_result(&g_proc_hook_slots[1], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS && exit_code != NULL) {
-      *exit_code = Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&g_proc_hook_slots[1], pid, exit_code);
 }
 
 /**
@@ -2357,7 +2175,7 @@ cah_tramp_tls_open(void *provider_data, int sock_fd, const char *host,
     CAMLparam0();
     CAMLlocal2(v_host, v_res);
     value v_ok = Val_int(0);
-    v_host = caml_copy_string(host != NULL ? host : "");
+    v_host = caml_copy_string(host);
     v_res = caml_callback2_exn(slots[0].closure, Val_int(sock_fd), v_host);
     rc = cah_cb_eval_result(&slots[0], v_res, &v_ok);
     if (rc == C_ABSTRACT_HTTP_SUCCESS) {
@@ -2382,25 +2200,7 @@ cah_tramp_tls_open(void *provider_data, int sock_fd, const char *host,
 static c_abstract_http_error_t cah_tramp_tls_handshake(void *session,
                                                        int *out_want) {
   struct CahTlsSessionWrap *wrap = (struct CahTlsSessionWrap *)session;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res =
-        caml_callback_exn(wrap->slots[1].closure, Val_int(wrap->session_slot));
-    rc = cah_cb_eval_result(&wrap->slots[1], v_res, &v_ok);
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      *out_want = Int_val(v_ok);
-    }
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
-  return rc;
+  return cah_cb_invoke_int1(&wrap->slots[1], wrap->session_slot, out_want);
 }
 
 /**
@@ -2494,34 +2294,14 @@ static c_abstract_http_error_t cah_tramp_tls_write(void *session,
  */
 static c_abstract_http_error_t cah_tramp_tls_close(void *session) {
   struct CahTlsSessionWrap *wrap = (struct CahTlsSessionWrap *)session;
-  int prev = 0;
-  c_abstract_http_error_t rc;
-  if (!cah_cb_enter_ocaml(&prev)) {
-    CAH_OCAML_FREE(wrap);
-    return C_ABSTRACT_HTTP_ERR_SYSCALL;
-  }
-  {
-    CAMLparam0();
-    CAMLlocal1(v_res);
-    value v_ok = Val_int(0);
-    v_res =
-        caml_callback_exn(wrap->slots[4].closure, Val_int(wrap->session_slot));
-    rc = cah_cb_eval_result(&wrap->slots[4], v_res, &v_ok);
-    CAMLdrop;
-  }
-  cah_cb_leave_ocaml(prev);
+  c_abstract_http_error_t rc =
+      cah_cb_invoke_int1(&wrap->slots[4], wrap->session_slot, NULL);
   CAH_OCAML_FREE(wrap);
   return rc;
 }
 
-/**
- * @brief Populates `c_hooks` from `slots[0..4]`.
- * @param slots Initialized 5-element slot array.
- * @param v_tup OCaml 5-tuple of TLS closures.
- * @param c_hooks Output `struct HttpRawTlsHooks`.
- */
-static void cah_fill_tls_hooks(struct CahOcamlCallbackSlot *slots, value v_tup,
-                               struct HttpRawTlsHooks *c_hooks) {
+void cah_fill_tls_hooks(struct CahOcamlCallbackSlot *slots, value v_tup,
+                        struct HttpRawTlsHooks *c_hooks) {
   cah_cb_slot_init(&slots[0], Field(v_tup, 0), "tls_open");
   cah_cb_slot_init(&slots[1], Field(v_tup, 1), "tls_handshake");
   cah_cb_slot_init(&slots[2], Field(v_tup, 2), "tls_read");

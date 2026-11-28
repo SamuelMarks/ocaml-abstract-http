@@ -6,21 +6,33 @@
  * SHA-1 + Base64),
  * `/sse` (`text/event-stream`), and `/hang`.
  */
+#if !defined(_POSIX_C_SOURCE) && !defined(_WIN32)
+#define _POSIX_C_SOURCE 200112L
+#endif
+
 #include "mock_loopback_server.h"
 
-#include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
-#include <netinet/in.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
+
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#define CAH_CLOSE_SOCK(s) closesocket((SOCKET)(s))
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
-#include <sys/types.h>
 #include <unistd.h>
+#define CAH_CLOSE_SOCK(s) close(s)
+#endif
 
 /** @brief Active loopback server state. */
 struct CahLoopbackServer {
@@ -193,11 +205,38 @@ static void base64_encode(const unsigned char *in, size_t len, char *out) {
  * @param len Byte count.
  * @return `0` on success, `-1` on write error.
  */
+/**
+ * @brief Waits until `fd` is readable or `*stop_flag` becomes non-zero.
+ * @param fd Connected socket descriptor.
+ * @param stop_flag Server stop flag.
+ * @return `0` when readable, `-1` if stopped or on select error.
+ */
+static int wait_readable_until_stop(int fd, const volatile int *stop_flag) {
+  while (stop_flag == NULL || !*stop_flag) {
+    fd_set rfds;
+    struct timeval tv;
+    int rc;
+    FD_ZERO(&rfds);
+    FD_SET(fd, &rfds);
+    tv.tv_sec = 0;
+    tv.tv_usec = 25000;
+    rc = select(fd + 1, &rfds, NULL, NULL, &tv);
+    if (rc > 0) {
+      return 0;
+    }
+    if (rc < 0 && errno != EINTR) {
+      return -1;
+    }
+  }
+  return -1;
+}
+
 static int send_all(int fd, const void *buf, size_t len) {
-  const unsigned char *p = (const unsigned char *)buf;
+  const char *p = (const char *)buf;
   size_t rem = len;
   while (rem > 0u) {
-    ssize_t n = send(fd, p, rem, 0);
+    int chunk = rem > 65536u ? 65536 : (int)rem;
+    int n = (int)send(fd, p, (size_t)chunk, 0);
     if (n <= 0) {
       if (n < 0 && errno == EINTR) {
         continue;
@@ -211,16 +250,23 @@ static int send_all(int fd, const void *buf, size_t len) {
 }
 
 /**
- * @brief Reads exactly `len` bytes from `fd`.
+ * @brief Reads exactly `len` bytes from `fd` unless `*stop_flag` is set.
  * @param fd Connected socket descriptor.
+ * @param stop_flag Server stop flag.
  * @param buf Destination buffer.
  * @param len Exact byte count.
- * @return `0` on success, `-1` on EOF/error.
+ * @return `0` on success, `-1` on EOF/stop/error.
  */
-static int recv_exact(int fd, unsigned char *buf, size_t len) {
+static int recv_exact(int fd, const volatile int *stop_flag, unsigned char *buf,
+                      size_t len) {
   size_t got = 0u;
   while (got < len) {
-    ssize_t n = recv(fd, buf + got, len - got, 0);
+    int want = (len - got) > 65536u ? 65536 : (int)(len - got);
+    int n;
+    if (wait_readable_until_stop(fd, stop_flag) != 0) {
+      return -1;
+    }
+    n = (int)recv(fd, (char *)(buf + got), (size_t)want, 0);
     if (n <= 0) {
       if (n < 0 && errno == EINTR) {
         continue;
@@ -306,13 +352,13 @@ static int find_header(const char *hdrs, const char *name, char *out,
 static void send_http_response(int fd, const char *status_line,
                                const char *extra_hdrs, int is_head,
                                const void *body, size_t body_len) {
-  char head[2048];
-  int hlen = snprintf(head, sizeof(head),
-                      "HTTP/1.1 %s\r\n"
-                      "Connection: close\r\n"
-                      "Content-Length: %lu\r\n"
-                      "%s\r\n",
-                      status_line, (unsigned long)body_len, extra_hdrs);
+  char head[4096];
+  int hlen = sprintf(head,
+                     "HTTP/1.1 %.128s\r\n"
+                     "Connection: close\r\n"
+                     "Content-Length: %lu\r\n"
+                     "%.2048s\r\n",
+                     status_line, (unsigned long)body_len, extra_hdrs);
   if (hlen > 0) {
     (void)send_all(fd, head, (size_t)hlen);
   }
@@ -380,8 +426,7 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
     send_http_response(fd, "400 Bad Request", "", 0, "missing key", 11u);
     return;
   }
-  snprintf(combined, sizeof(combined), "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11",
-           ws_key);
+  sprintf(combined, "%.127s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", ws_key);
   sha1_compute((const unsigned char *)combined, strlen(combined), sha);
   base64_encode(sha, 20u, accept_b64);
 
@@ -391,20 +436,20 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
     if (comma != NULL) {
       *comma = '\0';
     }
-    rlen = snprintf(resp, sizeof(resp),
-                    "HTTP/1.1 101 Switching Protocols\r\n"
-                    "Upgrade: websocket\r\n"
-                    "Connection: Upgrade\r\n"
-                    "Sec-WebSocket-Accept: %s\r\n"
-                    "Sec-WebSocket-Protocol: %s\r\n\r\n",
-                    accept_b64, ws_proto);
+    rlen = sprintf(resp,
+                   "HTTP/1.1 101 Switching Protocols\r\n"
+                   "Upgrade: websocket\r\n"
+                   "Connection: Upgrade\r\n"
+                   "Sec-WebSocket-Accept: %.63s\r\n"
+                   "Sec-WebSocket-Protocol: %.127s\r\n\r\n",
+                   accept_b64, ws_proto);
   } else {
-    rlen = snprintf(resp, sizeof(resp),
-                    "HTTP/1.1 101 Switching Protocols\r\n"
-                    "Upgrade: websocket\r\n"
-                    "Connection: Upgrade\r\n"
-                    "Sec-WebSocket-Accept: %s\r\n\r\n",
-                    accept_b64);
+    rlen = sprintf(resp,
+                   "HTTP/1.1 101 Switching Protocols\r\n"
+                   "Upgrade: websocket\r\n"
+                   "Connection: Upgrade\r\n"
+                   "Sec-WebSocket-Accept: %.63s\r\n\r\n",
+                   accept_b64);
   }
   if (send_all(fd, resp, (size_t)rlen) != 0) {
     return;
@@ -420,7 +465,7 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
     unsigned char *payload = NULL;
     size_t i;
 
-    if (recv_exact(fd, hdr2, 2u) != 0) {
+    if (recv_exact(fd, &srv->stop_flag, hdr2, 2u) != 0) {
       break;
     }
     fin_bit = (unsigned char)(hdr2[0] & 0x80u);
@@ -429,14 +474,14 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
     plen = (size_t)(hdr2[1] & 0x7Fu);
     if (plen == 126u) {
       unsigned char ext2[2];
-      if (recv_exact(fd, ext2, 2u) != 0) {
+      if (recv_exact(fd, &srv->stop_flag, ext2, 2u) != 0) {
         break;
       }
       plen = ((size_t)ext2[0] << 8u) | (size_t)ext2[1];
     } else if (plen == 127u) {
       unsigned char ext8[8];
       size_t k;
-      if (recv_exact(fd, ext8, 8u) != 0) {
+      if (recv_exact(fd, &srv->stop_flag, ext8, 8u) != 0) {
         break;
       }
       plen = 0u;
@@ -445,7 +490,7 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
       }
     }
     if (masked) {
-      if (recv_exact(fd, mask_key, 4u) != 0) {
+      if (recv_exact(fd, &srv->stop_flag, mask_key, 4u) != 0) {
         break;
       }
     }
@@ -454,7 +499,7 @@ static void handle_websocket(struct CahLoopbackServer *srv, int fd,
       if (payload == NULL) {
         break;
       }
-      if (recv_exact(fd, payload, plen) != 0) {
+      if (recv_exact(fd, &srv->stop_flag, payload, plen) != 0) {
         free(payload);
         break;
       }
@@ -530,12 +575,12 @@ static int read_chunked_request_body(int fd, const unsigned char *initial,
     unsigned long chunk_sz;
     size_t line_end_idx;
     while ((crlf = (char *)memchr(raw + pos, '\n', raw_len - pos)) == NULL) {
-      ssize_t n;
+      int n;
       if (raw_len + 1024u > raw_cap) {
         raw_cap *= 2u;
         raw = (unsigned char *)realloc(raw, raw_cap);
       }
-      n = recv(fd, raw + raw_len, 1024u, 0);
+      n = (int)recv(fd, (char *)(raw + raw_len), 1024u, 0);
       if (n <= 0) {
         free(raw);
         free(decoded);
@@ -550,12 +595,12 @@ static int read_chunked_request_body(int fd, const unsigned char *initial,
       break;
     }
     while (raw_len - pos < (size_t)chunk_sz + 2u) {
-      ssize_t n;
+      int n;
       if (raw_len + (size_t)chunk_sz + 64u > raw_cap) {
         raw_cap = raw_len + (size_t)chunk_sz + 1024u;
         raw = (unsigned char *)realloc(raw, raw_cap);
       }
-      n = recv(fd, raw + raw_len, 1024u, 0);
+      n = (int)recv(fd, (char *)(raw + raw_len), 1024u, 0);
       if (n <= 0) {
         free(raw);
         free(decoded);
@@ -602,8 +647,12 @@ static void *client_worker_thread(void *arg) {
 
   /* 1. Read until `\r\n\r\n` */
   while (used + 1u < sizeof(buf)) {
-    ssize_t n = recv(fd, buf + used, sizeof(buf) - 1u - used, 0);
+    int n;
     size_t i;
+    if (wait_readable_until_stop(fd, &srv->stop_flag) != 0) {
+      goto done;
+    }
+    n = (int)recv(fd, (char *)(buf + used), sizeof(buf) - 1u - used, 0);
     if (n <= 0) {
       if (n < 0 && errno == EINTR) {
         continue;
@@ -638,6 +687,15 @@ static void *client_worker_thread(void *arg) {
   (void)sscanf(hdr_block, "%15s %511s", method, path);
   is_head = (strcmp(method, "HEAD") == 0);
 
+  {
+    char exp_val[64];
+    if (find_header(hdr_block, "Expect", exp_val, sizeof(exp_val)) &&
+        strstr(exp_val, "100-continue") != NULL) {
+      static const char cont_resp[] = "HTTP/1.1 100 Continue\r\n\r\n";
+      (void)send_all(fd, cont_resp, sizeof(cont_resp) - 1u);
+    }
+  }
+
   /* 2. Read request body (`Content-Length` or `Transfer-Encoding: chunked`) */
   if (find_header(hdr_block, "Transfer-Encoding", te_val, sizeof(te_val)) &&
       strstr(te_val, "chunked") != NULL) {
@@ -660,7 +718,8 @@ static void *client_worker_thread(void *arg) {
         if (already > 0u) {
           memcpy(body, buf + hdr_end, already);
         }
-        if (recv_exact(fd, body + already, cl - already) != 0) {
+        if (recv_exact(fd, &srv->stop_flag, body + already, cl - already) !=
+            0) {
           goto done;
         }
       }
@@ -680,14 +739,14 @@ static void *client_worker_thread(void *arg) {
     (void)send_all(fd, sse_hdr, strlen(sse_hdr));
     if (find_header(hdr_block, "Last-Event-ID", last_id, sizeof(last_id))) {
       char ev[256];
-      int elen =
-          snprintf(ev, sizeof(ev),
-                   "id: evt-2\nevent: resumed\ndata: after-%s\n\n", last_id);
+      int elen = sprintf(
+          ev, "id: evt-2\nevent: resumed\ndata: after-%.127s\n\n", last_id);
       if (elen > 0) {
         (void)send_all(fd, ev, (size_t)elen);
       }
     } else {
       static const char stream_payload[] = "\xEF\xBB\xBF: comment-heartbeat\n\n"
+                                           "data: \n\n"
                                            "retry: 50\n"
                                            "id: evt-1\n"
                                            "event: greeting\n"
@@ -709,19 +768,16 @@ static void *client_worker_thread(void *arg) {
     (void)send_all(fd, chunk_resp, sizeof(chunk_resp) - 1u);
   } else if (strcmp(path, "/redirect/loop") == 0) {
     char loc[256];
-    snprintf(loc, sizeof(loc),
-             "Location: http://127.0.0.1:%d/redirect/loop\r\n", srv->port);
+    sprintf(loc, "Location: http://127.0.0.1:%d/redirect/loop\r\n", srv->port);
     send_http_response(fd, "302 Found", loc, is_head, "", 0u);
   } else if (strncmp(path, "/redirect/", 10u) == 0) {
     int n = atoi(path + 10);
     char loc[256];
     if (n > 1) {
-      snprintf(loc, sizeof(loc),
-               "Location: http://127.0.0.1:%d/redirect/%d\r\n", srv->port,
-               n - 1);
+      sprintf(loc, "Location: http://127.0.0.1:%d/redirect/%d\r\n", srv->port,
+              n - 1);
     } else {
-      snprintf(loc, sizeof(loc), "Location: http://127.0.0.1:%d/echo\r\n",
-               srv->port);
+      sprintf(loc, "Location: http://127.0.0.1:%d/echo\r\n", srv->port);
     }
     send_http_response(fd, "302 Found", loc, is_head, "", 0u);
   } else if (strncmp(path, "/flaky/", 7u) == 0) {
@@ -747,7 +803,7 @@ static void *client_worker_thread(void *arg) {
     char ck[512];
     char extra[600];
     (void)find_header(hdr_block, "Cookie", ck, sizeof(ck));
-    snprintf(extra, sizeof(extra), "X-Received-Cookie: %s\r\n", ck);
+    sprintf(extra, "X-Received-Cookie: %.511s\r\n", ck);
     send_http_response(fd, "200 OK", extra, is_head, ck, strlen(ck));
   } else if (strncmp(path, "/multipart", 10u) == 0) {
     char ctype[256];
@@ -758,9 +814,8 @@ static void *client_worker_thread(void *arg) {
         body_len > 0u) {
       valid = 1;
     }
-    snprintf(extra, sizeof(extra),
-             "X-Multipart-Valid: %d\r\nX-Multipart-Bytes: %lu\r\n", valid,
-             (unsigned long)body_len);
+    sprintf(extra, "X-Multipart-Valid: %d\r\nX-Multipart-Bytes: %lu\r\n", valid,
+            (unsigned long)body_len);
     send_http_response(fd, valid ? "200 OK" : "400 Bad Request", extra, is_head,
                        body, body_len);
   } else if (strncmp(path, "/oauth2/", 8u) == 0) {
@@ -768,9 +823,9 @@ static void *client_worker_thread(void *arg) {
     char extra[512];
     const char *json = "{\"status\":\"ok\"}";
     (void)find_header(hdr_block, "Authorization", auth_hdr, sizeof(auth_hdr));
-    snprintf(extra, sizeof(extra),
-             "Content-Type: application/json\r\nX-Received-Auth: %s\r\n",
-             auth_hdr);
+    sprintf(extra,
+            "Content-Type: application/json\r\nX-Received-Auth: %.255s\r\n",
+            auth_hdr);
     if (strncmp(path, "/oauth2/token", 13u) == 0) {
       json = "{\"access_token\":\"at_999\",\"token_type\":\"Bearer\","
              "\"expires_in\":3600,\"refresh_token\":\"rt_888\"}";
@@ -793,7 +848,7 @@ static void *client_worker_thread(void *arg) {
       tv.tv_sec = 0;
       tv.tv_usec = 10000;
       if (select(fd + 1, &rfds, NULL, NULL, &tv) > 0) {
-        unsigned char tmp[16];
+        char tmp[16];
         if (recv(fd, tmp, sizeof(tmp), 0) <= 0) {
           break;
         }
@@ -805,21 +860,21 @@ static void *client_worker_thread(void *arg) {
      * body */
     char x_hdr[256];
     char auth_hdr[256];
-    char extra[1024];
+    char extra[1536];
     const void *out_body = body;
     size_t out_len = body_len;
     char summary[600];
     (void)find_header(hdr_block, "X-Test-Header", x_hdr, sizeof(x_hdr));
     (void)find_header(hdr_block, "Authorization", auth_hdr, sizeof(auth_hdr));
-    snprintf(extra, sizeof(extra),
-             "X-Echo-Method: %s\r\n"
-             "X-Echo-Path: %s\r\n"
-             "X-Echo-Custom: %s\r\n"
-             "X-Echo-Auth: %s\r\n"
-             "X-Echo-Body-Len: %lu\r\n",
-             method, path, x_hdr, auth_hdr, (unsigned long)body_len);
+    sprintf(extra,
+            "X-Echo-Method: %.15s\r\n"
+            "X-Echo-Path: %.511s\r\n"
+            "X-Echo-Custom: %.255s\r\n"
+            "X-Echo-Auth: %.255s\r\n"
+            "X-Echo-Body-Len: %lu\r\n",
+            method, path, x_hdr, auth_hdr, (unsigned long)body_len);
     if (body_len == 0u) {
-      int slen = snprintf(summary, sizeof(summary), "%s %s", method, path);
+      int slen = sprintf(summary, "%.15s %.511s", method, path);
       out_body = summary;
       out_len = slen > 0 ? (size_t)slen : 0u;
     }
@@ -828,7 +883,7 @@ static void *client_worker_thread(void *arg) {
 
 done:
   free(body);
-  (void)close(fd);
+  (void)CAH_CLOSE_SOCK(fd);
   pthread_mutex_lock(&srv->mtx);
   srv->active_clients--;
   if (srv->active_clients == 0) {
@@ -857,7 +912,8 @@ static void *accept_loop_thread(void *arg) {
     if (sel > 0 && !srv->stop_flag) {
       struct sockaddr_in cli_addr;
       socklen_t cli_len = (socklen_t)sizeof(cli_addr);
-      int cfd = accept(srv->listen_fd, (struct sockaddr *)&cli_addr, &cli_len);
+      int cfd =
+          (int)accept(srv->listen_fd, (struct sockaddr *)&cli_addr, &cli_len);
       if (cfd >= 0) {
         struct CahClientJob *job =
             (struct CahClientJob *)malloc(sizeof(struct CahClientJob));
@@ -876,11 +932,11 @@ static void *accept_loop_thread(void *arg) {
             srv->active_clients--;
             pthread_mutex_unlock(&srv->mtx);
             free(job);
-            (void)close(cfd);
+            (void)CAH_CLOSE_SOCK(cfd);
           }
           pthread_attr_destroy(&attr);
         } else {
-          (void)close(cfd);
+          (void)CAH_CLOSE_SOCK(cfd);
         }
       }
     }
@@ -897,28 +953,37 @@ int cah_loopback_server_start(struct CahLoopbackServer **out_srv) {
   if (out_srv == NULL) {
     return -1;
   }
+#if defined(_WIN32)
+  {
+    WSADATA wsa;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+      return -1;
+    }
+  }
+#else
   (void)signal(SIGPIPE, SIG_IGN);
+#endif
   srv =
       (struct CahLoopbackServer *)calloc(1u, sizeof(struct CahLoopbackServer));
   if (srv == NULL) {
     return -1;
   }
-  srv->listen_fd = socket(AF_INET, SOCK_STREAM, 0);
+  srv->listen_fd = (int)socket(AF_INET, SOCK_STREAM, 0);
   if (srv->listen_fd < 0) {
     free(srv);
     return -1;
   }
-  (void)setsockopt(srv->listen_fd, SOL_SOCKET, SO_REUSEADDR, &opt,
+  (void)setsockopt(srv->listen_fd, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt,
                    (socklen_t)sizeof(opt));
   memset(&addr, 0, sizeof(addr));
   addr.sin_family = AF_INET;
-  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  addr.sin_addr.s_addr = inet_addr("127.0.0.1");
   addr.sin_port = htons(0);
   if (bind(srv->listen_fd, (struct sockaddr *)&addr, (socklen_t)sizeof(addr)) !=
           0 ||
       listen(srv->listen_fd, 64) != 0 ||
       getsockname(srv->listen_fd, (struct sockaddr *)&addr, &alen) != 0) {
-    (void)close(srv->listen_fd);
+    (void)CAH_CLOSE_SOCK(srv->listen_fd);
     free(srv);
     return -1;
   }
@@ -928,7 +993,7 @@ int cah_loopback_server_start(struct CahLoopbackServer **out_srv) {
   if (pthread_create(&srv->accept_thread, NULL, accept_loop_thread, srv) != 0) {
     pthread_cond_destroy(&srv->cond);
     pthread_mutex_destroy(&srv->mtx);
-    (void)close(srv->listen_fd);
+    (void)CAH_CLOSE_SOCK(srv->listen_fd);
     free(srv);
     return -1;
   }
@@ -954,7 +1019,7 @@ void cah_loopback_server_stop(struct CahLoopbackServer *srv) {
   }
   srv->stop_flag = 1;
   (void)pthread_join(srv->accept_thread, NULL);
-  (void)close(srv->listen_fd);
+  (void)CAH_CLOSE_SOCK(srv->listen_fd);
   pthread_mutex_lock(&srv->mtx);
   while (srv->active_clients > 0) {
     pthread_cond_wait(&srv->cond, &srv->mtx);

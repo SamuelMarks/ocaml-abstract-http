@@ -27,7 +27,7 @@ ifndef DUNE
       if ! opam switch list --root="$(OPAM_ROOT)" --short 2>/dev/null | grep -qx default; then \
         opam switch create default ocaml-system --root="$(OPAM_ROOT)" --no-install -y; \
       fi; \
-      opam install --root="$(OPAM_ROOT)" --switch=default dune odoc bisect_ppx_ng ctypes ctypes-foreign -y; \
+      opam install --root="$(OPAM_ROOT)" --switch=default dune "ocamlformat=0.30.0" odoc bisect_ppx_ng ctypes ctypes-foreign -y; \
     fi'
 endif
 
@@ -42,8 +42,15 @@ regen-ffi:
 	./scripts/regen-ffi.sh
 
 regen-ffi-check:
-	./scripts/regen-ffi.sh
-	git diff --exit-code lib/raw lib_ctypes src/ffi/generated
+	@TMP_SNAP="$$(mktemp -d "$${TMPDIR:-/tmp}/ocah_ffi_check.XXXXXX")"; \
+	trap 'rm -rf "$$TMP_SNAP"' EXIT INT TERM; \
+	cp -R lib/raw "$$TMP_SNAP/raw"; \
+	cp -R lib_ctypes "$$TMP_SNAP/lib_ctypes"; \
+	cp -R src/ffi/generated "$$TMP_SNAP/generated"; \
+	./scripts/regen-ffi.sh; \
+	diff -ru "$$TMP_SNAP/raw" lib/raw; \
+	diff -ru "$$TMP_SNAP/lib_ctypes" lib_ctypes; \
+	diff -ru "$$TMP_SNAP/generated" src/ffi/generated
 
 build:
 	$(ENSURE_TOOLCHAIN)

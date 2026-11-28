@@ -59,6 +59,12 @@ module Timeout_ms : sig
   (** Default zero timeout (`0L`) delegating to transport defaults. *)
   val default : t
 
+  (** Standard 3,000ms reconnect timeout (`3_000L`). *)
+  val seconds_3 : t
+
+  (** Standard 30,000ms request timeout (`30_000L`). *)
+  val seconds_30 : t
+
   (** Validates a 64-bit millisecond timeout (`>= 0L`).
       @param ms Candidate duration in milliseconds.
       @return [Ok timeout] when `ms >= 0L`, or [Error Invalid_value] when negative. *)

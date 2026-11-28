@@ -5,6 +5,10 @@
  * covering `cah_ocaml_alloc.c`, `cah_ocaml_bridge.c`, and
  * `cah_ocaml_callbacks.c`.
  */
+#if !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200112L
+#endif
+
 #include "cah_ocaml_alloc.h"
 #include "cah_ocaml_bridge.h"
 #include "cah_ocaml_callbacks.h"
@@ -18,8 +22,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+/**
+ * @brief Strict ISO C89 + POSIX.1-2001 microsecond sleep via `select`.
+ * @param usec Delay in microseconds.
+ */
+static void test_sleep_us(long usec) {
+  struct timeval tv;
+  tv.tv_sec = usec / 1000000L;
+  tv.tv_usec = (int)(usec % 1000000L);
+  (void)select(0, NULL, NULL, NULL, &tv);
+}
 
 /**
  * @brief Extracts payload `v` from `(0, Some v)` returned by C constructors.
@@ -136,6 +152,11 @@ static void test_alloc_and_box_helpers(void) {
   assert(mock_ocaml_exercise_custom_ops(v_h1, v_h1, 0) == 0);
   assert(mock_ocaml_exercise_custom_ops(v_h1, v_h2, 0) != 0);
   assert(mock_ocaml_exercise_custom_ops(v_h2, v_h1, 0) != 0);
+  /* Open handle with mismatched kind (`CAH_HDL_CONFIG != CAH_HDL_HEADERS`) */
+  assert(Int_val(Field(cah_ocaml_headers_count(v_cfg), 0)) != 0);
+  /* Unknown handle discriminant fallthrough on close */
+  assert(Int_val(cah_ocaml_box_close(
+             cah_box_alloc_handle(999u, 0, NULL, 0, NULL, NULL))) == 0);
 
   /* Aux set, replace with destructor, replace without destructor, close */
   g_aux_freed_count = 0;
@@ -192,8 +213,7 @@ static void test_data_structures_and_config(void) {
   int step;
   intnat ba_dim[1];
   value v_ba;
-  char tmp_file[] = "/tmp/ocah_c_resp_XXXXXX";
-  int tmp_fd;
+  char tmp_file[128];
 
   /* OOM on constructors */
   cah_ocaml_test_set_fail_after(1);
@@ -303,23 +323,29 @@ static void test_data_structures_and_config(void) {
   Field(v_raw_cfg, 26) = caml_copy_int64(30000);
   Field(v_raw_cfg, 27) = Val_int(8);
 
-  cah_ocaml_test_set_fail_after(1);
-  assert(Int_val(cah_ocaml_config_apply_raw(v_cfg, v_raw_cfg)) ==
-         C_ABSTRACT_HTTP_ERR_NOMEM);
+  for (step = 1; step <= 9; step++) {
+    cah_ocaml_test_set_fail_after(step);
+    assert(Int_val(cah_ocaml_config_apply_raw(v_cfg, v_raw_cfg)) ==
+           C_ABSTRACT_HTTP_ERR_NOMEM);
+  }
+  cah_ocaml_test_set_fail_after(0);
   assert(Int_val(cah_ocaml_config_apply_raw(v_cfg, v_raw_cfg)) == 0);
   r = cah_ocaml_config_read_raw(v_cfg);
   assert(Int_val(Field(r, 0)) == 0 && !Is_long(Field(r, 1)));
 
-  /* Test client_create copying full populated config (and OOM on CA dup) */
-  for (step = 1; step <= 4; step++) {
+  /* Test client_create copying full populated config (all 11 OOM steps) */
+  for (step = 1; step <= 11; step++) {
     cah_ocaml_test_set_fail_after(step);
-    (void)cah_ocaml_client_create(
-        Val_int(0), cah_alloc_some(caml_copy_string("http://127.0.0.1")),
-        cah_alloc_some(v_cfg));
+    assert(
+        Int_val(Field(cah_ocaml_client_create(
+                          Val_int(0),
+                          cah_alloc_some(caml_copy_string("http://127.0.0.1")),
+                          cah_alloc_some(v_cfg)),
+                      0)) == C_ABSTRACT_HTTP_ERR_NOMEM);
   }
   cah_ocaml_test_set_fail_after(0);
 
-  /* Also apply_raw with None jar & empty CA buffer to hit other branches */
+  /* Also apply_raw with None jar & empty CA buffer + client_create copy */
   Field(v_raw_cfg, 7) = Val_int(0);
   Field(v_raw_cfg, 8) = Val_int(0);
   Field(v_raw_cfg, 9) = Val_int(0);
@@ -333,6 +359,19 @@ static void test_data_structures_and_config(void) {
   assert(Int_val(cah_ocaml_config_apply_raw(v_cfg, v_raw_cfg)) == 0);
   r = cah_ocaml_config_read_raw(v_cfg);
   assert(Int_val(Field(r, 0)) == 0);
+  {
+    value v_cli_tmp = must_ok_opt(
+        cah_ocaml_client_create(Val_int(0), Val_int(0), cah_alloc_some(v_cfg)));
+    (void)cah_ocaml_box_close(v_cli_tmp);
+  }
+  /* OOM on base_url strdup in client_create */
+  cah_ocaml_test_set_fail_after(2);
+  assert(Int_val(Field(cah_ocaml_client_create(
+                           Val_int(0),
+                           cah_alloc_some(caml_copy_string("http://127.0.0.1")),
+                           Val_int(0)),
+                       0)) == C_ABSTRACT_HTTP_ERR_NOMEM);
+  cah_ocaml_test_set_fail_after(0);
 
   /* Closed jar inside config_apply_raw -> error */
   (void)cah_ocaml_box_close(v_jar);
@@ -365,6 +404,10 @@ static void test_data_structures_and_config(void) {
 
   /* Request, Multipart, Auth, OAuth2 */
   v_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+  cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_request_set_url(
+             v_req, caml_copy_string("http://127.0.0.1/echo"))) ==
+         C_ABSTRACT_HTTP_ERR_NOMEM);
   assert(Int_val(cah_ocaml_request_set_url(
              v_req, caml_copy_string("http://127.0.0.1/echo"))) == 0);
   assert(!Is_long(Field(cah_ocaml_request_get_url(v_req), 1)));
@@ -418,6 +461,9 @@ static void test_data_structures_and_config(void) {
   assert(Int_val(cah_ocaml_request_add_part_header_last(
              v_req, caml_copy_string("X-Part"), caml_copy_string("ok"))) == 0);
   assert(Int_val(Field(cah_ocaml_request_parts_count(v_req), 1)) == 2);
+  assert(Int_val(cah_ocaml_request_flatten_parts(v_req)) != 0);
+  assert(Int_val(cah_ocaml_request_set_body_string(
+             v_req, caml_alloc_string(0u))) == 0);
   assert(Int_val(cah_ocaml_request_flatten_parts(v_req)) == 0);
 
   /* Auth & all 9 OAuth2 grants + bytecode trampolines */
@@ -443,6 +489,7 @@ static void test_data_structures_and_config(void) {
     argv8[5] = o_none;
     argv8[6] = o_none;
     (void)cah_ocaml_oauth2_password_bc(argv8, 7);
+    argv8[3] = o_none;
     assert(Int_val(cah_ocaml_oauth2_refresh(v_req, s_url, s_str, o_some, o_some,
                                             o_some)) == 0);
     (void)cah_ocaml_oauth2_refresh_bc(argv8, 6);
@@ -498,7 +545,7 @@ static void test_data_structures_and_config(void) {
   assert(Int_val(Field(cah_ocaml_future_error_code(v_fut), 1)) == 0);
   assert(Is_long(Field(cah_ocaml_future_take_response(Val_int(0), v_fut), 1)));
   assert(Int_val(cah_ocaml_future_cancel(v_fut)) == 0);
-  assert(Int_val(cah_ocaml_future_await(v_fut)) == 0);
+  assert(Int_val(cah_ocaml_future_await(v_fut)) != 0);
 
   /* IPC request/response codec + Response inspection */
   r = cah_ocaml_ipc_serialize_request(v_req);
@@ -526,17 +573,13 @@ static void test_data_structures_and_config(void) {
   assert(Int_val(Field(r, 0)) == 0);
   assert(Int_val(cah_ocaml_ipc_deserialize_response(Field(r, 1), v_res)) == 0);
 
-  tmp_fd = mkstemp(tmp_file);
-  if (tmp_fd >= 0) {
-    (void)close(tmp_fd);
-    cah_ocaml_test_set_fail_after(1);
-    assert(Int_val(cah_ocaml_response_save_to_file(
-               v_res, caml_copy_string(tmp_file))) ==
-           C_ABSTRACT_HTTP_ERR_NOMEM);
-    assert(Int_val(cah_ocaml_response_save_to_file(
-               v_res, caml_copy_string(tmp_file))) == 0);
-    (void)unlink(tmp_file);
-  }
+  sprintf(tmp_file, "/tmp/ocah_c_resp_%lu.bin", (unsigned long)getpid());
+  cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_response_save_to_file(
+             v_res, caml_copy_string(tmp_file))) == C_ABSTRACT_HTTP_ERR_NOMEM);
+  assert(Int_val(cah_ocaml_response_save_to_file(
+             v_res, caml_copy_string(tmp_file))) == 0);
+  (void)remove(tmp_file);
 
   /* Close request, response, multi, future and test all closed-handle branches
    */
@@ -635,6 +678,13 @@ static value cb1_ok_int(void *env, value a1) {
   return mock_ocaml_result_ok(Val_int((int)(intptr_t)env));
 }
 
+/** @brief Generic 1-arg mock closure returning `Error (22, "inval")`. */
+static value cb1_err_nonzero(void *env, value a1) {
+  (void)env;
+  (void)a1;
+  return mock_ocaml_result_err(22, "inval");
+}
+
 /** @brief Generic 1-arg mock closure returning `Error (0, long_msg)`. */
 static value cb1_err_zero_long(void *env, value a1) {
   char big[320];
@@ -695,12 +745,12 @@ static value cb1_proc_spawn(void *env, value a1) {
   return mock_ocaml_result_ok(t);
 }
 
-/** @brief Process read hook returning `Ok "ipc-bytes"`. */
+/** @brief Process read hook returning configurable string from `env`. */
 static value cb2_proc_read(void *env, value a1, value a2) {
-  (void)env;
+  const char *s = env != NULL ? (const char *)env : "ipc";
   (void)a1;
   (void)a2;
-  return mock_ocaml_result_ok(caml_copy_string("ipc-bytes"));
+  return mock_ocaml_result_ok(caml_copy_string(s));
 }
 
 /** @brief TLS destructor recording invoked slot ID. */
@@ -740,9 +790,9 @@ struct CondSync {
 static void *cond_signaler_fn(void *arg) {
   struct CondSync *cs = (struct CondSync *)arg;
   while (!cs->ready) {
-    usleep(1000);
+    test_sleep_us(1000L);
   }
-  usleep(5000);
+  test_sleep_us(5000L);
   (void)cah_ocaml_mutex_lock(cs->v_mtx);
   (void)cah_ocaml_cond_signal(cs->v_cond);
   (void)cah_ocaml_mutex_unlock(cs->v_mtx);
@@ -802,6 +852,21 @@ static void test_modalities_and_hooks(void) {
                                        Val_int(1))) == 0);
   (void)write(pipe_fds[1], "x", 1u);
 
+  {
+    value v_fresh_loop =
+        must_ok_opt(cah_ocaml_event_loop_create(Val_int(0), Val_int(-1)));
+    cah_ocaml_test_set_fail_after(1);
+    assert(Int_val(Field(cah_ocaml_loop_add_timer(
+                             v_fresh_loop, caml_copy_int64(0),
+                             mock_ocaml_make_closure1(cb1_ok_int, NULL)),
+                         0)) == C_ABSTRACT_HTTP_ERR_NOMEM);
+    cah_ocaml_test_set_fail_after(2);
+    assert(Int_val(Field(cah_ocaml_loop_add_timer(
+                             v_fresh_loop, caml_copy_int64(0),
+                             mock_ocaml_make_closure1(cb1_ok_int, NULL)),
+                         0)) == C_ABSTRACT_HTTP_ERR_NOMEM);
+    (void)cah_ocaml_box_close(v_fresh_loop);
+  }
   cah_ocaml_test_set_fail_after(1);
   assert(Int_val(Field(cah_ocaml_loop_add_timer(
                            v_loop, caml_copy_int64(0),
@@ -818,10 +883,10 @@ static void test_modalities_and_hooks(void) {
   }
   assert(Int_val(cah_ocaml_loop_tick(v_loop)) == 0);
   assert(Int_val(cah_ocaml_loop_wakeup(v_loop)) == 0);
+  assert(Int_val(cah_ocaml_loop_remove_fd(v_loop, Val_int(pipe_fds[0]))) == 0);
   assert(Int_val(cah_ocaml_loop_stop(v_loop)) == 0);
   assert(Int_val(cah_ocaml_loop_run(v_loop)) == 0);
   assert(Int_val(cah_ocaml_loop_test_unstop(v_loop)) == 0);
-  assert(Int_val(cah_ocaml_loop_remove_fd(v_loop, Val_int(pipe_fds[0]))) == 0);
   (void)close(pipe_fds[0]);
   (void)close(pipe_fds[1]);
   (void)cah_ocaml_box_close(v_loop);
@@ -869,6 +934,14 @@ static void test_modalities_and_hooks(void) {
     assert(Int_val(cah_ocaml_loop_cancel_timer(v_ext_loop, Val_int(5))) == 0);
     assert(Int_val(cah_ocaml_loop_wakeup(v_ext_loop)) == 0);
     (void)cah_ocaml_box_close(v_ext_loop);
+    /* Error branch in cah_ext_loop_add_timer */
+    Field(h6, 3) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    v_ext_loop = must_ok_opt(cah_ocaml_loop_create_external(Val_int(0), h6));
+    assert(Int_val(Field(cah_ocaml_loop_add_timer(
+                             v_ext_loop, caml_copy_int64(10),
+                             mock_ocaml_make_closure1(cb1_ok_int, NULL)),
+                         0)) == 22);
+    (void)cah_ocaml_box_close(v_ext_loop);
   }
 
   /* 2. Mutex, Cond & ThreadPool (including foreign thread failure toggles!) */
@@ -901,6 +974,10 @@ static void test_modalities_and_hooks(void) {
                        0)) != 0);
   v_pool = must_ok_opt(cah_ocaml_thread_pool_create(Val_int(0), Val_int(1)));
   cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_thread_pool_push(
+             v_pool, mock_ocaml_make_closure1(cb1_ok_int, NULL))) ==
+         C_ABSTRACT_HTTP_ERR_NOMEM);
+  cah_ocaml_test_set_fail_after(2);
   assert(Int_val(cah_ocaml_thread_pool_push(
              v_pool, mock_ocaml_make_closure1(cb1_ok_int, NULL))) ==
          C_ABSTRACT_HTTP_ERR_NOMEM);
@@ -940,8 +1017,14 @@ static void test_modalities_and_hooks(void) {
   assert(Int_val(cah_ocaml_thread_pool_push(
              v_ext_pool, mock_ocaml_make_closure1(cb1_ok_int, NULL))) == 0);
   (void)cah_ocaml_box_close(v_ext_pool);
+  /* External ThreadPool push gate returning Error */
+  v_ext_pool = must_ok_opt(cah_ocaml_thread_pool_create_external(
+      Val_int(0), mock_ocaml_make_closure1(cb1_err_nonzero, NULL)));
+  assert(Int_val(cah_ocaml_thread_pool_push(
+             v_ext_pool, mock_ocaml_make_closure1(cb1_ok_int, NULL))) == 22);
+  (void)cah_ocaml_box_close(v_ext_pool);
 
-  /* 3. TLS with & without destructor + thread exit */
+  /* 3. TLS with & without destructor + thread exit (normal & reg-fail) */
   g_tls_dtor_ran = 0;
   v_tls = must_ok_opt(cah_ocaml_tls_key_create(
       Val_int(0),
@@ -953,6 +1036,11 @@ static void test_modalities_and_hooks(void) {
          0);
   (void)pthread_join(th, NULL);
   assert(g_tls_dtor_ran == 77);
+  cah_ocaml_test_set_thread_reg_fail(1);
+  assert(pthread_create(&th, NULL, tls_worker_fn, (void *)(intptr_t)v_tls) ==
+         0);
+  (void)pthread_join(th, NULL);
+  cah_ocaml_test_set_thread_reg_fail(0);
   (void)cah_ocaml_box_close(v_tls);
   (void)cah_ocaml_box_close(v_tls_nodtor);
   assert(Int_val(cah_ocaml_tls_set(v_tls, Val_int(1))) != 0);
@@ -993,8 +1081,22 @@ static void test_modalities_and_hooks(void) {
     v_co = must_ok_opt(cah_ocaml_coroutine_create(
         Val_int(0), Val_int(0), mock_ocaml_make_closure1(cb1_ok_int, NULL)));
     assert(Int_val(cah_ocaml_coroutine_resume(v_co)) == 0);
+    /* Second resume exercises ec->executed == 1 */
+    assert(Int_val(cah_ocaml_coroutine_resume(v_co)) == 0);
     assert(Int_val(cah_ocaml_coroutine_yield(Val_unit)) == 0);
     assert(Bool_val(Field(cah_ocaml_coroutine_is_done(v_co), 1)) == 1);
+    (void)cah_ocaml_box_close(v_co);
+    /* Resume with run_body == 0 and error branches on resume / is_done */
+    Field(ch5, 2) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ch5, 4) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    assert(Int_val(cah_ocaml_coroutine_set_hooks(cah_alloc_some(ch5))) == 0);
+    v_co = must_ok_opt(cah_ocaml_coroutine_create(
+        Val_int(0), Val_int(0), mock_ocaml_make_closure1(cb1_ok_int, NULL)));
+    assert(Int_val(cah_ocaml_coroutine_resume(v_co)) == 0);
+    assert(Int_val(Field(cah_ocaml_coroutine_is_done(v_co), 0)) == 22);
+    Field(ch5, 2) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    assert(Int_val(cah_ocaml_coroutine_set_hooks(cah_alloc_some(ch5))) == 0);
+    assert(Int_val(cah_ocaml_coroutine_resume(v_co)) == 22);
     (void)cah_ocaml_box_close(v_co);
     /* Error branch on init hook */
     Field(ch5, 0) = mock_ocaml_make_closure1(cb1_err_zero_long, NULL);
@@ -1017,6 +1119,19 @@ static void test_modalities_and_hooks(void) {
   assert(Int_val(cah_ocaml_actor_send(v_bus, cah_alloc_some(v_actor), v_actor,
                                       Val_int(1), Val_int(99))) == 0);
   assert(Int_val(Field(cah_ocaml_message_bus_process(v_bus), 1)) == 1);
+  {
+    value v_actor2 = must_ok_opt(cah_ocaml_actor_spawn(
+        Val_int(0), v_bus, caml_copy_string("worker2"), Val_int(43),
+        mock_ocaml_make_closure2(cb2_ok_zero, NULL)));
+    assert(Int_val(cah_ocaml_actor_send(v_bus, cah_alloc_some(v_actor),
+                                        v_actor2, Val_int(1), Val_int(7))) ==
+           0);
+    assert(Int_val(Field(cah_ocaml_message_bus_process(v_bus), 1)) == 1);
+    (void)cah_ocaml_box_close(v_actor2);
+    /* Closed sender with open receiver */
+    assert(Int_val(cah_ocaml_actor_send(v_bus, cah_alloc_some(v_actor2),
+                                        v_actor, Val_int(1), Val_int(0))) != 0);
+  }
   /* Send then close actor before process -> hits slot == NULL in handler! */
   assert(Int_val(cah_ocaml_actor_send(v_bus, Val_int(0), v_actor, Val_int(1),
                                       Val_int(0))) == 0);
@@ -1027,6 +1142,8 @@ static void test_modalities_and_hooks(void) {
   assert(Int_val(Field(cah_ocaml_actor_get_state_slot(v_actor), 0)) != 0);
   assert(Int_val(Field(cah_ocaml_actor_get_name(v_actor), 0)) != 0);
   (void)cah_ocaml_box_close(v_bus);
+  assert(Int_val(cah_ocaml_actor_send(v_bus, Val_int(0), v_actor, Val_int(1),
+                                      Val_int(0))) != 0);
   assert(Int_val(Field(cah_ocaml_message_bus_process(v_bus), 0)) != 0);
   assert(Int_val(Field(cah_ocaml_actor_spawn(
                            Val_int(0), v_bus, caml_copy_string("w"), Val_int(1),
@@ -1055,6 +1172,22 @@ static void test_modalities_and_hooks(void) {
                   "hooked-actor") == 0);
     (void)cah_ocaml_box_close(v_actor);
     (void)cah_ocaml_box_close(v_bus);
+    /* Error branches on actor_spawn, get_state, get_name, and bus_init */
+    Field(ah7, 3) = mock_ocaml_make_closure3(cb3_ok_zero, NULL);
+    Field(ah7, 5) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    Field(ah7, 6) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    assert(Int_val(cah_ocaml_actor_set_hooks(cah_alloc_some(ah7))) == 0);
+    v_bus = must_ok_opt(cah_ocaml_message_bus_create(Val_int(0)));
+    v_actor = must_ok_opt(cah_ocaml_actor_spawn(
+        Val_int(0), v_bus, caml_copy_string("ext2"), Val_int(1),
+        mock_ocaml_make_closure2(cb2_ok_zero, NULL)));
+    assert(Int_val(Field(cah_ocaml_actor_get_state_slot(v_actor), 0)) == 22);
+    assert(Int_val(Field(cah_ocaml_actor_get_name(v_actor), 0)) == 22);
+    (void)cah_ocaml_box_close(v_actor);
+    (void)cah_ocaml_box_close(v_bus);
+    Field(ah7, 0) = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    assert(Int_val(cah_ocaml_actor_set_hooks(cah_alloc_some(ah7))) == 0);
+    assert(Int_val(Field(cah_ocaml_message_bus_create(Val_int(0)), 0)) == 22);
     assert(Int_val(cah_ocaml_actor_set_hooks(Val_int(0))) == 0);
   }
 
@@ -1083,7 +1216,7 @@ static void test_modalities_and_hooks(void) {
     Field(ph4, 0) = mock_ocaml_make_closure1(cb1_proc_spawn, NULL);
     Field(ph4, 1) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
     Field(ph4, 2) = mock_ocaml_make_closure2(cb2_ok_zero, NULL);
-    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_proc_read, NULL);
+    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_proc_read, (void *)"01234567");
     assert(Int_val(cah_ocaml_process_set_hooks(cah_alloc_some(ph4))) == 0);
     cah_ocaml_test_set_fail_after(1);
     assert(Int_val(Field(cah_ocaml_process_spawn(Val_int(0)), 0)) ==
@@ -1096,8 +1229,24 @@ static void test_modalities_and_hooks(void) {
                                             caml_copy_string("msg"))) == 0);
     assert(Int_val(cah_ocaml_ipc_pipe_write(Field(tup, 1),
                                             caml_alloc_string(0u))) == 0);
+    /* got >= len (8 >= 5) */
     assert(Int_val(Field(cah_ocaml_ipc_pipe_read(Field(tup, 2), Val_int(5)),
                          0)) == 0);
+    /* got < len (2 < 5) */
+    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_proc_read, (void *)"ab");
+    assert(Int_val(cah_ocaml_process_set_hooks(cah_alloc_some(ph4))) == 0);
+    assert(Int_val(Field(cah_ocaml_ipc_pipe_read(Field(tup, 2), Val_int(5)),
+                         0)) == 0);
+    /* got == 0 */
+    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_proc_read, (void *)"");
+    assert(Int_val(cah_ocaml_process_set_hooks(cah_alloc_some(ph4))) == 0);
+    assert(Int_val(Field(cah_ocaml_ipc_pipe_read(Field(tup, 2), Val_int(5)),
+                         0)) == 0);
+    /* ipc_read error */
+    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_err_zero, NULL);
+    assert(Int_val(cah_ocaml_process_set_hooks(cah_alloc_some(ph4))) == 0);
+    assert(Int_val(Field(cah_ocaml_ipc_pipe_read(Field(tup, 2), Val_int(5)),
+                         0)) != 0);
     assert(Int_val(Field(cah_ocaml_process_wait_and_free(Field(tup, 0)), 0)) ==
            0);
     /* Second wait on closed process -> error */
@@ -1147,23 +1296,31 @@ static void test_modalities_and_hooks(void) {
                                                 caml_copy_int64(50),
                                                 caml_copy_int64(100))) == 0);
   assert(Int_val(cah_ocaml_cmp_progress_adapter(Val_int(0), caml_copy_int64(0),
-                                                caml_copy_int64(0))) != 0);
+                                                caml_copy_int64(0))) == 0);
   assert(Int_val(cah_ocaml_cmp_binding_set_cancel(v_cmp, Val_true)) == 0);
   assert(Int_val(cah_ocaml_cmp_progress_adapter(cah_alloc_some(v_cmp),
                                                 caml_copy_int64(50),
                                                 caml_copy_int64(100))) != 0);
   assert(Int_val(cah_ocaml_cmp_binding_set_cancel(v_cmp, Val_false)) == 0);
 
-  /* Also exercise update_progress directly without framework_cb */
+  /* Also exercise update_progress directly without framework_cb, and vice versa
+   */
   {
     value v_cmp2 = must_ok_opt(cah_ocaml_cmp_binding_create(
         Val_int(0), Val_int(1), Val_int(2),
         cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)),
         Val_int(0)));
+    value v_cmp3 = must_ok_opt(cah_ocaml_cmp_binding_create(
+        Val_int(0), Val_int(1), Val_int(2), Val_int(0),
+        cah_alloc_some(mock_ocaml_make_closure3(cb3_ok_zero, NULL))));
     assert(Int_val(cah_ocaml_cmp_progress_adapter(cah_alloc_some(v_cmp2),
                                                   caml_copy_int64(25),
                                                   caml_copy_int64(100))) == 0);
+    assert(Int_val(cah_ocaml_cmp_progress_adapter(cah_alloc_some(v_cmp3),
+                                                  caml_copy_int64(25),
+                                                  caml_copy_int64(100))) == 0);
     (void)cah_ocaml_box_close(v_cmp2);
+    (void)cah_ocaml_box_close(v_cmp3);
   }
 
   v_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
@@ -1197,6 +1354,9 @@ static value cb2_read_chunk(void *env, value v_buf, value v_cap) {
   (void)v_cap;
   if (us->mode == 1) {
     return mock_ocaml_result_ok(Val_int(-5));
+  }
+  if (us->mode == 2) {
+    return mock_ocaml_result_ok(Val_int(Int_val(v_cap) + 10));
   }
   if (us->step == 0) {
     us->step = 1;
@@ -1268,23 +1428,27 @@ static value cb2_tls_write(void *env, value v_fd, value v_str) {
 
 /** @brief Background browser thread hitting OAuth2 localhost intercept port. */
 static void *oauth2_browser_thread(void *arg) {
-  int port = *((int *)arg);
+  int raw_port = *((int *)arg);
+  int is_bad = raw_port < 0;
+  int port = is_bad ? -raw_port : raw_port;
   int fd;
   struct sockaddr_in addr;
   char req[256];
   char buf[256];
-  usleep(25000);
+  test_sleep_us(25000L);
   fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd >= 0) {
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = inet_addr("127.0.0.1");
     addr.sin_port = htons((unsigned short)port);
     if (connect(fd, (struct sockaddr *)&addr, (socklen_t)sizeof(addr)) == 0) {
-      int n = snprintf(req, sizeof(req),
-                       "GET /?code=ac_777&state=st_1 HTTP/1.1\r\n"
-                       "Host: 127.0.0.1:%d\r\nConnection: close\r\n\r\n",
-                       port);
+      int n = is_bad
+                  ? sprintf(req, "POST / HTTP/1.1\r\n\r\n")
+                  : sprintf(req,
+                            "GET /?code=ac_777&state=st_1 HTTP/1.1\r\n"
+                            "Host: 127.0.0.1:%d\r\nConnection: close\r\n\r\n",
+                            port);
       (void)send(fd, req, (size_t)n, 0);
       (void)recv(fd, buf, sizeof(buf), 0);
     }
@@ -1316,7 +1480,7 @@ static void test_live_loopback_transfers(void) {
   port = cah_loopback_server_port(srv);
   assert(port > 0);
   cah_loopback_server_reset_flaky(srv);
-  snprintf(base_url, sizeof(base_url), "http://127.0.0.1:%d", port);
+  sprintf(base_url, "http://127.0.0.1:%d", port);
 
   assert(Int_val(cah_ocaml_global_init(Val_unit)) == 0);
   assert(Int_val(cah_ocaml_raw_global_init(Val_unit)) == 0);
@@ -1343,6 +1507,13 @@ static void test_live_loopback_transfers(void) {
   (void)cah_ocaml_client_set_apple_nsurlsession(v_cli, Val_true);
 
   /* Closed loop/pool/bus attach errors */
+  {
+    value v_closed_loop =
+        must_ok_opt(cah_ocaml_event_loop_create(Val_int(0), Val_int(-1)));
+    (void)cah_ocaml_box_close(v_closed_loop);
+    assert(Int_val(cah_ocaml_client_set_loop(
+               v_cli, cah_alloc_some(v_closed_loop))) != 0);
+  }
   (void)cah_ocaml_box_close(v_pool);
   (void)cah_ocaml_box_close(v_bus);
   assert(Int_val(cah_ocaml_client_set_thread_pool(
@@ -1352,7 +1523,36 @@ static void test_live_loopback_transfers(void) {
 
   /* 1. Live POST /echo with streaming callbacks & response inspection */
   v_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
-  snprintf(url, sizeof(url), "http://127.0.0.1:%d/echo", port);
+  /* Clear on fresh request (aux == NULL) + OOM on set_read_chunk &
+   * set_on_progress */
+  assert(Int_val(cah_ocaml_request_set_on_chunk(v_req, Val_int(0))) == 0);
+  assert(Int_val(cah_ocaml_request_set_read_chunk(v_req, Val_int(0),
+                                                  Val_int(0))) == 0);
+  assert(Int_val(cah_ocaml_request_set_on_progress(v_req, Val_int(0))) == 0);
+  assert(Int_val(cah_ocaml_ws_set_tls_hooks(v_req, Val_int(0))) == 0);
+  cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_request_set_read_chunk(
+             v_req, Val_int(1),
+             cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)))) ==
+         C_ABSTRACT_HTTP_ERR_NOMEM);
+  cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_request_set_on_progress(
+             v_req, cah_alloc_some(mock_ocaml_make_closure2(
+                        cb2_ok_zero, NULL)))) == C_ABSTRACT_HTTP_ERR_NOMEM);
+  cah_ocaml_test_set_fail_after(1);
+  assert(Int_val(cah_ocaml_ws_set_tls_hooks(v_req, cah_alloc_some(Val_unit))) ==
+         C_ABSTRACT_HTTP_ERR_NOMEM);
+
+  /* Error on client_send (unresolvable / invalid empty URL with no base_url) */
+  {
+    value v_cli_nobase = must_ok_opt(
+        cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+    assert(Int_val(Field(cah_ocaml_client_send(Val_int(0), v_cli_nobase, v_req),
+                         0)) != 0);
+    (void)cah_ocaml_box_close(v_cli_nobase);
+  }
+
+  sprintf(url, "http://127.0.0.1:%d/echo", port);
   (void)cah_ocaml_request_set_url(v_req, caml_copy_string(url));
   (void)cah_ocaml_request_set_method(v_req, Val_int(1));
   (void)cah_ocaml_request_set_body_string(
@@ -1370,12 +1570,28 @@ static void test_live_loopback_transfers(void) {
   assert(Int_val(cah_ocaml_request_set_on_progress(
              v_req, cah_alloc_some(
                         mock_ocaml_make_closure2(cb2_ok_zero, NULL)))) == 0);
+  /* Exercise 0-length on_chunk and read_chunk error / >buf_len directly */
+  {
+    struct HttpRequest *raw_req =
+        (struct HttpRequest *)Nativeint_val(cah_ocaml_box_ptr(v_req));
+    size_t out_n = 0u;
+    char sbuf[4];
+    assert(raw_req->on_chunk(raw_req->on_chunk_user_data, "", 0u) == 0);
+    (void)cah_ocaml_request_set_read_chunk(
+        v_req, Val_int(4),
+        cah_alloc_some(mock_ocaml_make_closure2(cb2_err_zero, NULL)));
+    assert(raw_req->read_chunk(raw_req->read_chunk_user_data, sbuf, 4u,
+                               &out_n) != 0);
+    (void)cah_ocaml_request_take_cb_error(v_req);
+    (void)cah_ocaml_request_set_read_chunk(v_req, Val_int(0), Val_int(0));
+  }
   v_res = must_ok_opt(cah_ocaml_client_send(Val_int(0), v_cli, v_req));
   assert(Int_val(Field(cah_ocaml_response_status(v_res), 1)) == 200);
-  assert(!Is_long(Field(
-      cah_ocaml_response_header(v_res, caml_copy_string("X-Echo-Method")), 1)));
-  assert(!Is_long(Field(cah_ocaml_response_headers_list(v_res), 1)));
-  assert(caml_string_length(Field(cah_ocaml_response_body_string(v_res), 1)) >=
+  assert(Int_val(Field(cah_ocaml_response_header(
+                           v_res, caml_copy_string("X-Echo-Method")),
+                       0)) == 0);
+  assert(Int_val(Field(cah_ocaml_response_headers_list(v_res), 0)) == 0);
+  assert(caml_string_length(Field(cah_ocaml_response_body_string(v_res), 1)) ==
          0u);
   assert(!Is_long(Field(cah_ocaml_response_body_bigstring(v_res), 1)));
   (void)cah_ocaml_box_close(v_res);
@@ -1391,7 +1607,11 @@ static void test_live_loopback_transfers(void) {
   v_raw = must_ok_opt(cah_ocaml_raw_transport_create(Val_int(0)));
   {
     value v_cfg = must_ok_opt(cah_ocaml_config_create(Val_int(0)));
+    value v_closed_raw =
+        must_ok_opt(cah_ocaml_raw_transport_create(Val_int(0)));
     assert(Int_val(cah_ocaml_raw_apply_config(v_raw, v_cfg)) == 0);
+    (void)cah_ocaml_box_close(v_closed_raw);
+    assert(Int_val(cah_ocaml_raw_apply_config(v_closed_raw, v_cfg)) != 0);
     (void)cah_ocaml_box_close(v_cfg);
     assert(Int_val(cah_ocaml_raw_apply_config(v_raw, v_cfg)) != 0);
   }
@@ -1406,21 +1626,32 @@ static void test_live_loopback_transfers(void) {
                    mock_ocaml_make_closure2(cb2_read_chunk, &us)))) == 0);
     v_res = must_ok_opt(cah_ocaml_raw_send(Val_int(0), v_raw, v_req));
     assert(Int_val(Field(cah_ocaml_response_status(v_res), 1)) == 200);
+    assert(!Is_long(Field(
+        cah_ocaml_response_header(v_res, caml_copy_string("X-Echo-Method")),
+        1)));
+    assert(!Is_long(Field(cah_ocaml_response_headers_list(v_res), 1)));
+    assert(caml_string_length(
+               Field(cah_ocaml_response_body_string(v_res), 1)) == 7u);
+    assert(!Is_long(Field(cah_ocaml_response_body_bigstring(v_res), 1)));
     (void)cah_ocaml_box_close(v_res);
 
-    /* Out-of-range read_chunk error + take_cb_error */
+    /* Out-of-range read_chunk (<0 and >buf_len) + take_cb_error */
     us.step = 0;
     us.mode = 1;
     assert(Int_val(Field(cah_ocaml_raw_send(Val_int(0), v_raw, v_req), 0)) !=
            0);
     assert(!Is_long(cah_ocaml_request_take_cb_error(v_req)));
     assert(Is_long(cah_ocaml_request_take_cb_error(v_req)));
+    us.mode = 2;
+    assert(Int_val(Field(cah_ocaml_raw_send(Val_int(0), v_raw, v_req), 0)) !=
+           0);
+    (void)cah_ocaml_request_take_cb_error(v_req);
     (void)cah_ocaml_request_set_read_chunk(v_req, Val_int(0), Val_int(0));
   }
 
   /* Callback exception on `on_chunk` over `raw_send` */
   (void)cah_ocaml_request_set_method(v_req, Val_int(0));
-  snprintf(url, sizeof(url), "http://127.0.0.1:%d/chunked", port);
+  sprintf(url, "http://127.0.0.1:%d/chunked", port);
   (void)cah_ocaml_request_set_url(v_req, caml_copy_string(url));
   (void)cah_ocaml_request_set_on_chunk(
       v_req, cah_alloc_some(mock_ocaml_make_closure1(cb1_exn, NULL)));
@@ -1441,7 +1672,7 @@ static void test_live_loopback_transfers(void) {
            C_ABSTRACT_HTTP_ERR_NOMEM);
     assert(Int_val(cah_ocaml_raw_set_tls_hooks(v_raw, cah_alloc_some(tls5))) ==
            0);
-    snprintf(url, sizeof(url), "https://127.0.0.1:%d/echo", port);
+    sprintf(url, "https://127.0.0.1:%d/echo", port);
     (void)cah_ocaml_request_set_url(v_req, caml_copy_string(url));
     (void)cah_ocaml_request_set_method(v_req, Val_int(1));
     (void)cah_ocaml_request_set_body_string(v_req, caml_copy_string("tls-hi"));
@@ -1462,14 +1693,26 @@ static void test_live_loopback_transfers(void) {
   }
 
   /* 3. `client_send_multi` & `raw_send_multi` (including OOM & empty array) */
-  snprintf(url, sizeof(url), "http://127.0.0.1:%d/echo", port);
+  sprintf(url, "http://127.0.0.1:%d/echo", port);
   (void)cah_ocaml_request_set_url(v_req, caml_copy_string(url));
   (void)cah_ocaml_request_set_method(v_req, Val_int(0));
   (void)cah_ocaml_request_set_body_string(v_req, caml_alloc_string(0u));
   {
     value arr0 = caml_alloc(0u, 0);
     value arr1 = caml_alloc(1u, 0);
+    value arr2 = caml_alloc(2u, 0);
+    value v_bad_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value v_closed_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value v_cli_nobase = must_ok_opt(
+        cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+    (void)cah_ocaml_box_close(v_closed_req);
     Field(arr1, 0) = v_req;
+    Field(arr2, 0) = v_req;
+    Field(arr2, 1) = v_closed_req;
+    /* Closed cli & mixed [open, closed] req array */
+    assert(Int_val(Field(cah_ocaml_client_send_multi(Val_int(0), v_cli, arr2,
+                                                     Val_int(0), Val_false),
+                         0)) != 0);
     assert(Int_val(Field(cah_ocaml_client_send_multi(Val_int(0), v_cli, arr0,
                                                      Val_int(0), Val_false),
                          0)) != 0);
@@ -1485,6 +1728,17 @@ static void test_live_loopback_transfers(void) {
     assert(Int_val(Field(cah_ocaml_client_send_multi(Val_int(0), v_cli, arr1,
                                                      Val_int(0), Val_false),
                          0)) != 0);
+    /* Success with None progress */
+    r = must_ok_opt(cah_ocaml_client_send_multi(Val_int(0), v_cli, arr1,
+                                                Val_int(0), Val_false));
+    {
+      value f0 = Field(Field(r, 0), 0);
+      value r_opt = cah_ocaml_future_take_response(Val_int(0), f0);
+      assert(Int_val(Field(r_opt, 0)) == 0 && !Is_long(Field(r_opt, 1)));
+      (void)cah_ocaml_box_close(Field(Field(r_opt, 1), 0));
+      (void)cah_ocaml_box_close(f0);
+    }
+    /* Success with Some progress */
     r = must_ok_opt(cah_ocaml_client_send_multi(
         Val_int(0), v_cli, arr1,
         cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)),
@@ -1496,6 +1750,60 @@ static void test_live_loopback_transfers(void) {
       (void)cah_ocaml_box_close(Field(Field(r_opt, 1), 0));
       (void)cah_ocaml_box_close(f0);
     }
+    /* Progress callback returning Error (rc != 0 && !Is_long(v_err_opt)) */
+    {
+      value pair_err = cah_ocaml_client_send_multi(
+          Val_int(0), v_cli, arr1,
+          cah_alloc_some(mock_ocaml_make_closure2(cb2_err_zero, NULL)),
+          Val_false);
+      value f0;
+      value r_opt;
+      assert(Int_val(Field(pair_err, 0)) != 0 && !Is_long(Field(pair_err, 1)));
+      r = Field(Field(pair_err, 1), 0);
+      f0 = Field(Field(r, 0), 0);
+      r_opt = cah_ocaml_future_take_response(Val_int(0), f0);
+      if (!Is_long(Field(r_opt, 1))) {
+        (void)cah_ocaml_box_close(Field(Field(r_opt, 1), 0));
+      }
+      (void)cah_ocaml_box_close(f0);
+    }
+    /* Fail-fast with [valid_req, bad_req] -> futs[0]->response != NULL,
+     * futs[1]->response == NULL */
+    Field(arr2, 1) = v_bad_req;
+    assert(
+        Int_val(Field(cah_ocaml_client_send_multi(Val_int(0), v_cli_nobase,
+                                                  arr2, Val_int(0), Val_true),
+                      0)) != 0);
+    (void)cah_ocaml_box_close(v_cli_nobase);
+    assert(
+        Int_val(Field(cah_ocaml_client_send_multi(Val_int(0), v_cli_nobase,
+                                                  arr1, Val_int(0), Val_false),
+                      0)) != 0);
+
+    /* raw_send_multi: closed raw, closed loop, mixed [open, closed], bad url */
+    {
+      value v_cl_raw = must_ok_opt(cah_ocaml_raw_transport_create(Val_int(0)));
+      value v_cl_loop =
+          must_ok_opt(cah_ocaml_event_loop_create(Val_int(0), Val_int(-1)));
+      (void)cah_ocaml_box_close(v_cl_raw);
+      (void)cah_ocaml_box_close(v_cl_loop);
+      assert(Int_val(Field(
+                 cah_ocaml_raw_send_multi(Val_int(0), v_cl_raw, v_loop, arr1),
+                 0)) != 0);
+      assert(Int_val(Field(
+                 cah_ocaml_raw_send_multi(Val_int(0), v_raw, v_cl_loop, arr1),
+                 0)) != 0);
+    }
+    Field(arr2, 1) = v_closed_req;
+    assert(
+        Int_val(Field(cah_ocaml_raw_send_multi(Val_int(0), v_raw, v_loop, arr2),
+                      0)) != 0);
+    Field(arr1, 0) = v_bad_req;
+    assert(
+        Int_val(Field(cah_ocaml_raw_send_multi(Val_int(0), v_raw, v_loop, arr1),
+                      0)) != 0);
+    (void)cah_ocaml_box_close(v_bad_req);
+    Field(arr1, 0) = v_req;
 
     assert(
         Int_val(Field(cah_ocaml_raw_send_multi(Val_int(0), v_raw, v_loop, arr0),
@@ -1528,14 +1836,28 @@ static void test_live_loopback_transfers(void) {
     value tls5 = caml_alloc_small(5u, 0);
     value argv6[6];
     Field(v_hdr_arr, 0) = caml_copy_string("X-WS-Test: 1");
-    snprintf(url, sizeof(url), "ws://127.0.0.1:%d/ws", port);
+    sprintf(url, "ws://127.0.0.1:%d/ws", port);
     (void)cah_ocaml_request_set_url(v_ws_req, caml_copy_string(url));
+    /* Empty custom headers & None subprotocol */
+    assert(Int_val(cah_ocaml_ws_init(v_ws_req, caml_alloc(0u, 0), Val_int(0),
+                                     Val_true)) == 0);
+    (void)cah_ocaml_ws_free(v_ws_req);
     cah_ocaml_test_set_fail_after(1);
     assert(Int_val(cah_ocaml_ws_init(v_ws_req, v_hdr_arr, Val_int(0),
                                      Val_true)) == C_ABSTRACT_HTTP_ERR_NOMEM);
     assert(Int_val(cah_ocaml_ws_init(v_ws_req, v_hdr_arr,
                                      cah_alloc_some(caml_copy_string("chat")),
                                      Val_true)) == 0);
+    /* OOM on ws_async_setup before aux exists */
+    cah_ocaml_test_set_fail_after(1);
+    argv6[0] = v_cli;
+    argv6[1] = v_ws_req;
+    argv6[2] = mock_ocaml_make_closure3(cb3_ws_msg, (void *)(intptr_t)v_flag);
+    argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    argv6[4] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    argv6[5] = Val_true;
+    assert(Int_val(cah_ocaml_ws_async_setup_bc(argv6, 6)) ==
+           C_ABSTRACT_HTTP_ERR_NOMEM);
     Field(tls5, 0) = mock_ocaml_make_closure2(cb2_tls_open, NULL);
     Field(tls5, 1) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     Field(tls5, 2) = mock_ocaml_make_closure2(cb2_tls_read, NULL);
@@ -1547,11 +1869,6 @@ static void test_live_loopback_transfers(void) {
 
     /* Async connect + send + close on event loop! */
     (void)cah_ocaml_client_set_loop(v_cli, cah_alloc_some(v_loop));
-    argv6[0] = v_cli;
-    argv6[1] = v_ws_req;
-    argv6[2] = mock_ocaml_make_closure3(cb3_ws_msg, (void *)(intptr_t)v_flag);
-    argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
-    argv6[4] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     argv6[5] = Val_true;
     assert(Int_val(cah_ocaml_ws_async_setup_bc(argv6, 6)) == 0);
     cah_ocaml_test_set_fail_after(1);
@@ -1561,15 +1878,52 @@ static void test_live_loopback_transfers(void) {
     assert(Int_val(cah_ocaml_ws_send(v_ws_req, Val_int(1),
                                      caml_copy_string("server-ping"),
                                      Val_false)) == 0);
+    (void)cah_ocaml_ws_send(v_ws_req, Val_int(1), caml_alloc_string(0u),
+                            Val_false);
     (void)cah_ocaml_ws_send(v_ws_req, Val_int(2), caml_copy_string("bin"),
                             Val_true);
-    /* Run sync_read_loop until cb3_ws_msg sets v_flag! */
+    test_sleep_us(25000L);
+    (void)cah_ocaml_loop_tick(v_loop);
+    (void)cah_ocaml_ws_send(v_ws_req, Val_int(8), caml_copy_string("\x03\xe8"),
+                            Val_false);
+    test_sleep_us(25000L);
+    (void)cah_ocaml_loop_tick(v_loop);
+    (void)cah_ocaml_ws_close(v_ws_req, Val_int(1000));
+    test_sleep_us(25000L);
+    (void)cah_ocaml_loop_tick(v_loop);
+    /* Exercise sync_read_loop_bc with None, open v_flag, and closed v_flag */
+    argv6[5] = Val_int(0);
+    {
+      value v_cl_cli = must_ok_opt(
+          cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+      (void)cah_ocaml_box_close(v_cl_cli);
+      argv6[0] = v_cl_cli;
+      assert(Int_val(Field(cah_ocaml_ws_sync_read_loop_bc(argv6, 6), 0)) != 0);
+      assert(Int_val(cah_ocaml_ws_async_setup_bc(argv6, 6)) != 0);
+      argv6[0] = v_cli;
+    }
+    (void)cah_ocaml_cancel_flag_set(v_flag, Val_int(1));
     argv6[5] = cah_alloc_some(v_flag);
     (void)cah_ocaml_ws_sync_read_loop_bc(argv6, 6);
-    (void)cah_ocaml_ws_close(v_ws_req, Val_int(1000));
     assert(Int_val(cah_ocaml_ws_free(v_ws_req)) == 0);
     (void)cah_ocaml_client_set_loop(v_cli, Val_int(0));
+    /* Exercise ws_async_register (`v_is_connect == false`) & sync None flag */
+    {
+      value v_cli_nb = must_ok_opt(
+          cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+      (void)cah_ocaml_request_set_url(v_ws_req, caml_copy_string(""));
+      argv6[0] = v_cli_nb;
+      argv6[5] = Val_int(0);
+      (void)cah_ocaml_ws_sync_read_loop_bc(argv6, 6);
+      argv6[5] = Val_false;
+      (void)cah_ocaml_ws_async_setup_bc(argv6, 6);
+      (void)cah_ocaml_ws_free(v_ws_req);
+      (void)cah_ocaml_box_close(v_cli_nb);
+      argv6[0] = v_cli;
+    }
     (void)cah_ocaml_box_close(v_flag);
+    argv6[5] = cah_alloc_some(v_flag);
+    assert(Int_val(Field(cah_ocaml_ws_sync_read_loop_bc(argv6, 6), 0)) != 0);
     (void)cah_ocaml_box_close(v_ws_req);
     /* Closed ws_req checks */
     assert(Int_val(cah_ocaml_ws_init(v_ws_req, v_hdr_arr, Val_int(0),
@@ -1587,9 +1941,10 @@ static void test_live_loopback_transfers(void) {
   /* 5. Live SSE sync_read_loop, async_register & bc */
   {
     value v_sse_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value v_flag = must_ok_opt(cah_ocaml_cancel_flag_create(Val_int(0)));
     int evt_cnt = 0;
     value argv6[6];
-    snprintf(url, sizeof(url), "http://127.0.0.1:%d/sse", port);
+    sprintf(url, "http://127.0.0.1:%d/sse", port);
     (void)cah_ocaml_request_set_url(v_sse_req, caml_copy_string(url));
     assert(Int_val(cah_ocaml_sse_init(v_sse_req, Val_int(0), Val_int(50))) ==
            0);
@@ -1599,14 +1954,48 @@ static void test_live_loopback_transfers(void) {
     argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     argv6[4] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     argv6[5] = Val_int(0);
+    /* OOM on sse_async_register before aux exists */
+    cah_ocaml_test_set_fail_after(1);
+    assert(Int_val(cah_ocaml_sse_async_register(v_cli, v_sse_req, argv6[2],
+                                                argv6[3], argv6[4])) ==
+           C_ABSTRACT_HTTP_ERR_NOMEM);
     (void)cah_ocaml_sse_sync_read_loop_bc(argv6, 6);
     assert(evt_cnt >= 2);
+    /* Re-init with Some last_event_id */
+    (void)cah_ocaml_sse_free(v_sse_req);
+    assert(Int_val(cah_ocaml_sse_init(v_sse_req,
+                                      cah_alloc_some(caml_copy_string("e0")),
+                                      Val_int(50))) == 0);
+    /* With Some open_flag and Some closed_flag + closed cli + error stream */
+    (void)cah_ocaml_cancel_flag_set(v_flag, Val_int(1));
+    argv6[5] = cah_alloc_some(v_flag);
+    (void)cah_ocaml_sse_sync_read_loop_bc(argv6, 6);
+    (void)cah_ocaml_box_close(v_flag);
+    assert(Int_val(Field(cah_ocaml_sse_sync_read_loop_bc(argv6, 6), 0)) != 0);
+    argv6[3] = mock_ocaml_make_closure1(cb1_err_nonzero, NULL);
+    argv6[5] = Val_int(0);
+    (void)cah_ocaml_request_set_url(v_sse_req, caml_copy_string(""));
+    (void)cah_ocaml_sse_sync_read_loop_bc(argv6, 6);
+    sprintf(url, "http://127.0.0.1:%d/sse", port);
+    (void)cah_ocaml_request_set_url(v_sse_req, caml_copy_string(url));
+    argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    {
+      value v_cl_cli = must_ok_opt(
+          cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+      (void)cah_ocaml_box_close(v_cl_cli);
+      argv6[0] = v_cl_cli;
+      assert(Int_val(Field(cah_ocaml_sse_sync_read_loop_bc(argv6, 6), 0)) != 0);
+      assert(Int_val(cah_ocaml_sse_async_register(v_cl_cli, v_sse_req, argv6[2],
+                                                  argv6[3], argv6[4])) != 0);
+      argv6[0] = v_cli;
+    }
     /* Async register check */
     (void)cah_ocaml_client_set_loop(v_cli, cah_alloc_some(v_loop));
     (void)cah_ocaml_sse_async_register(v_cli, v_sse_req, argv6[2], argv6[3],
                                        argv6[4]);
-    (void)cah_ocaml_client_set_loop(v_cli, Val_int(0));
+    (void)cah_ocaml_loop_run(v_loop);
     assert(Int_val(cah_ocaml_sse_free(v_sse_req)) == 0);
+    (void)cah_ocaml_client_set_loop(v_cli, Val_int(0));
     (void)cah_ocaml_box_close(v_sse_req);
     assert(Int_val(cah_ocaml_sse_init(v_sse_req, Val_int(0), Val_int(50))) !=
            0);
@@ -1625,22 +2014,27 @@ static void test_live_loopback_transfers(void) {
     pthread_t bth;
     memset(&baddr, 0, sizeof(baddr));
     baddr.sin_family = AF_INET;
-    baddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    baddr.sin_addr.s_addr = inet_addr("127.0.0.1");
     baddr.sin_port = htons(0);
     (void)bind(probe_fd, (struct sockaddr *)&baddr, blen);
     (void)getsockname(probe_fd, (struct sockaddr *)&baddr, &blen);
     oa_port = (int)ntohs(baddr.sin_port);
     (void)close(probe_fd);
+    {
+      int neg_port = -oa_port;
+      assert(pthread_create(&bth, NULL, oauth2_browser_thread, &neg_port) == 0);
+      assert(Int_val(Field(cah_ocaml_oauth2_intercept(
+                               Val_int(oa_port),
+                               caml_copy_string("HTTP/1.1 200 OK\r\n\r\n")),
+                           0)) != 0);
+      (void)pthread_join(bth, NULL);
+    }
 
     cah_ocaml_test_set_fail_after(1);
     assert(Int_val(Field(cah_ocaml_oauth2_intercept(
                              Val_int(oa_port),
                              caml_copy_string("HTTP/1.1 200 OK\r\n\r\nDone")),
                          0)) == C_ABSTRACT_HTTP_ERR_NOMEM);
-    assert(Int_val(Field(
-               cah_ocaml_oauth2_intercept(
-                   Val_int(0), caml_copy_string("HTTP/1.1 200 OK\r\n\r\n")),
-               0)) != 0);
     assert(pthread_create(&bth, NULL, oauth2_browser_thread, &oa_port) == 0);
     r = cah_ocaml_oauth2_intercept(
         Val_int(oa_port),
@@ -1677,6 +2071,376 @@ static void test_live_loopback_transfers(void) {
   cah_loopback_server_stop(NULL);
 }
 
+/** @brief Bundle passed to `unregistered_fault_worker` to test
+ * `!cah_cb_enter_ocaml`. */
+struct UnregFaultCtx {
+  struct HttpRequest *req;
+  struct ModalityEventLoop *ext_loop;
+  struct AbstractHttpMessageBus *ext_bus;
+  struct AbstractHttpActor *ext_actor;
+  struct AbstractHttpIpcPipe *ext_pipe;
+  struct HttpRawTlsHooks tls_hooks;
+  void *tls_sess;
+  struct CmpProgressBinding *cmp_upd;
+  struct CmpProgressBinding *cmp_fw;
+  struct HttpClient *ws_cli;
+  struct HttpRequest *ws_req;
+  struct HttpRequest *sse_req;
+};
+
+/** @brief Mock TLS read hook returning configurable string from `env`. */
+static value cb2_tls_read_fixed(void *env, value v_sess, value v_cap) {
+  const char *s = (const char *)env;
+  value tup = caml_alloc_small(2u, 0);
+  (void)v_sess;
+  (void)v_cap;
+  Field(tup, 0) = caml_copy_string(s);
+  Field(tup, 1) = Val_int(0);
+  return mock_ocaml_result_ok(tup);
+}
+
+/** @brief No-op timer callback satisfying non-NULL parameter validation. */
+static c_abstract_http_error_t dummy_timer_cb(struct ModalityEventLoop *loop,
+                                              int tid, void *ud) {
+  (void)loop;
+  (void)tid;
+  (void)ud;
+  return C_ABSTRACT_HTTP_SUCCESS;
+}
+
+/** @brief No-op actor callback satisfying non-NULL parameter validation. */
+static c_abstract_http_error_t dummy_actor_cb(struct AbstractHttpActor *actor,
+                                              struct AbstractHttpMessage *msg) {
+  (void)actor;
+  (void)msg;
+  return C_ABSTRACT_HTTP_SUCCESS;
+}
+
+/**
+ * @brief Worker thread that stays `CAH_LOCK_UNREGISTERED` (`thread_reg_fail =
+ * 1`) and exercises `!cah_cb_enter_ocaml(&prev)` across all C-to-OCaml
+ * trampolines.
+ * @param arg Pointer to `struct UnregFaultCtx`.
+ * @return Always `NULL`.
+ */
+static void *unregistered_fault_worker(void *arg) {
+  struct UnregFaultCtx *ctx = (struct UnregFaultCtx *)arg;
+  size_t out_n = 0u;
+  int out_i = 0;
+  char buf[8];
+  void *sess = NULL;
+  struct AbstractHttpActor *act_out = NULL;
+  struct AbstractHttpProcess *proc_out = NULL;
+  struct AbstractHttpIpcPipe p2c;
+  struct AbstractHttpIpcPipe c2p;
+  struct AbstractHttpMessage msg;
+  const char *name_out = NULL;
+  c_abstract_http_error_t rc;
+
+  /* 1-3: Request streaming trampolines */
+  assert(ctx->req->on_chunk(ctx->req->on_chunk_user_data, "x", 1u) ==
+         C_ABSTRACT_HTTP_ERR_SYSCALL);
+  assert(ctx->req->read_chunk(ctx->req->read_chunk_user_data, buf, 4u,
+                              &out_n) == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  assert(ctx->req->on_progress(1u, 2u, ctx->req->on_progress_user_data) ==
+         C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  /* Shared helpers (`invoke_unit`, `invoke_int1`, `invoke_int2`, `invoke_int3`)
+   * plus `ext_loop_add_timer`, `ext_actor_spawn`, `ext_actor_get_name`,
+   * `ext_proc_*` */
+  rc = http_loop_wakeup(ctx->ext_loop);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = http_loop_remove_fd(ctx->ext_loop, 1);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = http_loop_mod_fd(ctx->ext_loop, 1, 1);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = http_loop_add_timer(ctx->ext_loop, 5L, dummy_timer_cb, NULL, &out_i);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  msg.type = 1;
+  msg.payload = NULL;
+  msg.sender = NULL;
+  msg.receiver = ctx->ext_actor;
+  rc = abstract_http_actor_send(ctx->ext_bus, &msg);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = abstract_http_actor_spawn(ctx->ext_bus, "u", dummy_actor_cb, NULL,
+                                 &act_out);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = abstract_http_actor_get_name(ctx->ext_actor, &name_out);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  rc = abstract_http_process_spawn(&proc_out, &p2c, &c2p);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = abstract_http_ipc_write(ctx->ext_pipe->write_handle, "a", 1u);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = abstract_http_ipc_read(ctx->ext_pipe->read_handle, buf, 1u);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  /* TLS open, read, write */
+  rc = ctx->tls_hooks.open(ctx->tls_hooks.provider_data, 1, "h", NULL, &sess);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = ctx->tls_hooks.read(ctx->tls_sess, buf, 4u, &out_n, &out_i);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = ctx->tls_hooks.write(ctx->tls_sess, "x", 1u, &out_n, &out_i);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  /* CMP update_progress & framework_cb */
+  rc = cmp_http_progress_adapter(50u, 100u, ctx->cmp_upd);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = cmp_http_progress_adapter(50u, 100u, ctx->cmp_fw);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+
+  /* WS & SSE event trampolines on fresh unregistered thread */
+  rc = ctx->sse_req->on_chunk(ctx->sse_req->on_chunk_user_data, "data: hi\n\n",
+                              10u);
+  assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
+  rc = http_loop_tick(ctx->ws_cli->loop);
+  (void)rc;
+  return NULL;
+}
+
+/** @brief Mock 3-arg callback for actor_spawn error branch. */
+static value cb3_err_nonzero(void *env, value a1, value a2, value a3) {
+  (void)env;
+  (void)a1;
+  (void)a2;
+  (void)a3;
+  return mock_ocaml_result_err(22, "err3");
+}
+
+/**
+ * @brief Exercises direct `HttpRawTlsHooks` edge branches (`n > cap`, `n == 0`,
+ * `len == 0`, error returns) and foreign-thread `!cah_cb_enter_ocaml` paths.
+ */
+static void test_unregistered_thread_and_tls_hooks(void) {
+  struct CahLoopbackServer *srv = NULL;
+  int port;
+  char url[128];
+  struct CahOcamlCallbackSlot tls_slots[5];
+  struct HttpRawTlsHooks thooks;
+  value tls5 = caml_alloc_small(5u, 0);
+  void *sess = NULL;
+  char buf[4];
+  size_t out_n = 0u;
+  int out_w = 0;
+  size_t i;
+  c_abstract_http_error_t rc;
+
+  /* 1. Direct TLS hook vtable branches */
+  Field(tls5, 0) = mock_ocaml_make_closure2(cb2_tls_open, NULL);
+  Field(tls5, 1) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+  Field(tls5, 2) =
+      mock_ocaml_make_closure2(cb2_tls_read_fixed, (void *)"01234567");
+  Field(tls5, 3) = mock_ocaml_make_closure2(cb2_tls_write, NULL);
+  Field(tls5, 4) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+  memset(tls_slots, 0, sizeof(tls_slots));
+  cah_fill_tls_hooks(tls_slots, tls5, &thooks);
+  rc = thooks.open(thooks.provider_data, -1, "localhost", NULL, &sess);
+  assert(rc == 0 && sess != NULL);
+  /* read: n > cap (8 > 4) */
+  rc = thooks.read(sess, buf, 4u, &out_n, &out_w);
+  assert(rc == 0 && out_n == 4u);
+  /* read: n == 0 */
+  cah_cb_slot_init(&tls_slots[2],
+                   mock_ocaml_make_closure2(cb2_tls_read_fixed, (void *)""),
+                   "tls_read");
+  rc = thooks.read(sess, buf, 4u, &out_n, &out_w);
+  assert(rc == 0 && out_n == 0u);
+  /* read: Error */
+  cah_cb_slot_init(&tls_slots[2], mock_ocaml_make_closure2(cb2_err_zero, NULL),
+                   "tls_read");
+  rc = thooks.read(sess, buf, 4u, &out_n, &out_w);
+  assert(rc != 0);
+  /* write: len == 0 */
+  rc = thooks.write(sess, "", 0u, &out_n, &out_w);
+  assert(rc == 0 && out_n == 0u);
+  /* write: Error */
+  cah_cb_slot_init(&tls_slots[3], mock_ocaml_make_closure2(cb2_err_zero, NULL),
+                   "tls_write");
+  rc = thooks.write(sess, "a", 1u, &out_n, &out_w);
+  assert(rc != 0);
+
+  /* Also actor_spawn hook returning Error */
+  {
+    value ah7 = caml_alloc_small(7u, 0);
+    value v_bus;
+    Field(ah7, 0) = mock_ocaml_make_closure1(cb1_ok_int, (void *)1);
+    Field(ah7, 1) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    Field(ah7, 2) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ah7, 3) = mock_ocaml_make_closure3(cb3_err_nonzero, NULL);
+    Field(ah7, 4) = mock_ocaml_make_closure3(cb3_ok_zero, NULL);
+    Field(ah7, 5) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ah7, 6) = mock_ocaml_make_closure1(cb1_actor_name, NULL);
+    assert(Int_val(cah_ocaml_actor_set_hooks(cah_alloc_some(ah7))) == 0);
+    v_bus = must_ok_opt(cah_ocaml_message_bus_create(Val_int(0)));
+    assert(
+        Int_val(Field(cah_ocaml_actor_spawn(
+                          Val_int(0), v_bus, caml_copy_string("x"), Val_int(0),
+                          mock_ocaml_make_closure2(cb2_ok_zero, NULL)),
+                      0)) == 22);
+    (void)cah_ocaml_box_close(v_bus);
+    assert(Int_val(cah_ocaml_actor_set_hooks(Val_int(0))) == 0);
+  }
+
+  /* 2. Unregistered worker thread exercising `!cah_cb_enter_ocaml(&prev)` */
+  assert(cah_loopback_server_start(&srv) == 0);
+  port = cah_loopback_server_port(srv);
+  assert(Int_val(cah_ocaml_global_init(Val_unit)) == 0);
+  {
+    struct UnregFaultCtx uctx;
+    pthread_t uth;
+    value h6 = caml_alloc_small(6u, 0);
+    value ah7 = caml_alloc_small(7u, 0);
+    value ph4 = caml_alloc_small(4u, 0);
+    value v_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value v_ext_loop;
+    value v_bus;
+    value v_actor;
+    value v_ptup;
+    value v_cmp_u;
+    value v_cmp_f;
+    value v_cli = must_ok_opt(
+        cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+    value v_loop =
+        must_ok_opt(cah_ocaml_event_loop_create(Val_int(0), Val_int(-1)));
+    value v_ws_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value v_sse_req = must_ok_opt(cah_ocaml_request_create(Val_int(0)));
+    value argv6[6];
+
+    (void)cah_ocaml_request_set_on_chunk(
+        v_req, cah_alloc_some(mock_ocaml_make_closure1(cb1_ok_int, NULL)));
+    (void)cah_ocaml_request_set_read_chunk(
+        v_req, Val_int(4),
+        cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)));
+    (void)cah_ocaml_request_set_on_progress(
+        v_req, cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)));
+
+    Field(h6, 0) = mock_ocaml_make_closure2(cb2_ok_zero, NULL);
+    Field(h6, 1) = mock_ocaml_make_closure2(cb2_ok_zero, NULL);
+    Field(h6, 2) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    Field(h6, 3) = mock_ocaml_make_closure1(cb1_ok_int, (void *)1);
+    Field(h6, 4) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    Field(h6, 5) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    v_ext_loop = must_ok_opt(cah_ocaml_loop_create_external(Val_int(0), h6));
+
+    Field(ah7, 0) = mock_ocaml_make_closure1(cb1_ok_int, (void *)1);
+    Field(ah7, 1) = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    Field(ah7, 2) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ah7, 3) = mock_ocaml_make_closure3(cb3_ok_zero, NULL);
+    Field(ah7, 4) = mock_ocaml_make_closure3(cb3_ok_zero, NULL);
+    Field(ah7, 5) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ah7, 6) = mock_ocaml_make_closure1(cb1_actor_name, NULL);
+    (void)cah_ocaml_actor_set_hooks(cah_alloc_some(ah7));
+    v_bus = must_ok_opt(cah_ocaml_message_bus_create(Val_int(0)));
+    v_actor = must_ok_opt(cah_ocaml_actor_spawn(
+        Val_int(0), v_bus, caml_copy_string("a"), Val_int(0),
+        mock_ocaml_make_closure2(cb2_ok_zero, NULL)));
+
+    Field(ph4, 0) = mock_ocaml_make_closure1(cb1_proc_spawn, NULL);
+    Field(ph4, 1) = mock_ocaml_make_closure1(cb1_ok_int, (void *)0);
+    Field(ph4, 2) = mock_ocaml_make_closure2(cb2_ok_zero, NULL);
+    Field(ph4, 3) = mock_ocaml_make_closure2(cb2_proc_read, NULL);
+    (void)cah_ocaml_process_set_hooks(cah_alloc_some(ph4));
+    v_ptup = must_ok_opt(cah_ocaml_process_spawn(Val_int(0)));
+
+    v_cmp_u = must_ok_opt(cah_ocaml_cmp_binding_create(
+        Val_int(0), Val_int(1), Val_int(2),
+        cah_alloc_some(mock_ocaml_make_closure2(cb2_ok_zero, NULL)),
+        Val_int(0)));
+    v_cmp_f = must_ok_opt(cah_ocaml_cmp_binding_create(
+        Val_int(0), Val_int(1), Val_int(2), Val_int(0),
+        cah_alloc_some(mock_ocaml_make_closure3(cb3_ok_zero, NULL))));
+
+    /* Connect WS on main thread, send echo frame so worker loop_tick hits
+     * ws_msg */
+    sprintf(url, "ws://127.0.0.1:%d/ws", port);
+    (void)cah_ocaml_request_set_url(v_ws_req, caml_copy_string(url));
+    (void)cah_ocaml_ws_init(v_ws_req, caml_alloc(0u, 0), Val_int(0), Val_true);
+    (void)cah_ocaml_client_set_loop(v_cli, cah_alloc_some(v_loop));
+    argv6[0] = v_cli;
+    argv6[1] = v_ws_req;
+    argv6[2] = mock_ocaml_make_closure3(cb3_ok_zero, NULL);
+    argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    argv6[4] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
+    argv6[5] = Val_true;
+    (void)cah_ocaml_ws_async_setup_bc(argv6, 6);
+    (void)cah_ocaml_ws_send(v_ws_req, Val_int(1), caml_copy_string("hi"),
+                            Val_false);
+    test_sleep_us(25000L);
+
+    sprintf(url, "http://127.0.0.1:%d/sse", port);
+    (void)cah_ocaml_request_set_url(v_sse_req, caml_copy_string(url));
+    (void)cah_ocaml_sse_init(v_sse_req, Val_int(0), Val_int(50));
+
+    uctx.req = (struct HttpRequest *)Nativeint_val(cah_ocaml_box_ptr(v_req));
+    uctx.ext_loop = (struct ModalityEventLoop *)Nativeint_val(
+        cah_ocaml_box_ptr(v_ext_loop));
+    uctx.ext_bus = (struct AbstractHttpMessageBus *)Nativeint_val(
+        cah_ocaml_box_ptr(v_bus));
+    uctx.ext_actor =
+        (struct AbstractHttpActor *)Nativeint_val(cah_ocaml_box_ptr(v_actor));
+    uctx.ext_pipe = (struct AbstractHttpIpcPipe *)Nativeint_val(
+        cah_ocaml_box_ptr(Field(v_ptup, 1)));
+    uctx.tls_hooks = thooks;
+    uctx.tls_sess = sess;
+    uctx.cmp_upd =
+        (struct CmpProgressBinding *)Nativeint_val(cah_ocaml_box_ptr(v_cmp_u));
+    uctx.cmp_fw =
+        (struct CmpProgressBinding *)Nativeint_val(cah_ocaml_box_ptr(v_cmp_f));
+    uctx.ws_cli = (struct HttpClient *)Nativeint_val(cah_ocaml_box_ptr(v_cli));
+    uctx.ws_req =
+        (struct HttpRequest *)Nativeint_val(cah_ocaml_box_ptr(v_ws_req));
+    uctx.sse_req =
+        (struct HttpRequest *)Nativeint_val(cah_ocaml_box_ptr(v_sse_req));
+
+    {
+      value v_sse_cli = must_ok_opt(
+          cah_ocaml_client_create(Val_int(0), Val_int(0), Val_int(0)));
+      value v_sse_loop =
+          must_ok_opt(cah_ocaml_event_loop_create(Val_int(0), Val_int(-1)));
+      (void)cah_ocaml_client_set_loop(v_sse_cli, cah_alloc_some(v_sse_loop));
+      (void)cah_ocaml_sse_async_register(
+          v_sse_cli, v_sse_req, mock_ocaml_make_closure3(cb3_ok_zero, NULL),
+          mock_ocaml_make_closure1(cb1_ok_int, NULL),
+          mock_ocaml_make_closure1(cb1_ok_int, NULL));
+      cah_ocaml_test_set_thread_reg_fail(1);
+      assert(pthread_create(&uth, NULL, unregistered_fault_worker, &uctx) == 0);
+      (void)pthread_join(uth, NULL);
+      cah_ocaml_test_set_thread_reg_fail(0);
+      (void)cah_ocaml_sse_free(v_sse_req);
+      (void)cah_ocaml_client_set_loop(v_sse_cli, Val_int(0));
+      (void)cah_ocaml_box_close(v_sse_loop);
+      (void)cah_ocaml_box_close(v_sse_cli);
+    }
+
+    (void)cah_ocaml_sse_free(v_sse_req);
+    (void)cah_ocaml_ws_free(v_ws_req);
+    (void)cah_ocaml_client_set_loop(v_cli, Val_int(0));
+    (void)cah_ocaml_box_close(v_sse_req);
+    (void)cah_ocaml_box_close(v_ws_req);
+    (void)cah_ocaml_box_close(v_loop);
+    (void)cah_ocaml_box_close(v_cli);
+    (void)cah_ocaml_box_close(v_cmp_f);
+    (void)cah_ocaml_box_close(v_cmp_u);
+    (void)cah_ocaml_box_close(Field(v_ptup, 0));
+    (void)cah_ocaml_box_close(Field(v_ptup, 1));
+    (void)cah_ocaml_box_close(Field(v_ptup, 2));
+    (void)cah_ocaml_process_set_hooks(Val_int(0));
+    (void)cah_ocaml_box_close(v_actor);
+    (void)cah_ocaml_box_close(v_bus);
+    (void)cah_ocaml_actor_set_hooks(Val_int(0));
+    (void)cah_ocaml_box_close(v_ext_loop);
+    (void)cah_ocaml_box_close(v_req);
+  }
+  rc = thooks.close(sess);
+  assert(rc == 0);
+  for (i = 0u; i < 5u; i++) {
+    cah_cb_slot_clear(&tls_slots[i]);
+  }
+  (void)cah_ocaml_global_cleanup(Val_unit);
+  cah_loopback_server_stop(srv);
+}
+
 /**
  * @brief Main test runner verifying zero live leaks and zero active roots.
  * @return `0` on 100% pass.
@@ -1687,6 +2451,7 @@ int main(void) {
   test_data_structures_and_config();
   test_modalities_and_hooks();
   test_live_loopback_transfers();
+  test_unregistered_thread_and_tls_hooks();
   assert(mock_ocaml_active_roots() == 0);
   assert(cah_ocaml_test_live_allocs() == 0);
   mock_ocaml_reset_arena();

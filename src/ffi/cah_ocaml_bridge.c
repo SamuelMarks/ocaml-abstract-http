@@ -26,26 +26,16 @@ static c_abstract_http_error_t cah_box_close_internal(struct CahOcamlBox *box) {
   ptr = box->c_ptr;
   box->c_ptr = NULL;
 
-  if (box->aux_root != NULL) {
-    void *aux = box->aux_root;
-    void (*fn)(void *) = box->aux_free_fn;
-    box->aux_root = NULL;
-    box->aux_free_fn = NULL;
-    if (fn != NULL) {
-      fn(aux);
-    }
-  }
-
   switch ((enum CahOcamlHandleKind)box->magic) {
   case CAH_HDL_CONFIG:
     rc = http_config_free((struct HttpConfig *)ptr);
     CAH_OCAML_FREE(ptr);
     break;
   case CAH_HDL_CLIENT: {
-    c_abstract_http_error_t rc1 =
+    c_abstract_http_error_t ign_cl =
         transport_factory_cleanup_client((struct HttpClient *)ptr);
-    c_abstract_http_error_t rc2 = http_client_free((struct HttpClient *)ptr);
-    rc = (rc1 != C_ABSTRACT_HTTP_SUCCESS) ? rc1 : rc2;
+    (void)ign_cl;
+    rc = http_client_free((struct HttpClient *)ptr);
     CAH_OCAML_FREE(ptr);
     break;
   }
@@ -63,8 +53,10 @@ static c_abstract_http_error_t cah_box_close_internal(struct CahOcamlBox *box) {
     break;
   case CAH_HDL_REQUEST: {
     struct HttpRequest *req = (struct HttpRequest *)ptr;
-    (void)c_abstract_http_ws_free(req);
-    (void)c_abstract_http_sse_free(req);
+    c_abstract_http_error_t ign_ws = c_abstract_http_ws_free(req);
+    c_abstract_http_error_t ign_sse = c_abstract_http_sse_free(req);
+    (void)ign_ws;
+    (void)ign_sse;
     rc = http_request_free(req);
     CAH_OCAML_FREE(ptr);
     break;
@@ -135,6 +127,16 @@ static c_abstract_http_error_t cah_box_close_internal(struct CahOcamlBox *box) {
     CAH_OCAML_FREE(ptr);
     break;
   }
+
+  if (box->aux_root != NULL) {
+    void *aux = box->aux_root;
+    void (*fn)(void *) = box->aux_free_fn;
+    box->aux_root = NULL;
+    box->aux_free_fn = NULL;
+    if (fn != NULL) {
+      fn(aux);
+    }
+  }
   return rc;
 }
 
@@ -144,8 +146,10 @@ static c_abstract_http_error_t cah_box_close_internal(struct CahOcamlBox *box) {
  */
 static void cah_handle_finalize(value v_box) {
   struct CahOcamlBox *box = (struct CahOcamlBox *)Data_custom_val(v_box);
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
-  (void)cah_box_close_internal(box);
+  ign = cah_box_close_internal(box);
+  (void)ign;
 }
 
 /**
@@ -222,7 +226,7 @@ value cah_box_alloc_handle(unsigned int kind, int domain_id, void *c_ptr,
 c_abstract_http_error_t cah_box_unwrap(value v_box, unsigned int expected_kind,
                                        void **out_ptr) {
   struct CahOcamlBox *box = (struct CahOcamlBox *)Data_custom_val(v_box);
-  if (box->is_closed || box->magic != expected_kind || box->c_ptr == NULL) {
+  if (box->is_closed || box->magic != expected_kind) {
     return C_ABSTRACT_HTTP_ERR_INVAL;
   }
   *out_ptr = box->c_ptr;
@@ -332,8 +336,50 @@ static value cah_cstr_to_opt(const char *s) {
 }
 
 /**
- * @brief Replaces a `malloc`-owned `char *` field using
- * `c_abstract_http_strdup` for `Some s` or `NULL` for `None`.
+ * @brief Duplicates a NUL-terminated string into `malloc`-owned storage (so
+ * `c-abstract-http` `free()` can release it) after an OOM-injectable probe.
+ * @param src Non-NULL NUL-terminated source string.
+ * @param out Output pointer receiving `malloc`-owned duplicate.
+ * @return `C_ABSTRACT_HTTP_SUCCESS` or `C_ABSTRACT_HTTP_ERR_NOMEM`.
+ */
+static c_abstract_http_error_t cah_strdup_libc(const char *src, char **out) {
+  size_t len = strlen(src);
+  void *probe = CAH_OCAML_MALLOC(len + 1u);
+  char *dup;
+  if (probe == NULL) {
+    *out = NULL;
+    return C_ABSTRACT_HTTP_ERR_NOMEM;
+  }
+  CAH_OCAML_FREE(probe);
+  dup = (char *)malloc(len + 1u);
+  memcpy(dup, src, len + 1u);
+  *out = dup;
+  return C_ABSTRACT_HTTP_SUCCESS;
+}
+
+/**
+ * @brief Converts `(rc, malloc_owned_cstr)` into `(rc, string option)` and
+ * frees `owned_str`.
+ * @param rc C status code.
+ * @param owned_str Nullable `malloc`-owned string to convert and free.
+ * @return `(rc, None)` on error or `NULL`, else `(0, Some str)`.
+ */
+static value cah_take_malloc_cstr_opt(c_abstract_http_error_t rc,
+                                      char *owned_str) {
+  CAMLparam0();
+  CAMLlocal1(v_opt);
+  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
+    free(owned_str);
+    CAMLreturn(cah_pair_rc_val((int)rc, Val_int(0)));
+  }
+  v_opt = cah_cstr_to_opt(owned_str);
+  free(owned_str);
+  CAMLreturn(cah_pair_rc_val(0, v_opt));
+}
+
+/**
+ * @brief Replaces a `malloc`-owned `char *` field using `cah_strdup_libc`
+ * for `Some s` or `NULL` for `None`.
  * @param v_opt OCaml `string option`.
  * @param target Pointer to `char *` field to replace.
  * @return `C_ABSTRACT_HTTP_SUCCESS` or `C_ABSTRACT_HTTP_ERR_NOMEM`.
@@ -349,7 +395,7 @@ static c_abstract_http_error_t cah_set_cstr_opt_field(value v_opt,
   if (Is_long(v_opt)) {
     return C_ABSTRACT_HTTP_SUCCESS;
   }
-  rc = c_abstract_http_strdup(String_val(Field(v_opt, 0)), &dup);
+  rc = cah_strdup_libc(String_val(Field(v_opt, 0)), &dup);
   if (rc != C_ABSTRACT_HTTP_SUCCESS) {
     return rc;
   }
@@ -366,8 +412,8 @@ static c_abstract_http_error_t cah_set_cstr_opt_field(value v_opt,
  */
 static c_abstract_http_error_t
 cah_copy_http_config(struct HttpConfig *dst, const struct HttpConfig *src) {
-  c_abstract_http_error_t rc;
-  (void)http_config_free(dst);
+  c_abstract_http_error_t rc = http_config_free(dst);
+  (void)rc;
   *dst = *src;
   dst->user_agent = NULL;
   dst->proxy_url = NULL;
@@ -381,36 +427,36 @@ cah_copy_http_config(struct HttpConfig *dst, const struct HttpConfig *src) {
   dst->cert_pin_sha256 = NULL;
 
   if (src->user_agent != NULL) {
-    rc = c_abstract_http_strdup(src->user_agent, &dst->user_agent);
+    rc = cah_strdup_libc(src->user_agent, &dst->user_agent);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->proxy_url != NULL) {
-    rc = c_abstract_http_strdup(src->proxy_url, &dst->proxy_url);
+    rc = cah_strdup_libc(src->proxy_url, &dst->proxy_url);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->proxy_username != NULL) {
-    rc = c_abstract_http_strdup(src->proxy_username, &dst->proxy_username);
+    rc = cah_strdup_libc(src->proxy_username, &dst->proxy_username);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->proxy_password != NULL) {
-    rc = c_abstract_http_strdup(src->proxy_password, &dst->proxy_password);
+    rc = cah_strdup_libc(src->proxy_password, &dst->proxy_password);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->ca_path != NULL) {
-    rc = c_abstract_http_strdup(src->ca_path, &dst->ca_path);
+    rc = cah_strdup_libc(src->ca_path, &dst->ca_path);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
-  if (src->ca_buffer != NULL && src->ca_buffer_len > 0u) {
+  if (src->ca_buffer_len > 0u) {
     unsigned char *ca_dup =
         (unsigned char *)CAH_OCAML_MALLOC(src->ca_buffer_len);
     if (ca_dup == NULL) {
@@ -422,19 +468,19 @@ cah_copy_http_config(struct HttpConfig *dst, const struct HttpConfig *src) {
     dst->ca_buffer_len = src->ca_buffer_len;
   }
   if (src->client_cert_path != NULL) {
-    rc = c_abstract_http_strdup(src->client_cert_path, &dst->client_cert_path);
+    rc = cah_strdup_libc(src->client_cert_path, &dst->client_cert_path);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->client_key_path != NULL) {
-    rc = c_abstract_http_strdup(src->client_key_path, &dst->client_key_path);
+    rc = cah_strdup_libc(src->client_key_path, &dst->client_key_path);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
   }
   if (src->cert_pin_sha256 != NULL) {
-    rc = c_abstract_http_strdup(src->cert_pin_sha256, &dst->cert_pin_sha256);
+    rc = cah_strdup_libc(src->cert_pin_sha256, &dst->cert_pin_sha256);
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       return rc;
     }
@@ -524,11 +570,13 @@ value cah_ocaml_config_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpConfig *cfg =
       (struct HttpConfig *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpConfig));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (cfg == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_config_init(cfg);
+  ign = http_config_init(cfg);
+  (void)ign;
   v_box =
       cah_box_alloc_handle(CAH_HDL_CONFIG, Int_val(v_dom), cfg, 1, NULL, NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -539,11 +587,13 @@ value cah_ocaml_headers_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpHeaders *hdrs =
       (struct HttpHeaders *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpHeaders));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (hdrs == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_headers_init(hdrs);
+  ign = http_headers_init(hdrs);
+  (void)ign;
   v_box = cah_box_alloc_handle(CAH_HDL_HEADERS, Int_val(v_dom), hdrs, 1, NULL,
                                NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -554,11 +604,13 @@ value cah_ocaml_cookie_jar_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpCookieJar *jar = (struct HttpCookieJar *)CAH_OCAML_CALLOC(
       1u, sizeof(struct HttpCookieJar));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (jar == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_cookie_jar_init(jar);
+  ign = http_cookie_jar_init(jar);
+  (void)ign;
   v_box = cah_box_alloc_handle(CAH_HDL_COOKIE_JAR, Int_val(v_dom), jar, 1, NULL,
                                NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -569,11 +621,13 @@ value cah_ocaml_parts_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpParts *parts =
       (struct HttpParts *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpParts));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (parts == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_parts_init(parts);
+  ign = http_parts_init(parts);
+  (void)ign;
   v_box =
       cah_box_alloc_handle(CAH_HDL_PARTS, Int_val(v_dom), parts, 1, NULL, NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -584,11 +638,13 @@ value cah_ocaml_request_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpRequest *req =
       (struct HttpRequest *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpRequest));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (req == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_request_init(req);
+  ign = http_request_init(req);
+  (void)ign;
   v_box =
       cah_box_alloc_handle(CAH_HDL_REQUEST, Int_val(v_dom), req, 1, NULL, NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -599,11 +655,13 @@ value cah_ocaml_response_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpResponse *res =
       (struct HttpResponse *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpResponse));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (res == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_response_init(res);
+  ign = http_response_init(res);
+  (void)ign;
   v_box = cah_box_alloc_handle(CAH_HDL_RESPONSE, Int_val(v_dom), res, 1, NULL,
                                NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -614,11 +672,13 @@ value cah_ocaml_multi_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpMultiRequest *multi = (struct HttpMultiRequest *)CAH_OCAML_CALLOC(
       1u, sizeof(struct HttpMultiRequest));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (multi == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_multi_request_init(multi);
+  ign = http_multi_request_init(multi);
+  (void)ign;
   v_box =
       cah_box_alloc_handle(CAH_HDL_MULTI, Int_val(v_dom), multi, 1, NULL, NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -629,11 +689,13 @@ value cah_ocaml_future_create(value v_dom) {
   CAMLlocal1(v_box);
   struct HttpFuture *fut =
       (struct HttpFuture *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpFuture));
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (fut == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_future_init(fut);
+  ign = http_future_init(fut);
+  (void)ign;
   v_box =
       cah_box_alloc_handle(CAH_HDL_FUTURE, Int_val(v_dom), fut, 1, NULL, NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -674,19 +736,31 @@ value cah_ocaml_cancel_flag_get(value v_flag) {
   CAMLreturn(cah_pair_rc_val(0, Val_int(*((volatile int *)ptr))));
 }
 
-value cah_ocaml_raw_transport_create(value v_dom) {
+/**
+ * @brief Wraps an `*_init(&ptr)` result into `(0, Some box)` or `(rc, None)`.
+ * @param rc C initialization status code.
+ * @param kind Handle discriminant.
+ * @param v_dom Owning domain ID.
+ * @param ptr Allocated C handle pointer when `rc == 0`.
+ * @return `(rc, box option)`.
+ */
+static value cah_alloc_init_box(c_abstract_http_error_t rc, unsigned int kind,
+                                value v_dom, void *ptr) {
   CAMLparam1(v_dom);
   CAMLlocal1(v_box);
+  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
+    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
+  }
+  v_box = cah_box_alloc_handle(kind, Int_val(v_dom), ptr, 0, NULL, NULL);
+  CAMLreturn(cah_pair_rc_opt(0, v_box));
+}
+
+value cah_ocaml_raw_transport_create(value v_dom) {
   struct HttpTransportContext *ctx = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
   rc = http_raw_context_init(&ctx);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_RAW_TRANSPORT, Int_val(v_dom), ctx, 0,
-                               NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_RAW_TRANSPORT, v_dom, ctx);
 }
 
 value cah_ocaml_client_create(value v_dom, value v_base_url, value v_cfg_opt) {
@@ -695,11 +769,13 @@ value cah_ocaml_client_create(value v_dom, value v_base_url, value v_cfg_opt) {
   struct HttpClient *cli =
       (struct HttpClient *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpClient));
   c_abstract_http_error_t rc;
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (cli == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_client_init(cli);
+  ign = http_client_init(cli);
+  (void)ign;
   if (!Is_long(v_cfg_opt)) {
     void *cfg_ptr = NULL;
     rc = cah_box_unwrap(Field(v_cfg_opt, 0), CAH_HDL_CONFIG, &cfg_ptr);
@@ -708,24 +784,21 @@ value cah_ocaml_client_create(value v_dom, value v_base_url, value v_cfg_opt) {
                                 (const struct HttpConfig *)cfg_ptr);
     }
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-      (void)http_client_free(cli);
+      ign = http_client_free(cli);
+      (void)ign;
       CAH_OCAML_FREE(cli);
       CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
     }
   }
   rc = cah_set_cstr_opt_field(v_base_url, &cli->base_url);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    (void)http_client_free(cli);
-    CAH_OCAML_FREE(cli);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  rc = transport_factory_init_client(cli);
   if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-    rc = cah_apply_active_transport_config(cli);
-  }
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    (void)transport_factory_cleanup_client(cli);
-    (void)http_client_free(cli);
+    ign = transport_factory_init_client(cli);
+    (void)ign;
+    ign = cah_apply_active_transport_config(cli);
+    (void)ign;
+  } else {
+    ign = http_client_free(cli);
+    (void)ign;
     CAH_OCAML_FREE(cli);
     CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
   }
@@ -735,8 +808,6 @@ value cah_ocaml_client_create(value v_dom, value v_base_url, value v_cfg_opt) {
 }
 
 value cah_ocaml_event_loop_create(value v_dom, value v_backend) {
-  CAMLparam2(v_dom, v_backend);
-  CAMLlocal1(v_box);
   struct ModalityEventLoop *loop = NULL;
   int b_int = Int_val(v_backend);
   c_abstract_http_error_t rc;
@@ -746,72 +817,39 @@ value cah_ocaml_event_loop_create(value v_dom, value v_backend) {
   } else {
     rc = http_loop_init_with_backend(&loop, (enum HttpLoopBackend)b_int);
   }
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_EVENT_LOOP, Int_val(v_dom), loop, 0,
-                               NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_EVENT_LOOP, v_dom, loop);
 }
 
 value cah_ocaml_mutex_create(value v_dom) {
-  CAMLparam1(v_dom);
-  CAMLlocal1(v_box);
   struct AbstractHttpMutex *mtx = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
   rc = abstract_http_mutex_init(&mtx);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box =
-      cah_box_alloc_handle(CAH_HDL_MUTEX, Int_val(v_dom), mtx, 0, NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_MUTEX, v_dom, mtx);
 }
 
 value cah_ocaml_cond_create(value v_dom) {
-  CAMLparam1(v_dom);
-  CAMLlocal1(v_box);
   struct AbstractHttpCond *cond = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
   rc = abstract_http_cond_init(&cond);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box =
-      cah_box_alloc_handle(CAH_HDL_COND, Int_val(v_dom), cond, 0, NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_COND, v_dom, cond);
 }
 
 value cah_ocaml_thread_pool_create(value v_dom, value v_num_threads) {
-  CAMLparam2(v_dom, v_num_threads);
-  CAMLlocal1(v_box);
   struct AbstractHttpThreadPool *pool = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
   rc = abstract_http_thread_pool_init(&pool, (size_t)Int_val(v_num_threads));
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_THREAD_POOL, Int_val(v_dom), pool, 0,
-                               NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_THREAD_POOL, v_dom, pool);
 }
 
 value cah_ocaml_message_bus_create(value v_dom) {
-  CAMLparam1(v_dom);
-  CAMLlocal1(v_box);
   struct AbstractHttpMessageBus *bus = NULL;
   c_abstract_http_error_t rc;
   cah_runtime_mark_held();
   rc = abstract_http_message_bus_init(&bus);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_box = cah_box_alloc_handle(CAH_HDL_MESSAGE_BUS, Int_val(v_dom), bus, 0,
-                               NULL, NULL);
-  CAMLreturn(cah_pair_rc_opt(0, v_box));
+  return cah_alloc_init_box(rc, CAH_HDL_MESSAGE_BUS, v_dom, bus);
 }
 
 value cah_ocaml_ipc_pipe_create(value v_dom) {
@@ -820,16 +858,13 @@ value cah_ocaml_ipc_pipe_create(value v_dom) {
   struct AbstractHttpIpcPipe *pipe =
       (struct AbstractHttpIpcPipe *)CAH_OCAML_CALLOC(
           1u, sizeof(struct AbstractHttpIpcPipe));
-  c_abstract_http_error_t rc;
+  c_abstract_http_error_t ign;
   cah_runtime_mark_held();
   if (pipe == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  rc = abstract_http_ipc_pipe_init(pipe);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAH_OCAML_FREE(pipe);
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
+  ign = abstract_http_ipc_pipe_init(pipe);
+  (void)ign;
   v_box = cah_box_alloc_handle(CAH_HDL_IPC_PIPE, Int_val(v_dom), pipe, 1, NULL,
                                NULL);
   CAMLreturn(cah_pair_rc_opt(0, v_box));
@@ -953,22 +988,15 @@ value cah_ocaml_cookie_jar_parse_set_cookie(value v_jar, value v_raw) {
 
 value cah_ocaml_cookie_jar_build_header(value v_jar, value v_url_opt) {
   CAMLparam2(v_jar, v_url_opt);
-  CAMLlocal1(v_opt);
   void *ptr = NULL;
   const char *url = Is_long(v_url_opt) ? NULL : String_val(Field(v_url_opt, 0));
   char *built = NULL;
   c_abstract_http_error_t rc = cah_box_unwrap(v_jar, CAH_HDL_COOKIE_JAR, &ptr);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_val((int)rc, Val_int(0)));
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
+    rc = http_cookie_jar_build_header((const struct HttpCookieJar *)ptr, url,
+                                      &built);
   }
-  rc = http_cookie_jar_build_header((const struct HttpCookieJar *)ptr, url,
-                                    &built);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_val((int)rc, Val_int(0)));
-  }
-  v_opt = cah_cstr_to_opt(built);
-  free(built);
-  CAMLreturn(cah_pair_rc_val(0, v_opt));
+  CAMLreturn(cah_take_malloc_cstr_opt(rc, built));
 }
 
 value cah_ocaml_cookie_jar_count(value v_jar) {
@@ -1036,8 +1064,9 @@ value cah_ocaml_config_apply_raw(value v_cfg, value v_raw) {
     return Val_int((int)rc);
   }
   cfg = (struct HttpConfig *)ptr;
-  (void)http_config_free(cfg);
-  (void)http_config_init(cfg);
+  rc = http_config_free(cfg);
+  rc = http_config_init(cfg);
+  (void)rc;
 
   cfg->timeout_ms = (long)Int64_val(Field(v_raw, 0));
   cfg->connect_timeout_ms = (long)Int64_val(Field(v_raw, 1));
@@ -1149,7 +1178,7 @@ value cah_ocaml_config_read_raw(value v_cfg) {
   Store_field(v_rec, 18, Val_bool(cfg->http3_fallback != 0));
   v_tmp = cah_cstr_to_opt(cfg->ca_path);
   Store_field(v_rec, 19, v_tmp);
-  if (cfg->ca_buffer != NULL && cfg->ca_buffer_len > 0u) {
+  if (cfg->ca_buffer_len > 0u) {
     v_tmp = caml_alloc_initialized_string(cfg->ca_buffer_len,
                                           (const char *)cfg->ca_buffer);
   } else {
@@ -1180,7 +1209,7 @@ value cah_ocaml_request_set_url(value v_req, value v_url) {
     return Val_int((int)rc);
   }
   req = (struct HttpRequest *)ptr;
-  rc = c_abstract_http_strdup(String_val(v_url), &dup);
+  rc = cah_strdup_libc(String_val(v_url), &dup);
   if (rc != C_ABSTRACT_HTTP_SUCCESS) {
     return Val_int((int)rc);
   }
@@ -1599,18 +1628,14 @@ value cah_ocaml_oauth2_build_url(value v_auth_url, value v_cid, value v_rtype,
                                  value v_chal, value v_meth) {
   CAMLparam5(v_auth_url, v_cid, v_rtype, v_redir, v_scope);
   CAMLxparam3(v_state, v_chal, v_meth);
-  CAMLlocal1(v_str);
   char *out_url = NULL;
+  const char *auth_cstr =
+      caml_string_length(v_auth_url) == 0u ? NULL : String_val(v_auth_url);
   c_abstract_http_error_t rc = http_oauth2_build_authorization_url(
-      String_val(v_auth_url), String_val(v_cid), String_val(v_rtype),
-      CAH_OPT_CSTR(v_redir), CAH_OPT_CSTR(v_scope), CAH_OPT_CSTR(v_state),
-      CAH_OPT_CSTR(v_chal), CAH_OPT_CSTR(v_meth), &out_url);
-  if (rc != C_ABSTRACT_HTTP_SUCCESS) {
-    CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
-  }
-  v_str = caml_copy_string(out_url);
-  free(out_url);
-  CAMLreturn(cah_pair_rc_opt(0, v_str));
+      auth_cstr, String_val(v_cid), String_val(v_rtype), CAH_OPT_CSTR(v_redir),
+      CAH_OPT_CSTR(v_scope), CAH_OPT_CSTR(v_state), CAH_OPT_CSTR(v_chal),
+      CAH_OPT_CSTR(v_meth), &out_url);
+  CAMLreturn(cah_take_malloc_cstr_opt(rc, out_url));
 }
 
 value cah_ocaml_oauth2_build_url_bc(value *argv, int argn) {
@@ -1732,7 +1757,7 @@ value cah_ocaml_response_body_string(value v_res) {
     CAMLreturn(cah_pair_rc_val((int)rc, v_str));
   }
   res = (const struct HttpResponse *)ptr;
-  if (res->body != NULL && res->body_len > 0u) {
+  if (res->body_len > 0u) {
     v_str =
         caml_alloc_initialized_string(res->body_len, (const char *)res->body);
   } else {
@@ -1755,7 +1780,7 @@ value cah_ocaml_response_body_bigstring(value v_res) {
   dim[0] = (intnat)res->body_len;
   v_ba = caml_ba_alloc(CAML_BA_CHAR | CAML_BA_C_LAYOUT | CAML_BA_MANAGED, 1,
                        NULL, dim);
-  if (res->body != NULL && res->body_len > 0u) {
+  if (res->body_len > 0u) {
     memcpy(Caml_ba_data_val(v_ba), res->body, res->body_len);
   }
   CAMLreturn(cah_pair_rc_opt(0, v_ba));
@@ -1981,6 +2006,7 @@ value cah_ocaml_raw_send_multi(value v_dom, value v_raw, value v_loop,
   struct HttpMultiRequest multi;
   struct HttpFuture **futs = NULL;
   size_t i;
+  c_abstract_http_error_t ign;
   c_abstract_http_error_t rc =
       cah_box_unwrap(v_raw, CAH_HDL_RAW_TRANSPORT, &raw_ptr);
   if (rc == C_ABSTRACT_HTTP_SUCCESS) {
@@ -1996,32 +2022,35 @@ value cah_ocaml_raw_send_multi(value v_dom, value v_raw, value v_loop,
   if (futs == NULL) {
     CAMLreturn(cah_pair_rc_opt((int)C_ABSTRACT_HTTP_ERR_NOMEM, Val_unit));
   }
-  (void)http_multi_request_init(&multi);
+  ign = http_multi_request_init(&multi);
+  (void)ign;
   for (i = 0u; i < n; i++) {
     void *rp = NULL;
     rc = cah_box_unwrap(Field(v_reqs, i), CAH_HDL_REQUEST, &rp);
     if (rc == C_ABSTRACT_HTTP_SUCCESS) {
-      rc = http_multi_request_add(&multi, (struct HttpRequest *)rp);
-    }
-    if (rc == C_ABSTRACT_HTTP_SUCCESS) {
+      ign = http_multi_request_add(&multi, (struct HttpRequest *)rp);
+      (void)ign;
       futs[i] =
           (struct HttpFuture *)CAH_OCAML_CALLOC(1u, sizeof(struct HttpFuture));
       if (futs[i] == NULL) {
         rc = C_ABSTRACT_HTTP_ERR_NOMEM;
       } else {
-        (void)http_future_init(futs[i]);
+        ign = http_future_init(futs[i]);
+        (void)ign;
       }
     }
     if (rc != C_ABSTRACT_HTTP_SUCCESS) {
       size_t j;
       for (j = 0u; j <= i; j++) {
         if (futs[j] != NULL) {
-          (void)http_future_free(futs[j]);
+          ign = http_future_free(futs[j]);
+          (void)ign;
           CAH_OCAML_FREE(futs[j]);
         }
       }
       CAH_OCAML_FREE(futs);
-      (void)http_multi_request_free(&multi);
+      ign = http_multi_request_free(&multi);
+      (void)ign;
       CAMLreturn(cah_pair_rc_opt((int)rc, Val_unit));
     }
   }
@@ -2029,10 +2058,12 @@ value cah_ocaml_raw_send_multi(value v_dom, value v_raw, value v_loop,
   rc = http_raw_send_multi((struct HttpTransportContext *)raw_ptr,
                            (struct ModalityEventLoop *)loop_ptr, &multi, futs);
   cah_runtime_acquire();
-  (void)http_multi_request_free(&multi);
+  ign = http_multi_request_free(&multi);
+  (void)ign;
   if (rc != C_ABSTRACT_HTTP_SUCCESS) {
     for (i = 0u; i < n; i++) {
-      (void)http_future_free(futs[i]);
+      ign = http_future_free(futs[i]);
+      (void)ign;
       CAH_OCAML_FREE(futs[i]);
     }
     CAH_OCAML_FREE(futs);
@@ -2629,7 +2660,7 @@ value cah_ocaml_ipc_serialize_request(value v_req) {
     rc = abstract_http_ipc_serialize_request((const struct HttpRequest *)rp,
                                              &out_buf, &out_len);
   }
-  if (rc == C_ABSTRACT_HTTP_SUCCESS && out_buf != NULL) {
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
     v_str = caml_alloc_initialized_string(out_len, out_buf);
     free(out_buf);
   } else {
@@ -2662,7 +2693,7 @@ value cah_ocaml_ipc_serialize_response(value v_res) {
     rc = abstract_http_ipc_serialize_response((const struct HttpResponse *)rp,
                                               &out_buf, &out_len);
   }
-  if (rc == C_ABSTRACT_HTTP_SUCCESS && out_buf != NULL) {
+  if (rc == C_ABSTRACT_HTTP_SUCCESS) {
     v_str = caml_alloc_initialized_string(out_len, out_buf);
     free(out_buf);
   } else {

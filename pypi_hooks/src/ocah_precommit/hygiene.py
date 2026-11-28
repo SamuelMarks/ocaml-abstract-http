@@ -6,7 +6,8 @@ import importlib
 import os
 import pathlib
 import stat
-from typing import Any, Callable, List, Mapping, Optional, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from ocah_precommit.errors import Err, HookError, HookErrorKind, Ok, Result
 
@@ -84,7 +85,7 @@ def check_trailing_whitespace(paths: Sequence[pathlib.Path]) -> Result[None]:
     Returns:
         `Ok(None)` when clean, else `Err(HookError)` listing offending files/lines.
     """
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "trailing-whitespace")
         if isinstance(res, Err):
@@ -115,15 +116,18 @@ def check_end_of_file(paths: Sequence[pathlib.Path]) -> Result[None]:
     Returns:
         `Ok(None)` when compliant, else `Err(HookError)`.
     """
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "end-of-file-fixer")
         if isinstance(res, Err):
             return res
         raw = res.value
-        if len(raw) > 0 and not is_binary_bytes(raw):
-            if not raw.endswith(b"\n") or raw.endswith(b"\n\n"):
-                bad.append(str(path))
+        if (
+            len(raw) > 0
+            and not is_binary_bytes(raw)
+            and (not raw.endswith(b"\n") or raw.endswith(b"\n\n"))
+        ):
+            bad.append(str(path))
     if bad:
         return Err(
             HookError(
@@ -144,7 +148,7 @@ def check_mixed_line_endings(paths: Sequence[pathlib.Path]) -> Result[None]:
     Returns:
         `Ok(None)` when all text files use LF, else `Err(HookError)`.
     """
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "mixed-line-ending")
         if isinstance(res, Err):
@@ -164,7 +168,7 @@ def check_mixed_line_endings(paths: Sequence[pathlib.Path]) -> Result[None]:
 
 def load_yaml_module(
     importer: Callable[[str], Any] = importlib.import_module,
-) -> Optional[Any]:
+) -> Any | None:
     """Attempt to import `yaml` (`PyYAML`) dynamically without hard runtime dependency.
 
     Args:
@@ -224,9 +228,10 @@ def check_yaml_files(
                     )
                 )
         if yaml_mod is not None:
+            yaml_err: type[BaseException] = getattr(yaml_mod, "YAMLError", ValueError)
             try:
                 list(yaml_mod.safe_load_all(text))
-            except Exception as exc:
+            except (yaml_err, ValueError) as exc:
                 return Err(
                     HookError(
                         kind=HookErrorKind.HYGIENE_FAILURE,
@@ -239,7 +244,7 @@ def check_yaml_files(
 
 def load_toml_parser(
     importer: Callable[[str], Any] = importlib.import_module,
-) -> Optional[Callable[[str], Any]]:
+) -> Callable[[str], Any] | None:
     """Locate `tomllib.loads` (Python 3.11+) or `tomli.loads` (Python 3.9+).
 
     Args:
@@ -282,7 +287,7 @@ def check_toml_files(
         if loads_fn is not None:
             try:
                 loads_fn(text)
-            except Exception as exc:
+            except ValueError as exc:
                 return Err(
                     HookError(
                         kind=HookErrorKind.HYGIENE_FAILURE,
@@ -317,7 +322,7 @@ def check_large_files(
         `Ok(None)` when all files fit within `max_kb`, else `Err(HookError)`.
     """
     limit_bytes = max_kb * 1024
-    oversized: List[str] = []
+    oversized: list[str] = []
     for path in paths:
         if path.is_symlink():
             continue
@@ -360,7 +365,7 @@ def check_case_conflicts(paths: Sequence[pathlib.Path]) -> Result[None]:
         `Ok(None)` when all normalized lowercase paths are distinct, else `Err(HookError)`.
     """
     seen: dict[str, str] = {}
-    conflicts: List[str] = []
+    conflicts: list[str] = []
     for path in paths:
         norm = path.as_posix()
         lower = norm.lower()
@@ -391,7 +396,7 @@ def check_merge_conflicts(paths: Sequence[pathlib.Path]) -> Result[None]:
         `Ok(None)` when zero conflict markers exist, else `Err(HookError)`.
     """
     markers = (b"<<<<<<< ", b"=======", b">>>>>>> ")
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "check-merge-conflict")
         if isinstance(res, Err):
@@ -399,9 +404,8 @@ def check_merge_conflicts(paths: Sequence[pathlib.Path]) -> Result[None]:
         if not is_binary_bytes(res.value):
             for line_no, raw_line in enumerate(res.value.splitlines(), start=1):
                 if (
-                    raw_line.startswith(markers[0])
+                    raw_line.startswith((markers[0], markers[2]))
                     or raw_line == markers[1]
-                    or raw_line.startswith(markers[2])
                 ):
                     bad.append(f"{path}:{line_no}")
                     break
@@ -425,7 +429,7 @@ def check_executables_have_shebangs(paths: Sequence[pathlib.Path]) -> Result[Non
     Returns:
         `Ok(None)` when compliant, else `Err(HookError)`.
     """
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         if os.access(path, os.X_OK):
             res = read_bytes_safe(path, "check-executables-have-shebangs")
@@ -454,7 +458,7 @@ def check_shebang_scripts_executable(paths: Sequence[pathlib.Path]) -> Result[No
     Returns:
         `Ok(None)` when all `#!` scripts are executable, else `Err(HookError)`.
     """
-    bad: List[str] = []
+    bad: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "check-shebang-scripts-are-executable")
         if isinstance(res, Err):
@@ -481,7 +485,7 @@ def check_symlinks(paths: Sequence[pathlib.Path]) -> Result[None]:
     Returns:
         `Ok(None)` when no broken symlinks exist, else `Err(HookError)`.
     """
-    broken: List[str] = []
+    broken: list[str] = []
     for path in paths:
         if path.is_symlink() and not path.exists():
             broken.append(str(path))
@@ -513,7 +517,7 @@ def detect_private_keys(paths: Sequence[pathlib.Path]) -> Result[None]:
         b"BEGIN " + b"PRIVATE KEY",
         b"BEGIN " + b"PGP PRIVATE KEY BLOCK",
     )
-    leaked: List[str] = []
+    leaked: list[str] = []
     for path in filter(is_regular_non_symlink, paths):
         res = read_bytes_safe(path, "detect-private-key")
         if isinstance(res, Err):
@@ -536,7 +540,7 @@ def check_clang_format_files(
     cwd: pathlib.Path,
     env: Mapping[str, str],
     runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int],
-    which_fn: Callable[[str, Optional[str]], Optional[str]],
+    which_fn: Callable[[str, str | None], str | None],
 ) -> Result[None]:
     """Run `clang-format --dry-run --Werror --style=LLVM` on C/C++ header and source files.
 
@@ -581,7 +585,7 @@ def run_hygiene_hook(
     cwd: pathlib.Path,
     env: Mapping[str, str],
     runner: Callable[[Sequence[str], pathlib.Path, Mapping[str, str]], int],
-    which_fn: Callable[[str, Optional[str]], Optional[str]],
+    which_fn: Callable[[str, str | None], str | None],
 ) -> Result[None]:
     """Dispatch one of the 14 static hygiene hook IDs across `paths`.
 

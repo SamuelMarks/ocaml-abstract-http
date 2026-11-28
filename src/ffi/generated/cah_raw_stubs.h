@@ -1970,6 +1970,14 @@ value cdd_ocaml_abstract_http_tls_key_to_ptr(value v);
 value cdd_ocaml_abstract_http_tls_key_is_valid(value v);
 
 /**
+ * @brief Native OCaml 5.5 C stub for `abstract_http_tls_key_create`.
+ * @param _p0 Input OCaml value 0.
+ * @param _p1 Input OCaml value 1.
+ * @return Marshaled OCaml result value.
+ */
+value cdd_ocaml_nat_abstract_http_tls_key_create(value _p0, value _p1);
+
+/**
  * @brief Native OCaml 5.5 C stub for `abstract_http_tls_set`.
  * @param _p0 Input OCaml value 0.
  * @param _p1 Input OCaml value 1.
@@ -2949,70 +2957,6 @@ value cdd_ocaml_nat_c_abstract_http_sse_async_register_byte(value *argv,
  * @return Marshaled OCaml result value.
  */
 value cdd_ocaml_nat_c_abstract_http_sse_free(value _p0);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_global_init`.
- * @param _unit OCaml unit value.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_global_init(value _unit);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_global_cleanup`.
- * @param _unit OCaml unit value.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_global_cleanup(value _unit);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_context_init`.
- * @param _p0 Input OCaml value 0.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_context_init(value _p0);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_context_free`.
- * @param _p0 Input OCaml value 0.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_context_free(value _p0);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_config_apply`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_config_apply(value _p0, value _p1);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_set_use_nsurlsession`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_set_use_nsurlsession(value _p0, value _p1);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_send`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @param _p2 Input OCaml value 2.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_send(value _p0, value _p1, value _p2);
-
-/**
- * @brief Native OCaml 5.5 C stub for `http_apple_send_multi`.
- * @param _p0 Input OCaml value 0.
- * @param _p1 Input OCaml value 1.
- * @param _p2 Input OCaml value 2.
- * @param _p3 Input OCaml value 3.
- * @return Marshaled OCaml result value.
- */
-value cdd_ocaml_nat_http_apple_send_multi(value _p0, value _p1, value _p2,
-                                          value _p3);
 
 #ifdef __cplusplus
 }

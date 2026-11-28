@@ -90,3 +90,7 @@ foreach(_TEST_NAME test_abi_parity test_cah_ocaml_bridge)
   target_link_libraries(${_TEST_NAME} PRIVATE cah_ffi_standalone)
   add_test(NAME ${_TEST_NAME} COMMAND ${_TEST_NAME})
 endforeach()
+
+set_tests_properties(test_abi_parity PROPERTIES
+  ENVIRONMENT "CAH_OAUTH2_REDIRECT=GET /?code=ok&state=st HTTP/1.1"
+)

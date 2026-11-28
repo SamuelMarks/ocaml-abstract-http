@@ -51,20 +51,23 @@ if(OCAH_ENABLE_C_COVERAGE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"
   target_compile_options(cah_ocaml_ffi_objs PRIVATE --coverage -O0 -g)
 endif()
 
-# Shared stub/foreign bundle (`dllc_abstract_http_bundle.so` for Dune bytecode + ctypes.foreign)
+# Shared stub/foreign bundle (`dllc_abstract_http_bundle.{so,dll}` for Dune bytecode + ctypes.foreign)
 if(WIN32)
   # On Windows (MinGW/MSVC), OCaml runtime symbols (`caml_*`) live in the host
   # executable or flexdll rather than an ELF/Mach-O dynamic lookup namespace.
   # Emit placeholder shared artifacts alongside the full static archive used by `ocamlopt`.
-  set(_OCAH_WIN_DLL "${CMAKE_CURRENT_BINARY_DIR}/dllc_abstract_http_bundle.so")
+  set(_OCAH_WIN_SO "${CMAKE_CURRENT_BINARY_DIR}/dllc_abstract_http_bundle.so")
+  set(_OCAH_WIN_DLL "${CMAKE_CURRENT_BINARY_DIR}/dllc_abstract_http_bundle.dll")
   set(_OCAH_STD_DYLIB "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.dll")
   add_custom_command(
-    OUTPUT "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}"
-    COMMAND "${CMAKE_COMMAND}" -E touch "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}"
+    OUTPUT "${_OCAH_WIN_SO}" "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${_OCAH_WIN_SO}" "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}"
     DEPENDS cah_ocaml_ffi_objs c-abstract-http
     COMMENT "Creating Windows stub placeholders alongside static foreign archive"
   )
-  add_custom_target(c_abstract_http_bundle_shared DEPENDS "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}")
+  add_custom_target(c_abstract_http_bundle_shared
+    DEPENDS "${_OCAH_WIN_SO}" "${_OCAH_WIN_DLL}" "${_OCAH_STD_DYLIB}"
+  )
 else()
   add_library(c_abstract_http_bundle_shared SHARED $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
   set_target_properties(c_abstract_http_bundle_shared PROPERTIES
@@ -94,8 +97,12 @@ else()
   )
 endif()
 
-# Combined static archive (`libc_abstract_http_bundle.a`) merging c-abstract-http, c89stringutils, cfs, and FFI objects
-set(_OCAH_STATIC_BUNDLE "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.a")
+# Combined static archive (`libc_abstract_http_bundle.{a,lib}`) merging c-abstract-http, c89stringutils, cfs, and FFI objects
+if(MSVC)
+  set(_OCAH_STATIC_BUNDLE "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.lib")
+else()
+  set(_OCAH_STATIC_BUNDLE "${CMAKE_CURRENT_BINARY_DIR}/libc_abstract_http_bundle.a")
+endif()
 set(_OCAH_DEP_ARCHIVES "$<TARGET_FILE:c-abstract-http>")
 if(TARGET c89stringutils)
   list(APPEND _OCAH_DEP_ARCHIVES "$<TARGET_FILE:c89stringutils>")
@@ -121,17 +128,40 @@ elseif(MSVC)
             "$<TARGET_FILE:cah_ocaml_ffi_only>" ${_OCAH_DEP_ARCHIVES}
     DEPENDS cah_ocaml_ffi_only c-abstract-http
     COMMAND_EXPAND_LISTS
-    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a via MSVC lib.exe"
+    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.lib via MSVC lib.exe"
   )
 else()
   set(_OCAH_MRI_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/bundle.mri")
+  set(_OCAH_AR_HELPER "${CMAKE_CURRENT_BINARY_DIR}/bundle_ar.cmake")
+  file(WRITE "${_OCAH_AR_HELPER}" [=[
+file(REMOVE "${OUT}" "${MRI}")
+file(WRITE "${MRI}" "CREATE ${OUT}\n")
+foreach(_lib IN LISTS LIBS)
+  file(APPEND "${MRI}" "ADDLIB ${_lib}\n")
+endforeach()
+file(APPEND "${MRI}" "SAVE\nEND\n")
+execute_process(COMMAND "${AR}" -M INPUT_FILE "${MRI}" RESULT_VARIABLE _ar_rc)
+if(NOT _ar_rc EQUAL 0)
+  message(FATAL_ERROR "ar -M failed with exit code ${_ar_rc}")
+endif()
+if(RANLIB)
+  execute_process(COMMAND "${RANLIB}" "${OUT}" RESULT_VARIABLE _rl_rc)
+  if(NOT _rl_rc EQUAL 0)
+    message(FATAL_ERROR "ranlib failed with exit code ${_rl_rc}")
+  endif()
+endif()
+]=])
   add_library(cah_ocaml_ffi_only STATIC $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
   add_custom_command(
     OUTPUT "${_OCAH_STATIC_BUNDLE}"
-    COMMAND "${CMAKE_COMMAND}" -E rm -f "${_OCAH_STATIC_BUNDLE}" "${_OCAH_MRI_SCRIPT}"
-    COMMAND /bin/sh -c "printf 'CREATE %s\\n' '${_OCAH_STATIC_BUNDLE}' > '${_OCAH_MRI_SCRIPT}' && for a in '$<TARGET_FILE:cah_ocaml_ffi_only>' ${_OCAH_DEP_ARCHIVES}; do printf 'ADDLIB %s\\n' \"$$a\" >> '${_OCAH_MRI_SCRIPT}'; done && printf 'SAVE\\nEND\\n' >> '${_OCAH_MRI_SCRIPT}' && '${CMAKE_AR}' -M < '${_OCAH_MRI_SCRIPT}' && '${CMAKE_RANLIB}' '${_OCAH_STATIC_BUNDLE}'"
-    DEPENDS cah_ocaml_ffi_only c-abstract-http
-    COMMAND_EXPAND_LISTS
+    COMMAND "${CMAKE_COMMAND}"
+            "-DAR=${CMAKE_AR}"
+            "-DRANLIB=${CMAKE_RANLIB}"
+            "-DOUT=${_OCAH_STATIC_BUNDLE}"
+            "-DMRI=${_OCAH_MRI_SCRIPT}"
+            "-DLIBS=$<TARGET_FILE:cah_ocaml_ffi_only>;$<JOIN:${_OCAH_DEP_ARCHIVES},;>"
+            -P "${_OCAH_AR_HELPER}"
+    DEPENDS cah_ocaml_ffi_only c-abstract-http "${_OCAH_AR_HELPER}"
     COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a via ar MRI"
   )
 endif()
@@ -145,7 +175,7 @@ set(_OCAH_SEXP_OUT "${CMAKE_BINARY_DIR}/c_library_flags.sexp")
 if(APPLE)
   file(WRITE "${_OCAH_SEXP_OUT}" "(-Wl,-framework,Foundation -Wl,-framework,CFNetwork -Wl,-framework,Security -lpthread)\n")
 elseif(WIN32)
-  file(WRITE "${_OCAH_SEXP_OUT}" "(-lwinhttp -lwininet -lws2_32 -lcrypt32 -ladvapi32)\n")
+  file(WRITE "${_OCAH_SEXP_OUT}" "(-lwinhttp -lwininet -lws2_32 -lcrypt32 -ladvapi32 -lshlwapi -lbcrypt)\n")
 else()
   file(WRITE "${_OCAH_SEXP_OUT}" "(-lcurl -lpthread -ldl -lm)\n")
 endif()

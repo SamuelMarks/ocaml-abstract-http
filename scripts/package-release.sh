@@ -75,7 +75,9 @@ fi
 
 for c_art in \
   "${REPO_ROOT}/build-dune-c/src/libc_abstract_http_bundle.a" \
+  "${REPO_ROOT}/build-dune-c/src/libc_abstract_http_bundle.lib" \
   "${REPO_ROOT}/build-dune-c/src/dllc_abstract_http_bundle.so" \
+  "${REPO_ROOT}/build-dune-c/src/dllc_abstract_http_bundle.dll" \
   "${REPO_ROOT}/build-dune-c/src/libc_abstract_http_bundle.dylib" \
   "${REPO_ROOT}/build-dune-c/src/libc_abstract_http_bundle.so" \
   "${REPO_ROOT}/build-dune-c/src/libc_abstract_http_bundle.dll" \
@@ -98,7 +100,18 @@ for doc_file in README.md ARCHITECTURE.md USAGE.md LICENSE-APACHE LICENSE-MIT oc
 done
 
 # 5. Create compressed OS+arch archive + SHA-256 sidecar checksums via Python (portable across macOS/Linux/Windows)
-python3 - "${STAGE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}" "${ARCHIVE_KIND}" <<'PY'
+PYTHON_BIN="python3"
+if ! "$PYTHON_BIN" -c "import sys" >/dev/null 2>&1; then
+  PYTHON_BIN="python"
+fi
+if command -v cygpath >/dev/null 2>&1; then
+  PY_STAGE_ROOT="$(cygpath -m "${STAGE_ROOT}")"
+  PY_OUT_DIR="$(cygpath -m "${OUT_DIR}")"
+else
+  PY_STAGE_ROOT="${STAGE_ROOT}"
+  PY_OUT_DIR="${OUT_DIR}"
+fi
+"$PYTHON_BIN" - "${PY_STAGE_ROOT}" "${BUNDLE_NAME}" "${PY_OUT_DIR}" "${ARCHIVE_KIND}" <<'PY'
 import hashlib
 import pathlib
 import sys

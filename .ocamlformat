@@ -1,5 +1,6 @@
-version = 0.27.0
+version = 0.30.0
 profile = default
+doc-comments = before
 parse-docstrings = true
 wrap-comments = false
 margin = 100

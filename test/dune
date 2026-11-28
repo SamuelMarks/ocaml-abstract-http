@@ -1,0 +1,45 @@
+(copy_files ../tests/c/mock_loopback_server.{c,h})
+
+(library
+ (name cah_test_lib)
+ (wrapped false)
+ (modules test_support loopback_server)
+ (libraries ocaml-abstract-http unix threads)
+ (foreign_stubs
+  (language c)
+  (names loopback_server_stubs)))
+
+(tests
+ (names test_core test_transport_and_streams test_modalities)
+ (modules test_core test_transport_and_streams test_modalities)
+ (libraries
+  cah_test_lib
+  ocaml-abstract-http
+  ocaml-abstract-http.raw
+  unix
+  threads))
+
+(executable
+ (name test_ctypes)
+ (optional)
+ (modules test_ctypes)
+ (libraries
+  cah_test_lib
+  ocaml-abstract-http
+  ocaml-abstract-http-ctypes
+  ctypes
+  ctypes.foreign
+  unix
+  threads))
+
+(rule
+ (alias runtest)
+ (enabled_if %{lib-available:ctypes.foreign})
+ (deps test_ctypes.exe)
+ (action
+  (run ./test_ctypes.exe)))
+
+(test
+ (name test_tools)
+ (modules test_tools)
+ (libraries cah_test_lib cah_tools ocaml-abstract-http unix))

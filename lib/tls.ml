@@ -59,13 +59,12 @@ let set k value =
   in
   let _, prev_slot = Ffi_bridge.tls_get k.box in
   let new_slot = Ffi_bridge.Registry.alloc k.id value in
-  let rc = Ffi_bridge.tls_set k.box new_slot in
-  if rc <> 0 then (
-    Ffi_bridge.Registry.remove new_slot;
-    Error (Error.of_c_rc ~operation:"abstract_http_tls_set" rc))
-  else (
-    if prev_slot > 0 then Ffi_bridge.Registry.remove prev_slot;
-    Ok ())
+  let* () =
+    Error.check_c_rc ~operation:"abstract_http_tls_set"
+      (Ffi_bridge.tls_set k.box new_slot)
+  in
+  if prev_slot > 0 then Ffi_bridge.Registry.remove prev_slot;
+  Ok ()
 
 (** Clears the calling OS thread's slot for [k].
     @param k Target open ['a key].
