@@ -51,22 +51,37 @@ jobs:
           repository: SamuelMarks/c-abstract-http
           path: c-abstract-http
 
+      - name: Checkout sibling c89stringutils
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c89stringutils
+          path: c89stringutils
+
+      - name: Checkout sibling c-fs
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-fs
+          path: c-fs
+
       - name: Install native build dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang-format cmake doxygen libcurl4-openssl-dev libffi-dev ninja-build pkg-config
+            build-essential cmake doxygen libcurl4-openssl-dev libffi-dev ninja-build pkg-config
 
       - name: Install native build dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install clang-format cmake doxygen libffi pkg-config
+          brew install cmake doxygen libffi ninja pkgconf
 
       - name: Set up OCaml 5.5 toolchain
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          cache: true
 
       - name: Install OPAM dependencies
         working-directory: ocaml-abstract-http
@@ -82,6 +97,8 @@ jobs:
         shell: bash
         run: |
           opam exec -- dune build @all @install
+          opam exec -- dune exec tools/check_doc_coverage_main.exe -- lib lib_ctypes tools test
+          opam exec -- dune exec tools/check_lint_main.exe -- lib lib_ctypes tools test
 
       - name: Execute OCaml 5.5 loopback test suite
         if: matrix.os_label != 'windows'
@@ -129,22 +146,46 @@ jobs:
           repository: SamuelMarks/c-abstract-http
           path: c-abstract-http
 
+      - name: Checkout sibling c89stringutils
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c89stringutils
+          path: c89stringutils
+
+      - name: Checkout sibling c-fs
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-fs
+          path: c-fs
+
       - name: Install C89 coverage dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake gcovr libcurl4-openssl-dev pkg-config
+            build-essential cmake libcurl4-openssl-dev ninja-build pkg-config
 
       - name: Install C89 coverage dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install cmake gcovr
+          brew install cmake ninja pkgconf
 
       - name: Set up OCaml 5.5 headers
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          cache: true
+
+      - name: Set up Python 3.12 & gcovr 8.x
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install PyPI gcovr
+        run: |
+          python -m pip install --upgrade pip "gcovr>=8.0"
 
       - name: Run deterministic OOM fault-injection & 100% gcovr check
         working-directory: ocaml-abstract-http
@@ -176,21 +217,55 @@ jobs:
           repository: SamuelMarks/c-abstract-http
           path: c-abstract-http
 
+      - name: Checkout sibling c89stringutils
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c89stringutils
+          path: c89stringutils
+
+      - name: Checkout sibling c-fs
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-fs
+          path: c-fs
+
       - name: Install native dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang-format cmake doxygen libcurl4-openssl-dev libffi-dev pkg-config
+            build-essential cmake doxygen libcurl4-openssl-dev libffi-dev ninja-build pkg-config
 
       - name: Set up OCaml 5.5 toolchain
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          cache: true
 
       - name: Install OPAM dependencies
         working-directory: ocaml-abstract-http
         run: |
           opam install -y "dune>=3.17" "ocamlformat=0.30.0" odoc bisect_ppx_ng "ctypes>=0.21.0" "ctypes-foreign>=0.21.0"
+
+      - name: Set up Python 3.12 & clang-format 22
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install PyPI clang-format 22
+        run: |
+          python -m pip install --upgrade pip "clang-format>=22.0.0,<23.0.0"
+          clang-format --version
+
+      - name: Lint OPAM manifests & verify dune-project sync
+        working-directory: ocaml-abstract-http
+        run: |
+          for opam_file in *.opam; do
+            opam lint "${opam_file}"
+            opam exec -- dune build "${opam_file}"
+          done
+          git diff --exit-code -- '*.opam'
 
       - name: Verify formatting, 100% doc coverage, Doxygen & strong-typing lint
         working-directory: ocaml-abstract-http
@@ -199,10 +274,16 @@ jobs:
           opam exec -- dune exec tools/update_shields_main.exe -- \
             --readme README.md --doc-dirs lib,lib_ctypes,tools --check
 
-      - name: Execute Bisect instrumentation & verify coverage gate
+      - name: Execute Bisect instrumentation & verify 100% coverage gate
         working-directory: ocaml-abstract-http
         run: |
           opam exec -- make coverage
+          opam exec -- dune exec tools/update_shields_main.exe -- \
+            --readme README.md \
+            --doc-dirs lib,lib_ctypes,tools \
+            --coverage-xml coverage.xml \
+            --coverage-summary coverage.summary \
+            --check
 
       - name: Upload HTML API docs & Cobertura coverage artifacts
         uses: actions/upload-artifact@v7

@@ -324,9 +324,9 @@ def check_large_files(
     limit_bytes = max_kb * 1024
     oversized: list[str] = []
     for path in paths:
-        if path.is_symlink():
-            continue
         try:
+            if path.is_symlink():
+                continue
             st = path.stat()
         except FileNotFoundError:
             continue

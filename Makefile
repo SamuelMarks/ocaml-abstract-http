@@ -42,7 +42,8 @@ regen-ffi:
 	./scripts/regen-ffi.sh
 
 regen-ffi-check:
-	@TMP_SNAP="$$(mktemp -d "$${TMPDIR:-/tmp}/ocah_ffi_check.XXXXXX")"; \
+	@set -e; \
+	TMP_SNAP="$$(mktemp -d "$${TMPDIR:-/tmp}/ocah_ffi_check.XXXXXX")"; \
 	trap 'rm -rf "$$TMP_SNAP"' EXIT INT TERM; \
 	cp -R lib/raw "$$TMP_SNAP/raw"; \
 	cp -R lib_ctypes "$$TMP_SNAP/lib_ctypes"; \
@@ -63,7 +64,13 @@ test:
 doc:
 	$(ENSURE_TOOLCHAIN)
 	$(DUNE) build @doc
-	doxygen Doxyfile
+	@attempt=0; while :; do \
+	  attempt=$$((attempt + 1)); \
+	  rm -rf docs/doxygen && mkdir -p docs/doxygen; \
+	  rc=0; doxygen Doxyfile || rc=$$?; \
+	  if [ "$$rc" -eq 0 ]; then break; fi; \
+	  if [ "$$rc" -lt 128 ] || [ "$$attempt" -ge 5 ]; then exit "$$rc"; fi; \
+	done
 
 doc-check: doc
 	$(ENSURE_TOOLCHAIN)

@@ -377,6 +377,64 @@ class TestRunnerAndHooks(unittest.TestCase):
                 )
                 self.assertIsInstance(res, Err)
 
+            dox_sig_state = {"dox_calls": 0}
+
+            def transient_sigbus_runner(
+                cmd: Sequence[str],
+                _cwd: pathlib.Path,
+                _env: Mapping[str, str],
+            ) -> int:
+                """Simulate transient macOS Doxygen 1.18 ASLR `SIGBUS` (`-10`) on first call.
+
+                Args:
+                    cmd: Executed command vector.
+                    _cwd: Ignored working directory.
+                    _env: Ignored environment map.
+
+                Returns:
+                    `-10` on first Doxygen invocation, then `0`.
+                """
+                if cmd and cmd[0].endswith("doxygen"):
+                    dox_sig_state["dox_calls"] += 1
+                    return -10 if dox_sig_state["dox_calls"] == 1 else 0
+                return 0
+
+            self.assertIsInstance(
+                check_lint(
+                    tc,
+                    runner=transient_sigbus_runner,
+                    which_fn=lambda name, _p: f"/usr/bin/{name}",
+                ),
+                Ok,
+            )
+            self.assertEqual(dox_sig_state["dox_calls"], 2)
+
+            def persistent_sigbus_runner(
+                cmd: Sequence[str],
+                _cwd: pathlib.Path,
+                _env: Mapping[str, str],
+            ) -> int:
+                """Simulate persistent signal crash (`-10`) across all Doxygen retries.
+
+                Args:
+                    cmd: Executed command vector.
+                    _cwd: Ignored working directory.
+                    _env: Ignored environment map.
+
+                Returns:
+                    `-10` for Doxygen invocations, else `0`.
+                """
+                return -10 if (cmd and cmd[0].endswith("doxygen")) else 0
+
+            self.assertIsInstance(
+                check_lint(
+                    tc,
+                    runner=persistent_sigbus_runner,
+                    which_fn=lambda name, _p: f"/usr/bin/{name}",
+                ),
+                Err,
+            )
+
             with tempfile.TemporaryDirectory() as tmp2:
                 root2 = make_fixture_repo(pathlib.Path(tmp2), with_git=False)
                 tc2 = Toolchain(repo_root=root2, dune_prefix=["dune"], env={})
@@ -637,13 +695,88 @@ class TestHygieneHooks(unittest.TestCase):
             long_yml.write_text("k: " + ("x" * 150) + "\n", encoding="utf-8")
             self.assertIsInstance(check_yaml_files([long_yml]), Err)
 
+            class FakeYamlError(Exception):
+                """Synthetic `yaml.YAMLError` subclass for deterministic testing."""
+
+            class FakeYamlMod:
+                """Synthetic `yaml` module stub exercising `safe_load_all`."""
+
+                YAMLError = FakeYamlError
+
+                @staticmethod
+                def safe_load_all(text: str) -> list[object]:
+                    """Validate test YAML input and reject unclosed brackets.
+
+                    Args:
+                        text: Raw YAML document text.
+
+                    Returns:
+                        Single-element parsed document list.
+                    """
+                    if "[unclosed" in text:
+                        raise FakeYamlError("unclosed flow sequence")
+                    return [text]
+
+            def fake_yaml_import(name: str) -> object:
+                """Return `FakeYamlMod` for `yaml` imports.
+
+                Args:
+                    name: Module name requested by `load_yaml_module`.
+
+                Returns:
+                    `FakeYamlMod` instance when `name == 'yaml'`.
+                """
+                if name == "yaml":
+                    return FakeYamlMod()
+                raise ImportError(name)
+
+            class FakeTomlMod:
+                """Synthetic `tomli` module stub exercising `loads`."""
+
+                @staticmethod
+                def loads(text: str) -> dict[str, object]:
+                    """Validate test TOML input and reject unclosed headers.
+
+                    Args:
+                        text: Raw TOML document text.
+
+                    Returns:
+                        Empty parsed table dictionary.
+                    """
+                    if "[unclosed" in text:
+                        raise ValueError("unclosed section header")
+                    return {}
+
+            def fake_toml_import(name: str) -> object:
+                """Simulate Python <3.11 where `tomllib` is absent and `tomli` is used.
+
+                Args:
+                    name: Module name requested by `load_toml_parser`.
+
+                Returns:
+                    `FakeTomlMod` instance when `name == 'tomli'`.
+                """
+                if name == "tomli":
+                    return FakeTomlMod()
+                raise ImportError(name)
+
             invalid_yml = base / "invalid.yml"
             invalid_yml.write_text("a: [unclosed\n", encoding="utf-8")
-            self.assertIsInstance(check_yaml_files([invalid_yml]), Err)
+            self.assertIsInstance(
+                check_yaml_files([other, good_yml], importer=fake_yaml_import), Ok
+            )
+            self.assertIsInstance(
+                check_yaml_files([invalid_yml], importer=fake_yaml_import), Err
+            )
+            if load_yaml_module() is not None:
+                self.assertIsInstance(check_yaml_files([invalid_yml]), Err)
 
             good_toml = base / "pyproject.toml"
             good_toml.write_text('[project]\nname = "demo"\n', encoding="utf-8")
             self.assertIsInstance(check_toml_files([other, good_toml]), Ok)
+            self.assertIsInstance(
+                check_toml_files([other, good_toml], importer=fake_toml_import), Ok
+            )
             self.assertIsInstance(
                 check_toml_files([good_toml], importer=fail_import), Ok
             )
@@ -651,6 +784,9 @@ class TestHygieneHooks(unittest.TestCase):
             bad_toml = base / "bad.toml"
             bad_toml.write_text("[unclosed\n", encoding="utf-8")
             self.assertIsInstance(check_toml_files([bad_toml]), Err)
+            self.assertIsInstance(
+                check_toml_files([bad_toml], importer=fake_toml_import), Err
+            )
             self.assertIsInstance(
                 check_toml_files([bad_toml], importer=fail_import), Err
             )

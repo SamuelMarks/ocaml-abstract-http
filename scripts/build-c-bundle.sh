@@ -74,13 +74,8 @@ elif [ -f "$BUILD_DIR/src/dllc_abstract_http_bundle.so" ]; then
   cp "$BUILD_DIR/src/dllc_abstract_http_bundle.so" "$OUT_DIR/dllc_abstract_http_bundle${EXT_DLL}"
 fi
 
-for extra_dylib in \
-  "$BUILD_DIR/src/libc_abstract_http_bundle.dylib" \
-  "$BUILD_DIR/src/libc_abstract_http_bundle.so" \
-  "$BUILD_DIR/src/libc_abstract_http_bundle.dll"
-do
-  if [ -f "$extra_dylib" ]; then
-    cp "$extra_dylib" "$OUT_DIR/$(basename "$extra_dylib")"
-  fi
-done
+# Keep `libc_abstract_http_bundle.{dylib,so,dll}` in `$BUILD_DIR/src` for
+# `Ctypes.Foreign` (`Dl.dlopen`) instead of copying it into `$OUT_DIR`, so
+# `ocamlopt` statically links `libc_abstract_http_bundle.a` rather than
+# dynamically linking against `@rpath/dllc_abstract_http_bundle.so`.
 cp "$BUILD_DIR/c_library_flags.sexp" "$OUT_DIR/c_library_flags.sexp"

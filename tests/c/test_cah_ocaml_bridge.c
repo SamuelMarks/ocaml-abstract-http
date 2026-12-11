@@ -2194,8 +2194,19 @@ static void *unregistered_fault_worker(void *arg) {
   rc = ctx->sse_req->on_chunk(ctx->sse_req->on_chunk_user_data, "data: hi\n\n",
                               10u);
   assert(rc == C_ABSTRACT_HTTP_ERR_SYSCALL);
-  rc = http_loop_tick(ctx->ws_cli->loop);
-  (void)rc;
+  {
+    int attempt;
+    int hit_ws_syscall = 0;
+    for (attempt = 0; attempt < 50; attempt++) {
+      rc = http_loop_tick(ctx->ws_cli->loop);
+      if (rc == C_ABSTRACT_HTTP_ERR_SYSCALL) {
+        hit_ws_syscall = 1;
+        break;
+      }
+      test_sleep_us(5000L);
+    }
+    assert(hit_ws_syscall == 1);
+  }
   return NULL;
 }
 
@@ -2363,9 +2374,9 @@ static void test_unregistered_thread_and_tls_hooks(void) {
     argv6[3] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     argv6[4] = mock_ocaml_make_closure1(cb1_ok_int, NULL);
     argv6[5] = Val_true;
-    (void)cah_ocaml_ws_async_setup_bc(argv6, 6);
-    (void)cah_ocaml_ws_send(v_ws_req, Val_int(1), caml_copy_string("hi"),
-                            Val_false);
+    assert(Int_val(cah_ocaml_ws_async_setup_bc(argv6, 6)) == 0);
+    assert(Int_val(cah_ocaml_ws_send(v_ws_req, Val_int(1),
+                                     caml_copy_string("hi"), Val_false)) == 0);
     test_sleep_us(25000L);
 
     sprintf(url, "http://127.0.0.1:%d/sse", port);

@@ -374,6 +374,11 @@ let http_header_value = field http_header "value" (ptr char)
 (** Seals the http_header layout. *)
 let () = seal http_header
 
+(*
+ * < Content-Type of the part (e.g. "application/json"),
+ * optional
+ *)
+
 (** Foreign C declaration. *)
 type http_headers
 
@@ -418,6 +423,8 @@ let http_part_data_len = field http_part "data_len" size_t
 
 (** Seals the http_part layout. *)
 let () = seal http_part
+
+(* < Length of raw body *)
 
 (** Foreign C declaration. *)
 type http_parts
@@ -523,6 +530,8 @@ let http_request_sse_ctx = field http_request "sse_ctx" (ptr void)
 (** Seals the http_request layout. *)
 let () = seal http_request
 
+(* < Error code if request failed *)
+
 (** Foreign C declaration. *)
 type http_response
 
@@ -576,6 +585,8 @@ let http_cookie_http_only = field http_cookie "http_only" int32_t
 
 (** Seals the http_cookie layout. *)
 let () = seal http_cookie
+
+(* < Backoff strategy *)
 
 (** Foreign C declaration. *)
 type http_cookie_jar
@@ -843,6 +854,8 @@ type http_tls_version = HttpTlsVersion.t
 
 (** Ctypes view for http_tls_version. *)
 let http_tls_version : http_tls_version typ = HttpTlsVersion.t_view
+
+(* < Base URL for API calls *)
 
 (** Foreign C declaration. *)
 type http_config

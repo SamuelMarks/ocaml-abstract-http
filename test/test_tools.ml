@@ -586,12 +586,18 @@ let test_check_coverage_and_shields () =
   let r_with_test =
     Update_shields.upsert_shield Update_shields.Test_coverage 99.5 r_heading
   in
+  let ci_badge =
+    "[![CI](https://github.com/SamuelMarks/ocaml-abstract-http/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)"
+  in
   let r_lic =
     Update_shields.upsert_shield Update_shields.Doc_coverage 100.0
-      "# Title\n\n[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)\n"
+      ("# Title\n\n" ^ ci_badge
+     ^ "\n[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)\n"
+      )
   in
   let r_replace =
-    Update_shields.upsert_shield Update_shields.Doc_coverage 95.0 r_lic
+    Update_shields.upsert_shield Update_shields.Test_coverage 100.0
+      (Update_shields.upsert_shield Update_shields.Doc_coverage 95.0 r_lic)
   in
   let _ =
     List.map
@@ -618,7 +624,8 @@ let test_check_coverage_and_shields () =
       && String.length r_heading_only > 0
       && String.length r_heading_cr > 0
       && String.length r_with_test > 0
-      && String.length r_replace > 0)
+      && String.length r_replace > 0
+      && String.includes ~affix:ci_badge r_replace)
   in
   let _ = Update_shields.parse_cobertura_percentage "<coverage line-rate=\"1.0\"" in
   let _ = Update_shields.parse_cobertura_percentage "<coverage line-rate=\"unterm>" in

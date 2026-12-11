@@ -44,7 +44,7 @@ jobs:
       - name: Install Python build, lint, typing & coverage tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install build coverage mypy ruff setuptools twine wheel
+          python -m pip install build coverage mypy pyyaml ruff setuptools tomli twine wheel
 
       - name: Lint Python sources with Ruff
         run: ruff check pypi_hooks
@@ -88,22 +88,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install clang-format
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-format
-
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
-      - name: Install pre-commit, yamllint, codespell & PyYAML from PyPI
+      - name: Install pre-commit, clang-format 22, yamllint, codespell & PyYAML from PyPI
         run: |
-          python -m pip install --upgrade pip codespell pre-commit pyyaml tomli yamllint
+          python -m pip install --upgrade pip \
+            "clang-format>=22.0.0,<23.0.0" \
+            codespell \
+            pre-commit \
+            pyyaml \
+            tomli \
+            yamllint
+          clang-format --version
 
-      - name: Run yamllint & codespell across repository
+      - name: Validate pre-commit manifests, yamllint & codespell across repository
         run: |
+          pre-commit validate-config .pre-commit-config.yaml
+          pre-commit validate-manifest .pre-commit-hooks.yaml
           yamllint -c .yamllint.yaml .
           codespell --ignore-words-list=crate,nd,ot,te,ser,ba,inout,parms,upto \
             --skip="./.git,./src/ffi/generated,./lib/raw,./lib_ctypes,./_build,./build-*"
@@ -155,22 +159,37 @@ jobs:
           repository: SamuelMarks/c-abstract-http
           path: c-abstract-http
 
+      - name: Checkout sibling c89stringutils (optional fast-path)
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c89stringutils
+          path: c89stringutils
+
+      - name: Checkout sibling c-fs (optional fast-path)
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-fs
+          path: c-fs
+
       - name: Install native system dependencies (Ubuntu)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang-format cmake doxygen gcovr libcurl4-openssl-dev libffi-dev ninja-build pkg-config
+            build-essential cmake doxygen libcurl4-openssl-dev libffi-dev ninja-build pkg-config
 
       - name: Install native system dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install clang-format cmake doxygen gcovr libffi pkg-config
+          brew install cmake doxygen libffi ninja pkgconf
 
       - name: Set up OCaml 5.5 toolchain
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          cache: true
 
       - name: Install OPAM dependencies
         working-directory: ocaml-abstract-http
@@ -190,10 +209,17 @@ jobs:
           restore-keys: |
             pre-commit-full-${{ runner.os }}-
 
-      - name: Install pre-commit & local PyPI hook package
+      - name: Install pre-commit, clang-format 22, gcovr & local PyPI hook package
         working-directory: ocaml-abstract-http
         run: |
-          python -m pip install --upgrade pip pre-commit ./pypi_hooks
+          python -m pip install --upgrade pip \
+            "clang-format>=22.0.0,<23.0.0" \
+            "gcovr>=8.0" \
+            pre-commit \
+            pyyaml \
+            tomli \
+            ./pypi_hooks
+          clang-format --version
 
       - name: Execute all pre-commit hooks (--all-files)
         working-directory: ocaml-abstract-http

@@ -54,22 +54,37 @@ jobs:
           repository: SamuelMarks/c-abstract-http
           path: c-abstract-http
 
+      - name: Checkout sibling c89stringutils
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c89stringutils
+          path: c89stringutils
+
+      - name: Checkout sibling c-fs
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: SamuelMarks/c-fs
+          path: c-fs
+
       - name: Install native dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake libcurl4-openssl-dev libffi-dev ninja-build pkg-config
+            build-essential cmake libcurl4-openssl-dev libffi-dev ninja-build pkg-config
 
       - name: Install native dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install cmake libffi pkg-config
+          brew install cmake libffi ninja pkgconf
 
       - name: Set up OCaml 5.5
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          cache: true
 
       - name: Set up Python 3.12 (archive & SHA-256 packager)
         uses: actions/setup-python@v7
@@ -202,6 +217,8 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ocaml-abstract-http ${{ github.ref_name }}
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          overwrite_files: true
           fail_on_unmatched_files: true
           files: |
             release-staging/*.tar.gz

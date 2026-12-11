@@ -27,8 +27,28 @@ set(C_ABSTRACT_HTTP_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../c-abstract-http"
 option(OCAH_BUILD_C_TESTS "Build standalone C89 ABI and OOM fault-injection tests" OFF)
 option(OCAH_ENABLE_C_COVERAGE "Enable gcov/llvm-cov coverage flags on src/ffi" OFF)
 
-# Reuse local FetchContent source checkouts when available while keeping
-# per-build-tree binary directories isolated across CMake build folders.
+# Reuse local sibling or cached FetchContent source checkouts when available
+# while keeping per-build-tree binary directories isolated across CMake build folders.
+foreach(_ocah_pair IN ITEMS
+  "c_str_span:${CMAKE_CURRENT_SOURCE_DIR}/../c-str-span"
+  "c_str_span:${CMAKE_CURRENT_SOURCE_DIR}/../c_str_span"
+  "c89stringutils:${CMAKE_CURRENT_SOURCE_DIR}/../c89stringutils"
+  "cfs:${CMAKE_CURRENT_SOURCE_DIR}/../c-fs"
+  "cfs:${CMAKE_CURRENT_SOURCE_DIR}/../cfs"
+  "parson:${CMAKE_CURRENT_SOURCE_DIR}/../parson")
+  string(FIND "${_ocah_pair}" ":" _ocah_sep)
+  string(SUBSTRING "${_ocah_pair}" 0 ${_ocah_sep} _ocah_dep)
+  math(EXPR _ocah_path_idx "${_ocah_sep} + 1")
+  string(SUBSTRING "${_ocah_pair}" ${_ocah_path_idx} -1 _ocah_sib_dir)
+  string(TOUPPER "${_ocah_dep}" _ocah_dep_upper)
+  if(NOT FETCHCONTENT_SOURCE_DIR_${_ocah_dep_upper}
+     AND EXISTS "${_ocah_sib_dir}/CMakeLists.txt")
+    set(FETCHCONTENT_SOURCE_DIR_${_ocah_dep_upper}
+        "${_ocah_sib_dir}"
+        CACHE PATH "Sibling ${_ocah_dep} source checkout")
+  endif()
+endforeach()
+
 set(_OCAH_CACHE_ROOT "/Volumes/UserCache/deps/c-abstract-http_build-strict")
 if(EXISTS "${_OCAH_CACHE_ROOT}")
   foreach(_ocah_dep IN ITEMS c_str_span c89stringutils cfs parson)
@@ -78,8 +98,15 @@ if(NOT EXISTS "${C_ABSTRACT_HTTP_SOURCE_DIR}/CMakeLists.txt")
 endif()
 
 add_subdirectory("${C_ABSTRACT_HTTP_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/c_abstract_http")
-if(TARGET c-abstract-http AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
-  target_compile_options(c-abstract-http PRIVATE -Wno-unused-variable)
+if(TARGET c-abstract-http)
+  # OCaml 5.5 maintains per-OS-thread C/OCaml stack links (Caml_state->c_stack);
+  # POSIX ucontext swapcontext() switches stacks on the same OS thread and corrupts
+  # OCaml 5.5 domain state across C->OCaml->C coroutine yields on Linux glibc.
+  # Use c-abstract-http's pthread coroutine backend (already active on macOS/musl).
+  target_compile_definitions(c-abstract-http PRIVATE ABSTRACT_HTTP_NO_UCONTEXT=1)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+    target_compile_options(c-abstract-http PRIVATE -Wno-unused-variable)
+  endif()
 endif()
 
 # Locate OCaml 5.5 C headers (<caml/mlvalues.h>)

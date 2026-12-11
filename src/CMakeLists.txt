@@ -132,12 +132,20 @@ elseif(MSVC)
   )
 else()
   set(_OCAH_MRI_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/bundle.mri")
+  set(_OCAH_LIBS_FILE "${CMAKE_CURRENT_BINARY_DIR}/bundle_libs.txt")
   set(_OCAH_AR_HELPER "${CMAKE_CURRENT_BINARY_DIR}/bundle_ar.cmake")
+  file(GENERATE
+    OUTPUT "${_OCAH_LIBS_FILE}"
+    CONTENT "$<TARGET_FILE:cah_ocaml_ffi_only>\n$<JOIN:${_OCAH_DEP_ARCHIVES},\n>\n"
+  )
   file(WRITE "${_OCAH_AR_HELPER}" [=[
 file(REMOVE "${OUT}" "${MRI}")
+file(STRINGS "${LIBS_FILE}" _libs)
 file(WRITE "${MRI}" "CREATE ${OUT}\n")
-foreach(_lib IN LISTS LIBS)
-  file(APPEND "${MRI}" "ADDLIB ${_lib}\n")
+foreach(_lib IN LISTS _libs)
+  if(_lib)
+    file(APPEND "${MRI}" "ADDLIB ${_lib}\n")
+  endif()
 endforeach()
 file(APPEND "${MRI}" "SAVE\nEND\n")
 execute_process(COMMAND "${AR}" -M INPUT_FILE "${MRI}" RESULT_VARIABLE _ar_rc)
@@ -152,6 +160,13 @@ if(RANLIB)
 endif()
 ]=])
   add_library(cah_ocaml_ffi_only STATIC $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
+  set(_OCAH_BUNDLE_DEPS cah_ocaml_ffi_only c-abstract-http "${_OCAH_AR_HELPER}")
+  if(TARGET c89stringutils)
+    list(APPEND _OCAH_BUNDLE_DEPS c89stringutils)
+  endif()
+  if(TARGET cfs)
+    list(APPEND _OCAH_BUNDLE_DEPS cfs)
+  endif()
   add_custom_command(
     OUTPUT "${_OCAH_STATIC_BUNDLE}"
     COMMAND "${CMAKE_COMMAND}"
@@ -159,9 +174,10 @@ endif()
             "-DRANLIB=${CMAKE_RANLIB}"
             "-DOUT=${_OCAH_STATIC_BUNDLE}"
             "-DMRI=${_OCAH_MRI_SCRIPT}"
-            "-DLIBS=$<TARGET_FILE:cah_ocaml_ffi_only>;$<JOIN:${_OCAH_DEP_ARCHIVES},;>"
+            "-DLIBS_FILE=${_OCAH_LIBS_FILE}"
             -P "${_OCAH_AR_HELPER}"
-    DEPENDS cah_ocaml_ffi_only c-abstract-http "${_OCAH_AR_HELPER}"
+    DEPENDS ${_OCAH_BUNDLE_DEPS}
+    VERBATIM
     COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a via ar MRI"
   )
 endif()

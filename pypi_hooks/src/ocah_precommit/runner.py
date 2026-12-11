@@ -335,7 +335,13 @@ def check_lint(
 
     doxygen_bin = which_fn("doxygen", tc.env.get("PATH"))
     if doxygen_bin is not None and (tc.repo_root / "Doxyfile").is_file():
-        rc_dox = runner([doxygen_bin, "Doxyfile"], tc.repo_root, tc.env)
+        rc_dox = 1
+        for _attempt in range(5):
+            shutil.rmtree(tc.repo_root / "docs" / "doxygen", ignore_errors=True)
+            (tc.repo_root / "docs" / "doxygen").mkdir(parents=True, exist_ok=True)
+            rc_dox = runner([doxygen_bin, "Doxyfile"], tc.repo_root, tc.env)
+            if rc_dox == 0 or (0 < rc_dox < 128):
+                break
         if rc_dox != 0:
             return Err(
                 HookError(
