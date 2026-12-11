@@ -163,7 +163,7 @@ jobs:
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: SamuelMarks/c89stringutils
+          repository: offscale/c89stringutils
           path: c89stringutils
 
       - name: Checkout sibling c-fs (optional fast-path)

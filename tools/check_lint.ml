@@ -184,12 +184,18 @@ let tokenize src =
   in
   loop 0 1 1 []
 
+(** Normalizes Windows backslash directory separators (`\`) to POSIX forward slashes (`/`).
+    @param path File or directory path string.
+    @return Normalized forward-slash path string. *)
+let normalize_slashes path =
+  String.map (fun c -> if c = '\x5c' then '/' else c) path
+
 (** Checks `.mli` `(..., <err>) result` occurrences so library interfaces use only [Error.t].
     @param file Logical file path.
     @param toks Non-comment token list.
     @return Violations for any non-[Error.t] result type parameter. *)
 let check_unified_result_type ~file toks =
-  let base = Filename.basename file in
+  let base = Filename.basename (normalize_slashes file) in
   let is_error_mli = String.equal base "error.mli" in
   let rec scan ts acc =
     match ts with
@@ -417,7 +423,9 @@ let check_ocaml_source ~strict_lib_rules ~is_mli ~file content =
       :: rest
       when strict_lib_rules && (not is_mli)
            && not
-                (String.equal (Filename.basename file) "error.ml"
+                (String.equal
+                   (Filename.basename (normalize_slashes file))
+                   "error.ml"
                 && String.equal kw "Invalid_argument") ->
         scan_code rest
           ({
@@ -443,10 +451,11 @@ let check_ocaml_source ~strict_lib_rules ~is_mli ~file content =
     @param path Relative or absolute file path.
     @return [true] if [path] resides under `lib/` or `lib_ctypes/`. *)
 let is_library_path path =
-  String.starts_with ~prefix:"lib/" path
-  || String.starts_with ~prefix:"lib_ctypes/" path
-  || String.includes ~affix:"/lib/" path
-  || String.includes ~affix:"/lib_ctypes/" path
+  let norm = normalize_slashes path in
+  String.starts_with ~prefix:"lib/" norm
+  || String.starts_with ~prefix:"lib_ctypes/" norm
+  || String.includes ~affix:"/lib/" norm
+  || String.includes ~affix:"/lib_ctypes/" norm
 
 (** Recursively collects `.ml` and `.mli` files under [root].
     @param root File or directory root.

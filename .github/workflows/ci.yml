@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: SamuelMarks/c89stringutils
+          repository: offscale/c89stringutils
           path: c89stringutils
 
       - name: Checkout sibling c-fs
@@ -81,7 +81,32 @@ jobs:
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.5.x
+          windows-environment: msys2
           cache: true
+
+      - name: Configure MSYS2 C89 toolchain (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          OCAML_CC="$(opam exec -- ocamlc -config-var bytecomp_c_compiler | awk '{print $1}')"
+          MINGW_CC="$(opam exec -- sh -c "command -v ${OCAML_CC}")"
+          MINGW_BIN_DIR="$(cd "$(dirname "${MINGW_CC}")" && pwd)"
+          MINGW_SUBSYS_DIR="$(cd "${MINGW_BIN_DIR}/.." && pwd)"
+          MSYS_ROOT_DIR="$(cd "${MINGW_SUBSYS_DIR}/.." && pwd)"
+          case "$(basename "${MINGW_SUBSYS_DIR}")" in
+            ucrt64*) PKG_PREFIX="mingw-w64-ucrt-x86_64-" ;;
+            *)       PKG_PREFIX="mingw-w64-x86_64-" ;;
+          esac
+          PACMAN_BIN="${MSYS_ROOT_DIR}/usr/bin/pacman.exe"
+          if [ ! -x "${PACMAN_BIN}" ]; then
+            PACMAN_BIN="$(command -v pacman)"
+          fi
+          "${PACMAN_BIN}" -S --noconfirm --needed \
+            "${PKG_PREFIX}cmake" \
+            "${PKG_PREFIX}ninja" \
+            "${PKG_PREFIX}pkgconf"
+          cygpath -w "${MINGW_BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: Install OPAM dependencies
         working-directory: ocaml-abstract-http
@@ -150,7 +175,7 @@ jobs:
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: SamuelMarks/c89stringutils
+          repository: offscale/c89stringutils
           path: c89stringutils
 
       - name: Checkout sibling c-fs
@@ -221,7 +246,7 @@ jobs:
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: SamuelMarks/c89stringutils
+          repository: offscale/c89stringutils
           path: c89stringutils
 
       - name: Checkout sibling c-fs

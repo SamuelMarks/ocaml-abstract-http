@@ -131,7 +131,7 @@ elseif(MSVC)
     COMMENT "Bundling static foreign archive libc_abstract_http_bundle.lib via MSVC lib.exe"
   )
 else()
-  set(_OCAH_MRI_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/bundle.mri")
+  set(_OCAH_EXTRACT_DIR "${CMAKE_CURRENT_BINARY_DIR}/bundle_objs")
   set(_OCAH_LIBS_FILE "${CMAKE_CURRENT_BINARY_DIR}/bundle_libs.txt")
   set(_OCAH_AR_HELPER "${CMAKE_CURRENT_BINARY_DIR}/bundle_ar.cmake")
   file(GENERATE
@@ -139,25 +139,68 @@ else()
     CONTENT "$<TARGET_FILE:cah_ocaml_ffi_only>\n$<JOIN:${_OCAH_DEP_ARCHIVES},\n>\n"
   )
   file(WRITE "${_OCAH_AR_HELPER}" [=[
-file(REMOVE "${OUT}" "${MRI}")
+if(CMAKE_HOST_WIN32)
+  if(AR AND NOT AR MATCHES "\\.[Ee][Xx][Ee]$" AND EXISTS "${AR}.exe")
+    set(AR "${AR}.exe")
+  endif()
+  if(RANLIB AND NOT RANLIB MATCHES "\\.[Ee][Xx][Ee]$" AND EXISTS "${RANLIB}.exe")
+    set(RANLIB "${RANLIB}.exe")
+  endif()
+endif()
+file(REMOVE "${OUT}")
+file(REMOVE_RECURSE "${EXTRACT_DIR}")
+file(MAKE_DIRECTORY "${EXTRACT_DIR}")
 file(STRINGS "${LIBS_FILE}" _libs)
-file(WRITE "${MRI}" "CREATE ${OUT}\n")
+set(_all_objs "")
+set(_idx 0)
 foreach(_lib IN LISTS _libs)
   if(_lib)
-    file(APPEND "${MRI}" "ADDLIB ${_lib}\n")
+    set(_sub "${EXTRACT_DIR}/lib_${_idx}")
+    file(MAKE_DIRECTORY "${_sub}")
+    execute_process(
+      COMMAND "${AR}" x "${_lib}"
+      WORKING_DIRECTORY "${_sub}"
+      RESULT_VARIABLE _x_rc
+      OUTPUT_VARIABLE _x_out
+      ERROR_VARIABLE _x_err
+    )
+    if(NOT _x_rc EQUAL 0)
+      message(FATAL_ERROR "ar x ${_lib} failed (${_x_rc}): ${_x_out} ${_x_err}")
+    endif()
+    file(GLOB _sub_objs "${_sub}/*")
+    list(SORT _sub_objs)
+    foreach(_obj IN LISTS _sub_objs)
+      if(NOT IS_DIRECTORY "${_obj}" AND NOT _obj MATCHES "(__\\.SYMDEF|/_)")
+        list(APPEND _all_objs "${_obj}")
+      endif()
+    endforeach()
+    math(EXPR _idx "${_idx} + 1")
   endif()
 endforeach()
-file(APPEND "${MRI}" "SAVE\nEND\n")
-execute_process(COMMAND "${AR}" -M INPUT_FILE "${MRI}" RESULT_VARIABLE _ar_rc)
+if(NOT _all_objs)
+  message(FATAL_ERROR "No object files extracted from ${LIBS_FILE}")
+endif()
+execute_process(
+  COMMAND "${AR}" qcs "${OUT}" ${_all_objs}
+  RESULT_VARIABLE _ar_rc
+  OUTPUT_VARIABLE _ar_out
+  ERROR_VARIABLE _ar_err
+)
 if(NOT _ar_rc EQUAL 0)
-  message(FATAL_ERROR "ar -M failed with exit code ${_ar_rc}")
+  message(FATAL_ERROR "ar qcs ${OUT} failed (${_ar_rc}): ${_ar_out} ${_ar_err}")
 endif()
 if(RANLIB)
-  execute_process(COMMAND "${RANLIB}" "${OUT}" RESULT_VARIABLE _rl_rc)
+  execute_process(
+    COMMAND "${RANLIB}" "${OUT}"
+    RESULT_VARIABLE _rl_rc
+    OUTPUT_VARIABLE _rl_out
+    ERROR_VARIABLE _rl_err
+  )
   if(NOT _rl_rc EQUAL 0)
-    message(FATAL_ERROR "ranlib failed with exit code ${_rl_rc}")
+    message(FATAL_ERROR "ranlib ${OUT} failed (${_rl_rc}): ${_rl_out} ${_rl_err}")
   endif()
 endif()
+file(REMOVE_RECURSE "${EXTRACT_DIR}")
 ]=])
   add_library(cah_ocaml_ffi_only STATIC $<TARGET_OBJECTS:cah_ocaml_ffi_objs>)
   set(_OCAH_BUNDLE_DEPS cah_ocaml_ffi_only c-abstract-http "${_OCAH_AR_HELPER}")
@@ -173,12 +216,12 @@ endif()
             "-DAR=${CMAKE_AR}"
             "-DRANLIB=${CMAKE_RANLIB}"
             "-DOUT=${_OCAH_STATIC_BUNDLE}"
-            "-DMRI=${_OCAH_MRI_SCRIPT}"
+            "-DEXTRACT_DIR=${_OCAH_EXTRACT_DIR}"
             "-DLIBS_FILE=${_OCAH_LIBS_FILE}"
             -P "${_OCAH_AR_HELPER}"
     DEPENDS ${_OCAH_BUNDLE_DEPS}
     VERBATIM
-    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a via ar MRI"
+    COMMENT "Bundling static foreign archive libc_abstract_http_bundle.a"
   )
 endif()
 
@@ -191,7 +234,7 @@ set(_OCAH_SEXP_OUT "${CMAKE_BINARY_DIR}/c_library_flags.sexp")
 if(APPLE)
   file(WRITE "${_OCAH_SEXP_OUT}" "(-Wl,-framework,Foundation -Wl,-framework,CFNetwork -Wl,-framework,Security -lpthread)\n")
 elseif(WIN32)
-  file(WRITE "${_OCAH_SEXP_OUT}" "(-lwinhttp -lwininet -lws2_32 -lcrypt32 -ladvapi32 -lshlwapi -lbcrypt)\n")
+  file(WRITE "${_OCAH_SEXP_OUT}" "(-lwinhttp -lwininet -lws2_32 -lcrypt32 -lsecur32 -ladvapi32 -lshlwapi -lbcrypt -lpthread)\n")
 else()
   file(WRITE "${_OCAH_SEXP_OUT}" "(-lcurl -lpthread -ldl -lm)\n")
 endif()

@@ -60,6 +60,18 @@ if(APPLE)
     "-framework Security"
     pthread
   )
+elseif(WIN32)
+  target_link_libraries(cah_ffi_standalone PUBLIC
+    winhttp
+    wininet
+    ws2_32
+    crypt32
+    secur32
+    advapi32
+    shlwapi
+    bcrypt
+    pthread
+  )
 elseif(UNIX)
   target_link_libraries(cah_ffi_standalone PUBLIC pthread m dl)
 endif()

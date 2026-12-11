@@ -5,8 +5,11 @@
  * covering `cah_ocaml_alloc.c`, `cah_ocaml_bridge.c`, and
  * `cah_ocaml_callbacks.c`.
  */
-#if !defined(_POSIX_C_SOURCE)
+#if !defined(_POSIX_C_SOURCE) && !defined(_WIN32)
 #define _POSIX_C_SOURCE 200112L
+#endif
+#ifdef NDEBUG
+#undef NDEBUG
 #endif
 
 #include "cah_ocaml_alloc.h"
@@ -15,26 +18,114 @@
 #include "mock_loopback_server.h"
 #include "mock_ocaml_runtime.h"
 
-#include <arpa/inet.h>
 #include <assert.h>
-#include <netinet/in.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(_WIN32)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+/** @brief Platform socket handle type for test helpers. */
+typedef SOCKET cah_test_sock_t;
+/** @brief Platform `send`/`recv` length type for test helpers. */
+typedef int cah_test_iolen_t;
+/** @brief Closes a test socket descriptor across POSIX and Winsock2. */
+#define CAH_TEST_CLOSE_FD(s) closesocket((SOCKET)(s))
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
+/** @brief Platform socket handle type for test helpers. */
+typedef int cah_test_sock_t;
+/** @brief Platform `send`/`recv` length type for test helpers. */
+typedef size_t cah_test_iolen_t;
+/** @brief Closes a test file/socket descriptor across POSIX and Winsock2. */
+#define CAH_TEST_CLOSE_FD(s) close(s)
+#endif
 
 /**
- * @brief Strict ISO C89 + POSIX.1-2001 microsecond sleep via `select`.
+ * @brief Cross-platform microsecond sleep helper.
  * @param usec Delay in microseconds.
  */
 static void test_sleep_us(long usec) {
+#if defined(_WIN32)
+  DWORD ms = (DWORD)(usec / 1000L);
+  Sleep(ms > 0u ? ms : 1u);
+#else
   struct timeval tv;
   tv.tv_sec = usec / 1000000L;
   tv.tv_usec = (int)(usec % 1000000L);
   (void)select(0, NULL, NULL, NULL, &tv);
+#endif
+}
+
+/**
+ * @brief Creates a connected `(reader_fd, writer_fd)` descriptor pair for event
+ * loop watcher tests (POSIX `pipe` on Unix, loopback TCP pair on Win32).
+ * @param fds Two-element output descriptor array.
+ * @return `0` on success, `-1` on failure.
+ */
+static int test_make_fd_pair(int fds[2]) {
+#if defined(_WIN32)
+  WSADATA wsa;
+  SOCKET lfd;
+  SOCKET cfd;
+  SOCKET afd;
+  struct sockaddr_in addr;
+  int alen = (int)sizeof(addr);
+  if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+    return -1;
+  }
+  lfd = socket(AF_INET, SOCK_STREAM, 0);
+  if (lfd == INVALID_SOCKET) {
+    return -1;
+  }
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = inet_addr("127.0.0.1");
+  addr.sin_port = htons(0);
+  if (bind(lfd, (struct sockaddr *)&addr, alen) != 0 || listen(lfd, 1) != 0 ||
+      getsockname(lfd, (struct sockaddr *)&addr, &alen) != 0) {
+    (void)closesocket(lfd);
+    return -1;
+  }
+  cfd = socket(AF_INET, SOCK_STREAM, 0);
+  if (cfd == INVALID_SOCKET ||
+      connect(cfd, (struct sockaddr *)&addr, alen) != 0) {
+    if (cfd != INVALID_SOCKET) {
+      (void)closesocket(cfd);
+    }
+    (void)closesocket(lfd);
+    return -1;
+  }
+  afd = accept(lfd, NULL, NULL);
+  (void)closesocket(lfd);
+  if (afd == INVALID_SOCKET) {
+    (void)closesocket(cfd);
+    return -1;
+  }
+  fds[0] = (int)afd;
+  fds[1] = (int)cfd;
+  return 0;
+#else
+  return pipe(fds);
+#endif
+}
+
+/**
+ * @brief Writes a single wake byte onto `fd` created by `test_make_fd_pair`.
+ * @param fd Writer descriptor (`fds[1]`).
+ */
+static void test_write_wake_byte(int fd) {
+#if defined(_WIN32)
+  (void)send((SOCKET)fd, "x", 1, 0);
+#else
+  (void)write(fd, "x", 1u);
+#endif
 }
 
 /**
@@ -573,7 +664,12 @@ static void test_data_structures_and_config(void) {
   assert(Int_val(Field(r, 0)) == 0);
   assert(Int_val(cah_ocaml_ipc_deserialize_response(Field(r, 1), v_res)) == 0);
 
+#if defined(_WIN32)
+  sprintf(tmp_file, "ocah_c_resp_%lu.bin",
+          (unsigned long)GetCurrentProcessId());
+#else
   sprintf(tmp_file, "/tmp/ocah_c_resp_%lu.bin", (unsigned long)getpid());
+#endif
   cah_ocaml_test_set_fail_after(1);
   assert(Int_val(cah_ocaml_response_save_to_file(
              v_res, caml_copy_string(tmp_file))) == C_ABSTRACT_HTTP_ERR_NOMEM);
@@ -834,7 +930,7 @@ static void test_modalities_and_hooks(void) {
     assert(Int_val(Field(cah_ocaml_loop_get_backend(v_sel), 0)) == 0);
     (void)cah_ocaml_box_close(v_sel);
   }
-  assert(pipe(pipe_fds) == 0);
+  assert(test_make_fd_pair(pipe_fds) == 0);
   cah_ocaml_test_set_fail_after(1);
   assert(Int_val(cah_ocaml_loop_add_fd(
              v_loop, Val_int(pipe_fds[0]), Val_int(1),
@@ -850,7 +946,7 @@ static void test_modalities_and_hooks(void) {
              mock_ocaml_make_closure2(cb2_ok_zero, NULL))) == 0);
   assert(Int_val(cah_ocaml_loop_mod_fd(v_loop, Val_int(pipe_fds[0]),
                                        Val_int(1))) == 0);
-  (void)write(pipe_fds[1], "x", 1u);
+  test_write_wake_byte(pipe_fds[1]);
 
   {
     value v_fresh_loop =
@@ -887,8 +983,8 @@ static void test_modalities_and_hooks(void) {
   assert(Int_val(cah_ocaml_loop_stop(v_loop)) == 0);
   assert(Int_val(cah_ocaml_loop_run(v_loop)) == 0);
   assert(Int_val(cah_ocaml_loop_test_unstop(v_loop)) == 0);
-  (void)close(pipe_fds[0]);
-  (void)close(pipe_fds[1]);
+  (void)CAH_TEST_CLOSE_FD(pipe_fds[0]);
+  (void)CAH_TEST_CLOSE_FD(pipe_fds[1]);
   (void)cah_ocaml_box_close(v_loop);
   /* Closed loop checks */
   assert(Int_val(Field(cah_ocaml_loop_get_backend(v_loop), 0)) != 0);
@@ -1401,13 +1497,13 @@ static value cb2_tls_read(void *env, value v_fd, value v_cap) {
   int fd = Int_val(v_fd);
   int cap = Int_val(v_cap);
   char buf[4096];
-  ssize_t n;
+  int n;
   value tup = caml_alloc_small(2u, 0);
   (void)env;
   if (cap > (int)sizeof(buf)) {
     cap = (int)sizeof(buf);
   }
-  n = recv(fd, buf, (size_t)cap, 0);
+  n = (int)recv((cah_test_sock_t)fd, buf, (cah_test_iolen_t)cap, 0);
   Field(tup, 0) = (n > 0) ? caml_alloc_initialized_string((size_t)n, buf)
                           : caml_alloc_string(0u);
   Field(tup, 1) = Val_int(0);
@@ -1418,10 +1514,12 @@ static value cb2_tls_read(void *env, value v_fd, value v_cap) {
 static value cb2_tls_write(void *env, value v_fd, value v_str) {
   int fd = Int_val(v_fd);
   size_t len = caml_string_length(v_str);
-  ssize_t n = (len > 0u) ? send(fd, String_val(v_str), len, 0) : 0;
+  int n = (len > 0u) ? (int)send((cah_test_sock_t)fd, String_val(v_str),
+                                 (cah_test_iolen_t)len, 0)
+                     : 0;
   value tup = caml_alloc_small(2u, 0);
   (void)env;
-  Field(tup, 0) = Val_int(n > 0 ? (int)n : 0);
+  Field(tup, 0) = Val_int(n > 0 ? n : 0);
   Field(tup, 1) = Val_int(0);
   return mock_ocaml_result_ok(tup);
 }
@@ -1436,23 +1534,24 @@ static void *oauth2_browser_thread(void *arg) {
   char req[256];
   char buf[256];
   test_sleep_us(25000L);
-  fd = socket(AF_INET, SOCK_STREAM, 0);
+  fd = (int)socket(AF_INET, SOCK_STREAM, 0);
   if (fd >= 0) {
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = inet_addr("127.0.0.1");
     addr.sin_port = htons((unsigned short)port);
-    if (connect(fd, (struct sockaddr *)&addr, (socklen_t)sizeof(addr)) == 0) {
+    if (connect((cah_test_sock_t)fd, (struct sockaddr *)&addr,
+                (socklen_t)sizeof(addr)) == 0) {
       int n = is_bad
                   ? sprintf(req, "POST / HTTP/1.1\r\n\r\n")
                   : sprintf(req,
                             "GET /?code=ac_777&state=st_1 HTTP/1.1\r\n"
                             "Host: 127.0.0.1:%d\r\nConnection: close\r\n\r\n",
                             port);
-      (void)send(fd, req, (size_t)n, 0);
-      (void)recv(fd, buf, sizeof(buf), 0);
+      (void)send((cah_test_sock_t)fd, req, (cah_test_iolen_t)n, 0);
+      (void)recv((cah_test_sock_t)fd, buf, (cah_test_iolen_t)sizeof(buf), 0);
     }
-    (void)close(fd);
+    (void)CAH_TEST_CLOSE_FD(fd);
   }
   return NULL;
 }
@@ -2007,7 +2106,7 @@ static void test_live_loopback_transfers(void) {
 
   /* 6. Live OAuth2 localhost_intercept */
   {
-    int probe_fd = socket(AF_INET, SOCK_STREAM, 0);
+    int probe_fd = (int)socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in baddr;
     socklen_t blen = (socklen_t)sizeof(baddr);
     int oa_port = 0;
@@ -2016,10 +2115,11 @@ static void test_live_loopback_transfers(void) {
     baddr.sin_family = AF_INET;
     baddr.sin_addr.s_addr = inet_addr("127.0.0.1");
     baddr.sin_port = htons(0);
-    (void)bind(probe_fd, (struct sockaddr *)&baddr, blen);
-    (void)getsockname(probe_fd, (struct sockaddr *)&baddr, &blen);
+    (void)bind((cah_test_sock_t)probe_fd, (struct sockaddr *)&baddr, blen);
+    (void)getsockname((cah_test_sock_t)probe_fd, (struct sockaddr *)&baddr,
+                      &blen);
     oa_port = (int)ntohs(baddr.sin_port);
-    (void)close(probe_fd);
+    (void)CAH_TEST_CLOSE_FD(probe_fd);
     {
       int neg_port = -oa_port;
       assert(pthread_create(&bth, NULL, oauth2_browser_thread, &neg_port) == 0);

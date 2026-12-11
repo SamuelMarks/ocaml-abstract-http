@@ -104,7 +104,7 @@ The CMake foreign archive bundle (`CMakeLists.txt` + `src/CMakeLists.txt`) autom
 | **macOS / Darwin** (`>= 10.15`) | `NSURLSession`, `CFNetwork`, `Security` (`CommonCrypto` / SecureTransport) | `kqueue` (+ `select`) | `-Wl,-framework,Foundation -Wl,-framework,CFNetwork -Wl,-framework,Security -lpthread` |
 | **Linux** | `libcurl` + OpenSSL / mbedTLS / wolfSSL / BoringSSL / GnuTLS + optional QUIC (`msh3`, `picoquic`, `lsquic`, `nghttp3`) | `epoll` (+ `select`) | `-lcurl -lpthread -ldl -lm` |
 | **FreeBSD / OpenBSD / NetBSD** | `libcurl` / `libfetch` + system TLS | `kqueue` (+ `select`) | `-lcurl -lpthread -ldl -lm` |
-| **Windows (MSVC / MinGW)** | `WinHTTP`, `WinINet`, `Schannel`, `WinCrypt`, `WinSock2` | `IOCP` / `WSAPoll` (+ `select`) | `-lwinhttp -lwininet -lws2_32 -lcrypt32 -ladvapi32` |
+| **Windows (MSVC / MinGW)** | `WinHTTP`, `WinINet`, `Schannel`, `WinCrypt`, `WinSock2` | `IOCP` / `WSAPoll` (+ `select`) | `-lwinhttp -lwininet -lws2_32 -lcrypt32 -lsecur32 -ladvapi32 -lshlwapi -lbcrypt -lpthread` |
 
 ---
 

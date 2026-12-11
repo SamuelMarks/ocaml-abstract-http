@@ -3,6 +3,9 @@
  * @brief Exhaustive ISO C89 ABI layout, custom-block lifecycle, bytecode
  * trampoline, and OOM branch test suite for `cah_raw_stubs.c`.
  */
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "c_abstract_http.h"
 #include "cah_ocaml_alloc.h"
 #include "cah_raw_stubs.h"
@@ -1160,10 +1163,10 @@ static void test_all_native_and_bytecode_stubs(void) {
     (void)cdd_ocaml_nat_http_oauth2_build_authorization_url_byte(argv, 0);
   }
   {
-    int busy_fd = -1;
     int busy_port = 1;
     value argv[6];
 #if !defined(_WIN32)
+    int busy_fd = -1;
     struct sockaddr_in baddr;
     socklen_t blen = (socklen_t)sizeof(baddr);
     busy_fd = socket(AF_INET, SOCK_STREAM, 0);

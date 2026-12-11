@@ -29,12 +29,21 @@ let extract_xml_attr attr line =
   in
   find 0
 
+(** Normalizes Windows backslash directory separators (`\`) to POSIX forward slashes (`/`).
+    @param path File or directory path string.
+    @return Normalized forward-slash path string. *)
+let normalize_slashes path =
+  String.map (fun c -> if c = '\x5c' then '/' else c) path
+
 (** Checks whether [path] starts with any prefix in [prefixes].
     @param prefixes Allowed directory prefixes.
     @param path Normalized relative file path.
     @return [true] if [path] matches at least one prefix. *)
 let matches_any_prefix prefixes path =
-  List.exists (fun p -> String.starts_with ~prefix:p path) prefixes
+  let norm_path = normalize_slashes path in
+  List.exists
+    (fun p -> String.starts_with ~prefix:(normalize_slashes p) norm_path)
+    prefixes
 
 (** Splits XML text into individual [`<...>`] tag strings regardless of line breaks.
     @param xml_content Raw XML document string.
@@ -231,6 +240,7 @@ let read_file_safe path =
     @param xml_content Raw Cobertura XML report content.
     @return List of [gap] records for any uninstrumented or excluded module. *)
 let check_all_modules_instrumented ~target_dirs xml_content =
+  let norm_xml = normalize_slashes xml_content in
   let ml_files = List.concat_map list_ml_files target_dirs in
   List.filter_map
     (fun path ->
@@ -251,8 +261,8 @@ let check_all_modules_instrumented ~target_dirs xml_content =
               }
           else if not (has_executable_defs ~path content) then None
           else
-            let needle = "filename=\x22" ^ path ^ "\x22" in
-            if String.includes ~affix:needle xml_content then None
+            let needle = "filename=\x22" ^ normalize_slashes path ^ "\x22" in
+            if String.includes ~affix:needle norm_xml then None
             else
               Some
                 {
@@ -300,7 +310,9 @@ let run argv =
   | Ok (xml_path, summary_opt, dirs) -> (
       let prefixes =
         List.map
-          (fun d -> if String.ends_with ~suffix:"/" d then d else d ^ "/")
+          (fun d ->
+            let nd = normalize_slashes d in
+            if String.ends_with ~suffix:"/" nd then nd else nd ^ "/")
           dirs
       in
       match read_file_safe xml_path with

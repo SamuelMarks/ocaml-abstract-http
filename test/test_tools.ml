@@ -411,7 +411,7 @@ let test_check_lint () =
   let* () = T.check_true ~msg:"all ml lint rules triggered" (List.length vs_ml >= 15) in
   let vs_err_ml =
     Check_lint.check_ocaml_source ~strict_lib_rules:true ~is_mli:false
-      ~file:"lib/error.ml" "let k = Invalid_argument\n"
+      ~file:"lib\\error.ml" "let k = Invalid_argument\n"
   in
   let* () = T.check_true ~msg:"error.ml Invalid_argument allowed" (vs_err_ml = []) in
   let bad_mli =
@@ -428,7 +428,7 @@ let test_check_lint () =
   let* () = T.check_true ~msg:"3 bad result types" (List.length vs_mli = 3) in
   let vs_err_mli =
     Check_lint.check_ocaml_source ~strict_lib_rules:true ~is_mli:true
-      ~file:"lib/error.mli" "val check : int -> (unit, t) result\n"
+      ~file:"lib\\error.mli" "val check : int -> (unit, t) result\n"
   in
   let* () = T.check_true ~msg:"error.mli t allowed" (vs_err_mli = []) in
   let _ =
@@ -512,7 +512,7 @@ let test_check_coverage_and_shields () =
       "<class filename=\"lib/a.ml\" line-rate=\"unterminated>"
   in
   let gaps_ok =
-    Check_coverage.check_cobertura_xml ~target_prefixes:[ "lib/" ] good_xml
+    Check_coverage.check_cobertura_xml ~target_prefixes:[ "lib\\" ] good_xml
   in
   let* () = T.check_true ~msg:"good xml 0 gaps" (gaps_ok = []) in
   let gaps_bad =

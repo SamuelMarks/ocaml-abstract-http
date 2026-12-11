@@ -19,6 +19,24 @@ to_cmake_path() {
   fi
 }
 
+to_cmake_exe_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    case "$1" in
+      *.exe|*.EXE) _exe_path="$1" ;;
+      *)
+        if [ -f "${1}.exe" ]; then
+          _exe_path="${1}.exe"
+        else
+          _exe_path="$1"
+        fi
+        ;;
+    esac
+    cygpath -m "$_exe_path"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
 CMAKE_REPO_ROOT="$(to_cmake_path "$REPO_ROOT")"
 CMAKE_BUILD_DIR="$(to_cmake_path "$BUILD_DIR")"
 
@@ -34,33 +52,67 @@ if [ -n "$OCAML_WHERE" ]; then
 fi
 
 # On Windows with MinGW-w64 OCaml (`EXT_LIB=.a`, `EXT_DLL=.dll`), ensure CMake
-# compiles with the active MinGW GCC toolchain rather than defaulting to MSVC.
+# compiles with the active MinGW GCC toolchain rather than defaulting to MSVC,
+# and preserve `.exe` suffixes for Win32 `CreateProcessW` compatibility.
 if [ "$EXT_DLL" = ".dll" ] && [ "$EXT_LIB" = ".a" ] && [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
   MINGW_CC=""
-  for cand in x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc; do
-    if command -v "$cand" >/dev/null 2>&1; then
-      MINGW_CC="$(to_cmake_path "$(command -v "$cand")")"
-      MINGW_AR="$(to_cmake_path "$(command -v "${cand%-gcc}-ar")")"
-      MINGW_RANLIB="$(to_cmake_path "$(command -v "${cand%-gcc}-ranlib")")"
+  MINGW_AR=""
+  MINGW_RANLIB=""
+  OCAML_CFG_CC=""
+  if command -v ocamlc >/dev/null 2>&1; then
+    OCAML_CFG_CC="$(ocamlc -config-var bytecomp_c_compiler 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+  fi
+  for cand in $OCAML_CFG_CC x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc gcc; do
+    if [ -n "$cand" ] && command -v "$cand" >/dev/null 2>&1; then
+      RAW_CC="$(command -v "$cand")"
+      CC_DIR="$(cd "$(dirname "$RAW_CC")" && pwd)"
+      export PATH="${CC_DIR}:${PATH}"
+      MINGW_CC="$(to_cmake_exe_path "$RAW_CC")"
+      AR_NAME="${cand%-gcc}-ar"
+      RANLIB_NAME="${cand%-gcc}-ranlib"
+      if [ "$cand" = "gcc" ]; then
+        AR_NAME="ar"
+        RANLIB_NAME="ranlib"
+      fi
+      if command -v "$AR_NAME" >/dev/null 2>&1; then
+        MINGW_AR="$(to_cmake_exe_path "$(command -v "$AR_NAME")")"
+      elif command -v ar >/dev/null 2>&1; then
+        MINGW_AR="$(to_cmake_exe_path "$(command -v ar)")"
+      fi
+      if command -v "$RANLIB_NAME" >/dev/null 2>&1; then
+        MINGW_RANLIB="$(to_cmake_exe_path "$(command -v "$RANLIB_NAME")")"
+      elif command -v ranlib >/dev/null 2>&1; then
+        MINGW_RANLIB="$(to_cmake_exe_path "$(command -v ranlib)")"
+      fi
       break
     fi
   done
   if [ -n "$MINGW_CC" ]; then
     if command -v ninja >/dev/null 2>&1; then
-      NINJA_BIN="$(to_cmake_path "$(command -v ninja)")"
+      NINJA_BIN="$(to_cmake_exe_path "$(command -v ninja)")"
       set -- "$@" -G Ninja "-DCMAKE_MAKE_PROGRAM=${NINJA_BIN}"
     else
       set -- "$@" -G "Unix Makefiles"
     fi
-    set -- "$@" \
-      "-DCMAKE_C_COMPILER=${MINGW_CC}" \
-      "-DCMAKE_AR=${MINGW_AR}" \
-      "-DCMAKE_RANLIB=${MINGW_RANLIB}"
+    set -- "$@" "-DCMAKE_C_COMPILER=${MINGW_CC}"
+    if [ -n "$MINGW_AR" ]; then
+      set -- "$@" "-DCMAKE_AR=${MINGW_AR}"
+    fi
+    if [ -n "$MINGW_RANLIB" ]; then
+      set -- "$@" "-DCMAKE_RANLIB=${MINGW_RANLIB}"
+    fi
   fi
 fi
 
-cmake "$@" >/dev/null
-cmake --build "$CMAKE_BUILD_DIR" --config Release --target c_abstract_http_bundle_all --parallel >/dev/null
+LOG_FILE="${BUILD_DIR}/cmake-bundle.log"
+if ! cmake "$@" >"$LOG_FILE" 2>&1; then
+  cat "$LOG_FILE" >&2
+  exit 1
+fi
+if ! cmake --build "$CMAKE_BUILD_DIR" --config Release --target c_abstract_http_bundle_all --parallel >"$LOG_FILE" 2>&1; then
+  cat "$LOG_FILE" >&2
+  exit 1
+fi
 
 if [ -f "$BUILD_DIR/src/libc_abstract_http_bundle${EXT_LIB}" ]; then
   cp "$BUILD_DIR/src/libc_abstract_http_bundle${EXT_LIB}" "$OUT_DIR/libc_abstract_http_bundle${EXT_LIB}"
